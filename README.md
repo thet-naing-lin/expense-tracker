@@ -1,0 +1,101 @@
+# LedgerFlow — Personal Multi-Currency Expense Tracker
+
+A clean, mobile-first personal expense tracker built with **React (Vite)**, **Tailwind CSS**, **Recharts**, **Lucide React**, and **Supabase (Auth + PostgreSQL)**. Runs 100% free on Supabase & Vercel free tiers and syncs expenses and custom exchange rates seamlessly across phone and desktop.
+
+## Features
+
+- **Authentication & Data Isolation**: Email/password sign-up and sign-in via Supabase Auth with PostgreSQL **Row Level Security (RLS)** so users can only view, insert, update, and delete their own records.
+- **Multi-Currency Support (`MMK`, `USD`, `THB`, `SGD`, `TWD`)**:
+  - Every expense preserves its original `amount` and `currency`.
+  - Global header display currency switcher converts all summary cards, charts, and transaction equivalents in real time.
+  - **Currency Settings** modal lets you edit exchange rates (`1 USD = X <currency>`) and sync them across devices via `user_settings`.
+- **Full Expense CRUD & Analytics**:
+  - Add, edit, and delete (with tap confirmation) expenses with amount, currency, category (`Food`, `Transport`, `Bills`, `Shopping`, `Health`, `Savings`, `Other`), date, and note.
+  - Filter by month and category, plus real-time note search.
+  - Summary cards (**Total Spent**, **This Month's Spending**, **Top Category**) and responsive **Category Breakdown** chart (Donut & Bar views via Recharts).
+  - Backup export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel) or **JSON** for either filtered or all expenses.
+- **Mobile-First UX**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile; crisp table layout and inline controls on desktop.
+
+---
+
+## 1. Local Development Setup
+
+### Prerequisites
+
+- Node.js 18+ (or 20+/24+)
+- A free [Supabase](https://supabase.com/) account
+
+### Install & Run
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Fill in `.env` with your Supabase project credentials (see Step 2 below), then start the dev server:
+
+```bash
+npm run dev
+```
+
+Run tests and production build verification:
+
+```bash
+npm test
+npm run build
+```
+
+> **Note:** If `.env` is not configured yet, the login screen provides a **Preview Local Demo** button so you can explore the UI locally before connecting Supabase.
+
+---
+
+## 2. Supabase Setup (100% Free Tier)
+
+1. Go to [supabase.com](https://supabase.com/) and create a new project.
+2. Open **SQL Editor** → **New Query**, paste the entire contents of [`schema.sql`](./schema.sql), and click **Run**.
+   - This creates `public.expenses` and `public.user_settings`, sets up automatic `updated_at` triggers, auto-provisions default settings on sign-up, and enables strict **Row Level Security (RLS)** policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE` scoped to `auth.uid() = user_id`).
+3. Open **Project Settings** → **API** (or **Data API** / **API Keys**):
+   - Copy your **Project URL** into `VITE_SUPABASE_URL`.
+   - Copy your **anon public** key into `VITE_SUPABASE_ANON_KEY`.
+   - Never expose your `service_role` secret key in frontend code.
+4. Configure **Authentication** → **Providers** → **Email**:
+   - Email/Password is enabled by default.
+   - _(Optional for quick personal testing)_ Under **Authentication** → **Sign In / Providers** → **Email**, you can toggle **Confirm email** off if you want immediate sign-in after registration without clicking an email confirmation link.
+5. Under **Authentication** → **URL Configuration**:
+   - For local dev, ensure `http://localhost:5173` is allowed in **Redirect URLs**.
+   - After deploying to Vercel, add your Vercel production URL (e.g., `https://your-app.vercel.app`) as **Site URL** and in **Redirect URLs**.
+
+---
+
+## 3. Deploying to Vercel (Free Hobby Tier)
+
+1. Push this repository to GitHub, GitLab, or Bitbucket.
+2. Go to [vercel.com](https://vercel.com/) → **Add New Project** and import your repository.
+3. Keep the detected **Vite** framework preset (`npm run build`, output directory `dist`).
+4. Add the Environment Variables in Vercel Project Settings:
+   - `VITE_SUPABASE_URL` = your Supabase Project URL
+   - `VITE_SUPABASE_ANON_KEY` = your Supabase `anon` public key
+5. Click **Deploy**.
+6. Copy your deployed `https://*.vercel.app` URL into Supabase **Authentication** → **URL Configuration** (**Site URL** and **Redirect URLs**).
+
+Once deployed, install or bookmark the site on your phone's home screen ("Add to Home Screen") and open it on your desktop — signing in with the same account syncs your expenses, display currency, and custom exchange rates automatically.
+
+---
+
+## Project Structure
+
+```text
+├── schema.sql                  # Supabase tables, triggers, and RLS policies
+├── .env.example                # Environment variable template
+├── vercel.json                 # SPA rewrite rule for Vercel hosting
+├── src/
+│   ├── App.jsx                 # Main app state, auth lifecycle, & layout
+│   ├── lib/
+│   │   ├── constants.js        # Supported currencies, categories, defaults
+│   │   ├── currency.js         # Cross-currency conversion & formatting
+│   │   ├── expenses.js         # Filtering, stats, CSV/JSON export
+│   │   ├── expenseService.js   # Supabase CRUD & settings persistence
+│   │   └── supabaseClient.js   # Supabase browser client initialization
+│   └── components/             # Mobile-first UI components & modals
+└── src/test/                   # Vitest unit & integration test suites
+```
