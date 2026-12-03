@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
+import { THEME_STORAGE_KEY } from '../lib/theme.js';
 
 vi.mock('../lib/supabaseClient.js', () => ({
   isSupabaseConfigured: false,
@@ -9,6 +10,32 @@ vi.mock('../lib/supabaseClient.js', () => ({
 }));
 
 describe('LedgerFlow App integration (Local Demo mode)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    document.documentElement.classList.remove('dark');
+  });
+
+  it('toggles dark and light themes and persists preference', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Toggle dark mode from AuthView
+    const toggleBtn = await screen.findByRole('button', {
+      name: /switch to dark mode/i,
+    });
+    await user.click(toggleBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+
+    // Enter Demo mode and toggle back to light mode from Header
+    await user.click(screen.getByRole('button', { name: /preview local demo/i }));
+    const lightToggle = screen.getByRole('button', {
+      name: /switch to light mode/i,
+    });
+    await user.click(lightToggle);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+  });
   it('supports expenses, savings goals, deposits/withdrawals, monthly goal, comparison chart, currency switching, and export', async () => {
     const user = userEvent.setup();
     render(<App />);

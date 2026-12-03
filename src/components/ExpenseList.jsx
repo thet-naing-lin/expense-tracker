@@ -26,20 +26,20 @@ export function ExpenseList({
 
   if (allExpensesCount === 0) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-xs">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+      <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-xs dark:border-slate-700 dark:bg-slate-900">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
           <Receipt className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
           No expenses recorded yet
         </h2>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+        <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
           Log your first expense or savings entry in MMK, USD, THB, SGD, or TWD and watch your charts update automatically.
         </p>
         <button
           type="button"
           onClick={onOpenAdd}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add your first expense
@@ -50,17 +50,17 @@ export function ExpenseList({
 
   if (expenses.length === 0) {
     return (
-      <section className="rounded-2xl border border-slate-200/90 bg-white px-6 py-12 text-center shadow-xs">
-        <h2 className="text-base font-semibold text-slate-900">
+      <section className="rounded-2xl border border-slate-200/90 bg-white px-6 py-12 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
           No matching expenses
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Try selecting a different month, category, or search term.
         </p>
         <button
           type="button"
           onClick={onClearFilters}
-          className="mt-4 inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          className="mt-4 inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           Clear all filters
         </button>
@@ -68,7 +68,12 @@ export function ExpenseList({
     );
   }
 
-  function formatDisplayAmount(expense, value, currency, { preserveDecimals = false } = {}) {
+  function formatDisplayAmount(
+    expense,
+    value,
+    currency,
+    { preserveDecimals = false } = {}
+  ) {
     const formatted = formatMoney(value, currency, { preserveDecimals });
     if (!isSavingsEntry(expense)) return formatted;
     return expense.savings_type === 'withdrawal'
@@ -88,14 +93,14 @@ export function ExpenseList({
         <span
           className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
             isWithdrawal
-              ? 'bg-amber-100 text-amber-800'
-              : 'bg-emerald-100 text-emerald-800'
+              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
           }`}
         >
           {isWithdrawal ? 'Withdrawal' : 'Deposit'}
         </span>
         {goalName && (
-          <span className="inline-flex items-center rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-800 ring-1 ring-cyan-200/70">
+          <span className="inline-flex items-center rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60">
             → {goalName}
           </span>
         )}
@@ -128,7 +133,7 @@ export function ExpenseList({
             disabled={isDeleting}
             onClick={() => setConfirmDeleteId(null)}
             aria-label="Cancel delete"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -142,7 +147,7 @@ export function ExpenseList({
           type="button"
           onClick={() => onEdit(expense)}
           aria-label={`Edit ${expense.category} expense`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -150,7 +155,7 @@ export function ExpenseList({
           type="button"
           onClick={() => setConfirmDeleteId(expense.id)}
           aria-label={`Delete ${expense.category} expense`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -160,7 +165,6 @@ export function ExpenseList({
 
   return (
     <section aria-label="Expense transactions" className="space-y-3">
-      {/* Mobile-first card list */}
       <div className="space-y-2.5 md:hidden">
         {expenses.map((expense) => {
           const converted = convertAmount(
@@ -177,7 +181,7 @@ export function ExpenseList({
           return (
             <article
               key={expense.id}
-              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
+              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
@@ -188,21 +192,23 @@ export function ExpenseList({
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {expense.category}
                       </span>
-                      <span className="text-xs text-slate-400">•</span>
+                      <span className="text-xs text-slate-400 dark:text-slate-600">•</span>
                       <time
                         dateTime={expense.expense_date}
-                        className="text-xs font-medium text-slate-500"
+                        className="text-xs font-medium text-slate-500 dark:text-slate-400"
                       >
                         {formatExpenseDate(expense.expense_date)}
                       </time>
                     </div>
                     {renderSavingsMeta(expense)}
-                    <p className="mt-1 break-words text-sm text-slate-600">
+                    <p className="mt-1 break-words text-sm text-slate-600 dark:text-slate-300">
                       {expense.note || (
-                        <span className="italic text-slate-400">No note</span>
+                        <span className="italic text-slate-400 dark:text-slate-500">
+                          No note
+                        </span>
                       )}
                     </p>
                   </div>
@@ -213,9 +219,9 @@ export function ExpenseList({
                     className={`tabular-nums text-base font-bold ${
                       isSavings
                         ? isWithdrawal
-                          ? 'text-amber-700'
-                          : 'text-emerald-700'
-                        : 'text-slate-900'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-slate-900 dark:text-slate-100'
                     }`}
                   >
                     {isConverted
@@ -225,7 +231,7 @@ export function ExpenseList({
                         })}
                   </p>
                   {isConverted && (
-                    <p className="tabular-nums mt-0.5 text-xs font-medium text-slate-500">
+                    <p className="tabular-nums mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                       Orig:{' '}
                       {formatDisplayAmount(expense, expense.amount, expense.currency, {
                         preserveDecimals: true,
@@ -235,8 +241,8 @@ export function ExpenseList({
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   Saved in {expense.currency}
                 </span>
                 {renderActionButtons(expense)}
@@ -246,12 +252,11 @@ export function ExpenseList({
         })}
       </div>
 
-      {/* Desktop table view */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs md:block dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
                 <th className="px-5 py-3.5">Date</th>
                 <th className="px-4 py-3.5">Category</th>
                 <th className="px-4 py-3.5">Note</th>
@@ -260,7 +265,7 @@ export function ExpenseList({
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
               {expenses.map((expense) => {
                 const converted = convertAmount(
                   expense.amount,
@@ -276,23 +281,25 @@ export function ExpenseList({
                 return (
                   <tr
                     key={expense.id}
-                    className="transition hover:bg-slate-50/70"
+                    className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
                   >
-                    <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-700 dark:text-slate-300">
                       {formatExpenseDate(expense.expense_date)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <CategoryBadge category={expense.category} />
                       {renderSavingsMeta(expense)}
                     </td>
-                    <td className="max-w-xs px-4 py-3.5 text-slate-600">
+                    <td className="max-w-xs px-4 py-3.5 text-slate-600 dark:text-slate-300">
                       <span className="line-clamp-2 break-words">
                         {expense.note || (
-                          <span className="italic text-slate-400">No note</span>
+                          <span className="italic text-slate-400 dark:text-slate-500">
+                            No note
+                          </span>
                         )}
                       </span>
                     </td>
-                    <td className="tabular-nums whitespace-nowrap px-4 py-3.5 text-right font-medium text-slate-600">
+                    <td className="tabular-nums whitespace-nowrap px-4 py-3.5 text-right font-medium text-slate-600 dark:text-slate-400">
                       {formatDisplayAmount(expense, expense.amount, expense.currency, {
                         preserveDecimals: true,
                       })}
@@ -301,9 +308,9 @@ export function ExpenseList({
                       className={`tabular-nums whitespace-nowrap px-4 py-3.5 text-right font-bold ${
                         isSavings
                           ? isWithdrawal
-                            ? 'text-amber-700'
-                            : 'text-emerald-700'
-                          : 'text-slate-900'
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-slate-900 dark:text-slate-100'
                       }`}
                     >
                       {isConverted

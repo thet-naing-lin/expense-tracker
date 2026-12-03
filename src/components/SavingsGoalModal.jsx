@@ -74,7 +74,7 @@ export function SavingsGoalModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="savings-goal-modal-title"
@@ -82,9 +82,9 @@ export function SavingsGoalModal({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6">
+      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="savings-goal-modal-title" className="text-lg font-bold text-slate-900">
+          <h2 id="savings-goal-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
             {editingGoal ? 'Edit Savings Goal' : 'New Savings Goal'}
           </h2>
           <button
@@ -92,7 +92,7 @@ export function SavingsGoalModal({
             disabled={saving}
             onClick={onClose}
             aria-label="Close savings goal modal"
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
@@ -101,7 +101,7 @@ export function SavingsGoalModal({
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
           >
             {error}
           </div>
@@ -111,7 +111,7 @@ export function SavingsGoalModal({
           <div>
             <label
               htmlFor="goal-name"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
             >
               Goal Name
             </label>
@@ -124,7 +124,7 @@ export function SavingsGoalModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Emergency Fund, Japan Trip"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
             />
           </div>
 
@@ -132,7 +132,7 @@ export function SavingsGoalModal({
             <div>
               <label
                 htmlFor="goal-target"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
                 Target Amount
               </label>
@@ -146,14 +146,14 @@ export function SavingsGoalModal({
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(e.target.value)}
                 placeholder="1000"
-                className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
               />
             </div>
 
             <div>
               <label
                 htmlFor="goal-currency"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
                 Currency
               </label>
@@ -161,7 +161,7 @@ export function SavingsGoalModal({
                 id="goal-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
+                className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
               >
                 {CURRENCY_LIST.map((item) => (
                   <option key={item.code} value={item.code}>
@@ -173,7 +173,7 @@ export function SavingsGoalModal({
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               Accent Color
             </span>
             <div className="flex items-center gap-2.5" role="radiogroup" aria-label="Goal color">
@@ -188,7 +188,9 @@ export function SavingsGoalModal({
                     aria-label={`Color ${swatch}`}
                     onClick={() => setColor(swatch)}
                     className={`h-8 w-8 rounded-full transition ${
-                      active ? 'ring-2 ring-slate-900 ring-offset-2' : 'opacity-80 hover:opacity-100'
+                      active
+                        ? 'ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900'
+                        : 'opacity-80 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: swatch }}
                   />
@@ -202,14 +204,14 @@ export function SavingsGoalModal({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               <span>{editingGoal ? 'Update Goal' : 'Create Goal'}</span>

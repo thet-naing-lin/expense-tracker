@@ -43,6 +43,7 @@ import {
   getCurrentYearMonth,
 } from './lib/expenses.js';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js';
+import { applyTheme, getInitialTheme } from './lib/theme.js';
 
 function sortExpensesNewestFirst(list) {
   return [...list].sort((a, b) => {
@@ -53,6 +54,7 @@ function sortExpensesNewestFirst(list) {
 }
 
 export function App() {
+  const [theme, setTheme] = useState(getInitialTheme);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [session, setSession] = useState(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
@@ -96,6 +98,14 @@ export function App() {
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type, id: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   useEffect(() => {
@@ -568,9 +578,9 @@ export function App() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-50">
-        <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600">
-          <Loader2 className="h-5 w-5 animate-spin text-slate-900" />
+      <div className="flex min-h-dvh items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <Loader2 className="h-5 w-5 animate-spin text-slate-900 dark:text-emerald-400" />
           <span>Loading your workspace...</span>
         </div>
       </div>
@@ -581,7 +591,11 @@ export function App() {
     return (
       <>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
-        <AuthView onEnterDemo={!isSupabaseConfigured ? handleEnterDemo : undefined} />
+        <AuthView
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onEnterDemo={!isSupabaseConfigured ? handleEnterDemo : undefined}
+        />
       </>
     );
   }
@@ -591,12 +605,14 @@ export function App() {
     : session?.user?.email || 'Authenticated User';
 
   return (
-    <div className="min-h-dvh bg-slate-50 pb-28 md:pb-12">
+    <div className="min-h-dvh bg-slate-50 pb-28 md:pb-12 dark:bg-slate-950">
       <Toast toast={toast} onDismiss={() => setToast(null)} />
 
       <Header
         userEmail={userEmail}
         isDemoMode={isDemoMode}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         displayCurrency={displayCurrency}
         currencyDisabled={dataLoading}
         onChangeDisplayCurrency={handleChangeDisplayCurrency}
@@ -610,16 +626,16 @@ export function App() {
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5 sm:px-6 sm:pt-6">
         {isDemoMode && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               Local Demo Mode — sample data only. Add Supabase credentials in{' '}
-              <code className="rounded bg-amber-100 px-1 py-0.5">.env</code> to sync across devices.
+              <code className="rounded bg-amber-100 px-1 py-0.5 dark:bg-amber-900/60">.env</code> to sync across devices.
             </span>
             <button
               type="button"
               onClick={handleSignOut}
-              className="font-semibold underline underline-offset-2 hover:text-amber-700"
+              className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
             >
               Exit Demo
             </button>
@@ -627,23 +643,23 @@ export function App() {
         )}
 
         {schemaNeedsUpdate && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
             <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
               aria-hidden="true"
             />
             <p>
               <strong>Database upgrade needed for Savings Goals:</strong> Run the updated{' '}
-              <code className="rounded bg-amber-100 px-1 py-0.5">schema.sql</code> in your
+              <code className="rounded bg-amber-100 px-1 py-0.5 dark:bg-amber-900/60">schema.sql</code> in your
               Supabase SQL Editor, then click refresh to sync Savings Goals and Monthly Targets.
             </p>
           </div>
         )}
 
         {dataLoading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20">
-            <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600">
-              <Loader2 className="h-5 w-5 animate-spin text-slate-900" />
+          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600 dark:text-slate-300">
+              <Loader2 className="h-5 w-5 animate-spin text-slate-900 dark:text-emerald-400" />
               <span>Syncing expenses, savings goals &amp; currency settings...</span>
             </div>
           </div>
@@ -698,6 +714,7 @@ export function App() {
               total={stats.filteredSpentTotal}
               monthlyComparison={monthlyComparison}
               displayCurrency={displayCurrency}
+              isDark={theme === 'dark'}
             />
 
             <FilterBar
@@ -737,9 +754,9 @@ export function App() {
         <button
           type="button"
           onClick={() => handleOpenAddModal()}
-          className="pointer-events-auto inline-flex min-h-[52px] items-center gap-2 rounded-full bg-slate-900 px-6 text-sm font-semibold text-white shadow-xl shadow-slate-900/25 transition active:scale-95 hover:bg-slate-800"
+          className="pointer-events-auto inline-flex min-h-[52px] items-center gap-2 rounded-full bg-slate-900 px-6 text-sm font-semibold text-white shadow-xl shadow-slate-900/25 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/50 dark:hover:bg-emerald-400"
         >
-          <Plus className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+          <Plus className="h-5 w-5 text-emerald-400 dark:text-slate-950" aria-hidden="true" />
           <span>Add Expense</span>
         </button>
       </div>

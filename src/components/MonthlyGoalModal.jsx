@@ -62,7 +62,7 @@ export function MonthlyGoalModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="monthly-goal-modal-title"
@@ -70,9 +70,9 @@ export function MonthlyGoalModal({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="w-full rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6">
+      <div className="w-full rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-1 flex items-center justify-between">
-          <h2 id="monthly-goal-modal-title" className="text-lg font-bold text-slate-900">
+          <h2 id="monthly-goal-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
             Monthly Savings Goal
           </h2>
           <button
@@ -80,19 +80,19 @@ export function MonthlyGoalModal({
             disabled={saving}
             onClick={onClose}
             aria-label="Close monthly goal modal"
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
           Track how much you aim to save each month. Synced across your devices.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
           >
             {error}
           </div>
@@ -103,7 +103,7 @@ export function MonthlyGoalModal({
             <div>
               <label
                 htmlFor="monthly-goal-amount"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
                 Monthly Target
               </label>
@@ -117,14 +117,14 @@ export function MonthlyGoalModal({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0 (no goal)"
-                className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
               />
             </div>
 
             <div>
               <label
                 htmlFor="monthly-goal-currency"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
                 Currency
               </label>
@@ -132,7 +132,7 @@ export function MonthlyGoalModal({
                 id="monthly-goal-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
+                className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
               >
                 {CURRENCY_LIST.map((item) => (
                   <option key={item.code} value={item.code}>
@@ -144,9 +144,9 @@ export function MonthlyGoalModal({
           </div>
 
           {showPreview && (
-            <p className="tabular-nums text-xs text-slate-500">
+            <p className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
               ≈{' '}
-              <strong className="font-semibold text-slate-700">
+              <strong className="font-semibold text-slate-700 dark:text-slate-200">
                 {formatMoney(
                   convertAmount(
                     numericAmount,
@@ -166,14 +166,14 @@ export function MonthlyGoalModal({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               <span>Save Monthly Goal</span>

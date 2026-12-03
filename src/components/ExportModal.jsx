@@ -68,7 +68,7 @@ export function ExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
@@ -76,26 +76,26 @@ export function ExportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6">
+      <div className="w-full rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-1 flex items-center justify-between">
-          <h2 id="export-modal-title" className="text-lg font-bold text-slate-900">
+          <h2 id="export-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
             Export Backup
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close export modal"
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
           Includes original amounts, savings goals, and converted equivalents in {displayCurrency}.
         </p>
 
         <div className="mb-5 space-y-2">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             Which records?
           </span>
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Export scope">
@@ -106,14 +106,16 @@ export function ExportModal({
               onClick={() => setScope('filtered')}
               className={`rounded-xl border p-3 text-left transition ${
                 scope === 'filtered'
-                  ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <p className="text-sm font-semibold">Filtered View</p>
               <p
                 className={`mt-0.5 text-xs ${
-                  scope === 'filtered' ? 'text-slate-300' : 'text-slate-500'
+                  scope === 'filtered'
+                    ? 'text-slate-300 dark:text-slate-800'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {filteredExpenses.length}{' '}
@@ -128,14 +130,16 @@ export function ExportModal({
               onClick={() => setScope('all')}
               className={`rounded-xl border p-3 text-left transition ${
                 scope === 'all'
-                  ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <p className="text-sm font-semibold">All Records</p>
               <p
                 className={`mt-0.5 text-xs ${
-                  scope === 'all' ? 'text-slate-300' : 'text-slate-500'
+                  scope === 'all'
+                    ? 'text-slate-300 dark:text-slate-800'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {allExpenses.length}{' '}
@@ -150,13 +154,17 @@ export function ExportModal({
             type="button"
             disabled={targetExpenses.length === 0}
             onClick={() => handleExport('csv')}
-            className="flex h-12 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 text-left transition hover:border-emerald-300 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex h-12 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 text-left transition hover:border-emerald-300 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40"
           >
             <div className="flex items-center gap-3">
-              <FileSpreadsheet className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+              <FileSpreadsheet className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <div>
-                <p className="text-sm font-semibold text-slate-900">Download CSV</p>
-                <p className="text-xs text-slate-500">Excel &amp; Google Sheets compatible</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Download CSV
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Excel &amp; Google Sheets compatible
+                </p>
               </div>
             </div>
             <Download className="h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -166,13 +174,17 @@ export function ExportModal({
             type="button"
             disabled={targetExpenses.length === 0}
             onClick={() => handleExport('json')}
-            className="flex h-12 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 text-left transition hover:border-blue-300 hover:bg-blue-50/50 disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex h-12 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 text-left transition hover:border-blue-300 hover:bg-blue-50/50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-700 dark:hover:bg-blue-950/40"
           >
             <div className="flex items-center gap-3">
-              <FileJson className="h-5 w-5 text-blue-600" aria-hidden="true" />
+              <FileJson className="h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               <div>
-                <p className="text-sm font-semibold text-slate-900">Download JSON</p>
-                <p className="text-xs text-slate-500">Full structured data &amp; exchange rates</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Download JSON
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Full structured data &amp; exchange rates
+                </p>
               </div>
             </div>
             <Download className="h-4 w-4 text-slate-400" aria-hidden="true" />

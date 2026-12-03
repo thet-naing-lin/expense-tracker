@@ -118,7 +118,7 @@ export function ExpenseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="expense-modal-title"
@@ -126,9 +126,9 @@ export function ExpenseModal({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6">
+      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="expense-modal-title" className="text-lg font-bold text-slate-900">
+          <h2 id="expense-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
             {editingExpense
               ? 'Edit Expense'
               : isSavingsSelected
@@ -142,7 +142,7 @@ export function ExpenseModal({
             disabled={saving}
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
@@ -151,7 +151,7 @@ export function ExpenseModal({
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
           >
             {error}
           </div>
@@ -162,7 +162,7 @@ export function ExpenseModal({
             <div>
               <label
                 htmlFor="expense-amount"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
                 Amount
               </label>
@@ -177,14 +177,14 @@ export function ExpenseModal({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
               />
             </div>
 
             <div>
               <label
                 htmlFor="expense-date"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
                 Date
               </label>
@@ -194,13 +194,13 @@ export function ExpenseModal({
                 required
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
               />
             </div>
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               Currency
             </span>
             <div
@@ -219,8 +219,8 @@ export function ExpenseModal({
                     onClick={() => setCurrency(item.code)}
                     className={`flex h-10 flex-col items-center justify-center rounded-xl border text-xs font-bold transition ${
                       active
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700'
                     }`}
                   >
                     {item.code}
@@ -229,9 +229,9 @@ export function ExpenseModal({
               })}
             </div>
             {showConversionPreview && (
-              <p className="tabular-nums mt-1.5 text-xs text-slate-500">
+              <p className="tabular-nums mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                 ≈{' '}
-                <strong className="font-semibold text-slate-700">
+                <strong className="font-semibold text-slate-700 dark:text-slate-200">
                   {formatMoney(convertedPreview, displayCurrency)}
                 </strong>{' '}
                 at your current exchange rate
@@ -240,7 +240,7 @@ export function ExpenseModal({
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               Category
             </span>
             <div
@@ -260,8 +260,8 @@ export function ExpenseModal({
                     onClick={() => setCategory(cat)}
                     className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition ${
                       active
-                        ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-slate-900/15`
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                        ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-slate-900/15 dark:ring-white/25`
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
                     }`}
                   >
                     <CategoryIcon category={cat} className="h-3.5 w-3.5 shrink-0" />
@@ -273,9 +273,9 @@ export function ExpenseModal({
           </div>
 
           {isSavingsSelected && (
-            <div className="space-y-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3.5">
+            <div className="space-y-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3.5 dark:border-cyan-900/60 dark:bg-cyan-950/30">
               <div>
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900">
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900 dark:text-cyan-300">
                   Savings Action
                 </span>
                 <div
@@ -291,7 +291,7 @@ export function ExpenseModal({
                     className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
                       savingsType === 'deposit'
                         ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                     }`}
                   >
                     <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -305,7 +305,7 @@ export function ExpenseModal({
                     className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
                       savingsType === 'withdrawal'
                         ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                     }`}
                   >
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -317,7 +317,7 @@ export function ExpenseModal({
               <div>
                 <label
                   htmlFor="expense-savings-goal"
-                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900 dark:text-cyan-300"
                 >
                   Savings Goal / Pot
                 </label>
@@ -325,7 +325,7 @@ export function ExpenseModal({
                   id="expense-savings-goal"
                   value={savingsGoalId}
                   onChange={(e) => setSavingsGoalId(e.target.value)}
-                  className="h-10 w-full cursor-pointer rounded-xl border border-cyan-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-700 focus:outline-none"
+                  className="h-10 w-full cursor-pointer rounded-xl border border-cyan-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-700 focus:outline-none dark:border-cyan-800/70 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400"
                 >
                   <option value="">General Savings (Unassigned)</option>
                   {savingsGoals.map((goal) => (
@@ -341,9 +341,9 @@ export function ExpenseModal({
           <div>
             <label
               htmlFor="expense-note"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
             >
-              Note <span className="font-normal normal-case text-slate-400">(optional)</span>
+              Note <span className="font-normal normal-case text-slate-400 dark:text-slate-500">(optional)</span>
             </label>
             <textarea
               id="expense-note"
@@ -356,7 +356,7 @@ export function ExpenseModal({
                   ? 'e.g., Monthly transfer, emergency buffer...'
                   : 'What was this for?'
               }
-              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
             />
           </div>
 
@@ -365,14 +365,14 @@ export function ExpenseModal({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex h-11 flex-[1.5] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="flex h-11 flex-[1.5] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               <span>{editingExpense ? 'Save Changes' : 'Save Expense'}</span>
