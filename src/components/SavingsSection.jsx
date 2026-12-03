@@ -1,0 +1,332 @@
+import { useState } from 'react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Target,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { convertAmount, formatMoney } from '../lib/currency.js';
+import { formatMonthLabel } from '../lib/expenses.js';
+
+export function SavingsSection({
+  stats,
+  goalsSummary,
+  monthlyGoal,
+  monthlyGoalCurrency,
+  displayCurrency,
+  exchangeRates,
+  currentMonth,
+  onEditMonthlyGoal,
+  onOpenNewGoal,
+  onEditGoal,
+  onDeleteGoal,
+  onDepositToGoal,
+  onWithdrawFromGoal,
+  deletingGoalId,
+}) {
+  const [confirmDeleteGoalId, setConfirmDeleteGoalId] = useState(null);
+
+  const monthlyGoalInDisplay =
+    monthlyGoal > 0
+      ? convertAmount(
+          monthlyGoal,
+          monthlyGoalCurrency || displayCurrency,
+          displayCurrency,
+          exchangeRates
+        )
+      : 0;
+
+  const monthlyProgressRaw =
+    monthlyGoalInDisplay > 0
+      ? (stats.thisMonthNetSaved / monthlyGoalInDisplay) * 100
+      : 0;
+  const monthlyProgressClamped = Math.max(0, Math.min(100, monthlyProgressRaw));
+  const monthlyReached =
+    monthlyGoalInDisplay > 0 && stats.thisMonthNetSaved >= monthlyGoalInDisplay;
+
+  const { goals, unassignedNetSaved, unassignedCount } = goalsSummary;
+
+  return (
+    <section
+      aria-label="Savings goals and monthly progress"
+      className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5"
+    >
+      {/* Header & Monthly Savings Goal */}
+      <div className="flex flex-col gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700">
+              <Target className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="text-base font-bold text-slate-900">
+              Savings Hub
+            </h2>
+            {stats.thisMonthSavingsRate > 0 && (
+              <span className="tabular-nums rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                {stats.thisMonthSavingsRate.toFixed(1)}% savings rate this month
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            {formatMonthLabel(currentMonth)}: Net saved{' '}
+            <strong className="tabular-nums font-semibold text-slate-800">
+              {formatMoney(stats.thisMonthNetSaved, displayCurrency)}
+            </strong>{' '}
+            (Deposits {formatMoney(stats.thisMonthDeposits, displayCurrency)} • Withdrawals{' '}
+            {formatMoney(stats.thisMonthWithdrawals, displayCurrency)})
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onEditMonthlyGoal}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{monthlyGoal > 0 ? 'Edit Monthly Goal' : 'Set Monthly Goal'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenNewGoal}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-cyan-700 px-3 text-xs font-semibold text-white transition hover:bg-cyan-800"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>New Savings Goal</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Monthly Goal Progress Bar */}
+      {monthlyGoalInDisplay > 0 ? (
+        <div className="mt-4 rounded-xl border border-cyan-100 bg-cyan-50/50 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-slate-800">
+              {formatMonthLabel(currentMonth)} Goal:{' '}
+              <span className="tabular-nums">
+                {formatMoney(monthlyGoalInDisplay, displayCurrency)}
+              </span>
+              {monthlyGoalCurrency !== displayCurrency && (
+                <span className="ml-1 font-normal text-slate-500">
+                  ({formatMoney(monthlyGoal, monthlyGoalCurrency, { preserveDecimals: true })})
+                </span>
+              )}
+            </span>
+            <span
+              className={`tabular-nums font-bold ${
+                monthlyReached ? 'text-emerald-700' : 'text-cyan-800'
+              }`}
+            >
+              {monthlyReached
+                ? `Goal reached (${monthlyProgressRaw.toFixed(0)}%)`
+                : `${monthlyProgressRaw.toFixed(1)}% • ${formatMoney(
+                    Math.max(0, monthlyGoalInDisplay - stats.thisMonthNetSaved),
+                    displayCurrency
+                  )} to go`}
+            </span>
+          </div>
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                monthlyReached ? 'bg-emerald-500' : 'bg-cyan-600'
+              }`}
+              style={{ width: `${monthlyProgressClamped}%` }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-600">
+          <span>
+            No monthly savings target set yet. Set one to track your monthly progress.
+          </span>
+          <button
+            type="button"
+            onClick={onEditMonthlyGoal}
+            className="font-semibold text-cyan-700 underline underline-offset-2 hover:text-cyan-900"
+          >
+            Set goal
+          </button>
+        </div>
+      )}
+
+      {/* Savings Goals / Pots Grid */}
+      <div className="mt-4">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Savings Goals / Pots ({goals.length})
+          </h3>
+          {unassignedCount > 0 && (
+            <span className="tabular-nums text-xs text-slate-500">
+              General unassigned:{' '}
+              <strong className="font-semibold text-slate-700">
+                {formatMoney(unassignedNetSaved, displayCurrency)}
+              </strong>{' '}
+              ({unassignedCount})
+            </span>
+          )}
+        </div>
+
+        {goals.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-6 text-center">
+            <PiggyBank className="mb-2 h-6 w-6 text-cyan-600" aria-hidden="true" />
+            <p className="text-sm font-semibold text-slate-800">
+              Create your first Savings Goal
+            </p>
+            <p className="mt-0.5 max-w-md text-xs text-slate-500">
+              Organize deposits and withdrawals into dedicated pots like Emergency Fund, Travel, or New Gear.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenNewGoal}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Create Savings Goal
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {goals.map((goal) => {
+              const clampedPct = Math.max(0, Math.min(100, goal.progressPercent));
+              const isComplete = goal.progressPercent >= 100;
+              const isConfirmingDelete = confirmDeleteGoalId === goal.id;
+              const isDeleting = deletingGoalId === goal.id;
+
+              return (
+                <article
+                  key={goal.id}
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-3.5"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className="h-3 w-3 shrink-0 rounded-full"
+                          style={{ backgroundColor: goal.color || '#06b6d4' }}
+                        />
+                        <h4 className="truncate text-sm font-bold text-slate-900">
+                          {goal.name}
+                        </h4>
+                      </div>
+
+                      {isConfirmingDelete ? (
+                        <div className="inline-flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={async () => {
+                              await onDeleteGoal(goal.id);
+                              setConfirmDeleteGoalId(null);
+                            }}
+                            aria-label={`Confirm delete goal ${goal.name}`}
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-rose-600 px-2 text-[11px] font-semibold text-white hover:bg-rose-700"
+                          >
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            Delete
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => setConfirmDeleteGoalId(null)}
+                            aria-label="Cancel delete goal"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="inline-flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => onEditGoal(goal)}
+                            aria-label={`Edit goal ${goal.name}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-800"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteGoalId(goal.id)}
+                            aria-label={`Delete goal ${goal.name}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                      <span className="tabular-nums text-base font-bold text-slate-900">
+                        {formatMoney(goal.netSaved, displayCurrency)}
+                      </span>
+                      <span className="tabular-nums text-xs text-slate-500">
+                        of {formatMoney(goal.targetInDisplay, displayCurrency)}
+                      </span>
+                    </div>
+
+                    {goal.currency !== displayCurrency && (
+                      <p className="tabular-nums text-right text-[11px] text-slate-400">
+                        Target:{' '}
+                        {formatMoney(goal.target_amount, goal.currency, {
+                          preserveDecimals: true,
+                        })}
+                      </p>
+                    )}
+
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/70">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${clampedPct}%`,
+                          backgroundColor: isComplete
+                            ? '#10b981'
+                            : goal.color || '#06b6d4',
+                        }}
+                      />
+                    </div>
+
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
+                      <span className="tabular-nums font-medium">
+                        {goal.progressPercent.toFixed(1)}%
+                      </span>
+                      <span className="tabular-nums">
+                        {isComplete
+                          ? 'Target reached!'
+                          : `${formatMoney(goal.remaining, displayCurrency)} left`}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200/70 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onDepositToGoal(goal)}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-white px-2 text-xs font-semibold text-emerald-700 ring-1 ring-slate-200 transition hover:border-emerald-300 hover:bg-emerald-50"
+                    >
+                      <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Deposit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onWithdrawFromGoal(goal)}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-white px-2 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-amber-50 hover:text-amber-800"
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Withdraw</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

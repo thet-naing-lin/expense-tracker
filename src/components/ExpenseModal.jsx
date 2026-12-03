@@ -1,0 +1,385 @@
+import { useEffect, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Loader2, X } from 'lucide-react';
+import {
+  CATEGORY_META,
+  CURRENCY_LIST,
+  EXPENSE_CATEGORIES,
+} from '../lib/constants.js';
+import { convertAmount, formatMoney } from '../lib/currency.js';
+import { getTodayLocalDate } from '../lib/expenses.js';
+import { CategoryIcon } from './CategoryIcon.jsx';
+
+export function ExpenseModal({
+  isOpen,
+  editingExpense,
+  presetDraft,
+  savingsGoals = [],
+  defaultCurrency,
+  displayCurrency,
+  exchangeRates,
+  onClose,
+  onSubmit,
+  saving,
+}) {
+  const [amount, setAmount] = useState('');
+  const [currency, setCurrency] = useState(defaultCurrency || 'USD');
+  const [category, setCategory] = useState('Food');
+  const [savingsType, setSavingsType] = useState('deposit');
+  const [savingsGoalId, setSavingsGoalId] = useState('');
+  const [expenseDate, setExpenseDate] = useState(getTodayLocalDate());
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError('');
+    if (editingExpense) {
+      setAmount(String(editingExpense.amount));
+      setCurrency(editingExpense.currency);
+      setCategory(editingExpense.category);
+      setSavingsType(
+        editingExpense.savings_type === 'withdrawal' ? 'withdrawal' : 'deposit'
+      );
+      setSavingsGoalId(editingExpense.savings_goal_id || '');
+      setExpenseDate(editingExpense.expense_date);
+      setNote(editingExpense.note || '');
+    } else if (presetDraft) {
+      setAmount('');
+      setCurrency(presetDraft.currency || defaultCurrency || 'USD');
+      setCategory(presetDraft.category || 'Savings');
+      setSavingsType(
+        presetDraft.savings_type === 'withdrawal' ? 'withdrawal' : 'deposit'
+      );
+      setSavingsGoalId(presetDraft.savings_goal_id || '');
+      setExpenseDate(getTodayLocalDate());
+      setNote('');
+    } else {
+      setAmount('');
+      setCurrency(defaultCurrency || 'USD');
+      setCategory('Food');
+      setSavingsType('deposit');
+      setSavingsGoalId('');
+      setExpenseDate(getTodayLocalDate());
+      setNote('');
+    }
+  }, [isOpen, editingExpense, presetDraft, defaultCurrency]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === 'Escape' && !saving) {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, saving, onClose]);
+
+  if (!isOpen) return null;
+
+  const numericAmount = Number(amount);
+  const showConversionPreview =
+    Number.isFinite(numericAmount) &&
+    numericAmount > 0 &&
+    currency !== displayCurrency;
+  const convertedPreview = showConversionPreview
+    ? convertAmount(numericAmount, currency, displayCurrency, exchangeRates)
+    : 0;
+  const isSavingsSelected = category === 'Savings';
+
+  async function handleFormSubmit(e) {
+    e.preventDefault();
+    setError('');
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError('Please enter an amount greater than 0.');
+      return;
+    }
+
+    if (!expenseDate) {
+      setError('Please select a date.');
+      return;
+    }
+
+    try {
+      await onSubmit({
+        amount: numericAmount,
+        currency,
+        category,
+        expense_date: expenseDate,
+        note: note.trim(),
+        savings_type: isSavingsSelected ? savingsType : 'deposit',
+        savings_goal_id: isSavingsSelected && savingsGoalId ? savingsGoalId : null,
+      });
+    } catch (err) {
+      setError(err?.message || 'Failed to save entry.');
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="expense-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id="expense-modal-title" className="text-lg font-bold text-slate-900">
+            {editingExpense
+              ? 'Edit Expense'
+              : isSavingsSelected
+                ? savingsType === 'withdrawal'
+                  ? 'Withdraw from Savings'
+                  : 'Add Savings Deposit'
+                : 'Add Expense'}
+          </h2>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onClose}
+            aria-label="Close modal"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+          >
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleFormSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="expense-amount"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+              >
+                Amount
+              </label>
+              <input
+                id="expense-amount"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0.0001"
+                required
+                autoFocus
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0.00"
+                className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="expense-date"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+              >
+                Date
+              </label>
+              <input
+                id="expense-date"
+                type="date"
+                required
+                value={expenseDate}
+                onChange={(e) => setExpenseDate(e.target.value)}
+                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Currency
+            </span>
+            <div
+              className="grid grid-cols-5 gap-1.5"
+              role="radiogroup"
+              aria-label="Expense currency"
+            >
+              {CURRENCY_LIST.map((item) => {
+                const active = currency === item.code;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setCurrency(item.code)}
+                    className={`flex h-10 flex-col items-center justify-center rounded-xl border text-xs font-bold transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
+                    }`}
+                  >
+                    {item.code}
+                  </button>
+                );
+              })}
+            </div>
+            {showConversionPreview && (
+              <p className="tabular-nums mt-1.5 text-xs text-slate-500">
+                ≈{' '}
+                <strong className="font-semibold text-slate-700">
+                  {formatMoney(convertedPreview, displayCurrency)}
+                </strong>{' '}
+                at your current exchange rate
+              </p>
+            )}
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Category
+            </span>
+            <div
+              className="grid grid-cols-3 gap-2 sm:grid-cols-4"
+              role="radiogroup"
+              aria-label="Expense category"
+            >
+              {EXPENSE_CATEGORIES.map((cat) => {
+                const active = category === cat;
+                const meta = CATEGORY_META[cat];
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setCategory(cat)}
+                    className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition ${
+                      active
+                        ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-slate-900/15`
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <CategoryIcon category={cat} className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{cat}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {isSavingsSelected && (
+            <div className="space-y-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3.5">
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900">
+                  Savings Action
+                </span>
+                <div
+                  className="grid grid-cols-2 gap-2"
+                  role="radiogroup"
+                  aria-label="Savings transaction type"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={savingsType === 'deposit'}
+                    onClick={() => setSavingsType('deposit')}
+                    className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
+                      savingsType === 'deposit'
+                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Deposit (+)</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={savingsType === 'withdrawal'}
+                    onClick={() => setSavingsType('withdrawal')}
+                    className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
+                      savingsType === 'withdrawal'
+                        ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Withdraw (-)</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="expense-savings-goal"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900"
+                >
+                  Savings Goal / Pot
+                </label>
+                <select
+                  id="expense-savings-goal"
+                  value={savingsGoalId}
+                  onChange={(e) => setSavingsGoalId(e.target.value)}
+                  className="h-10 w-full cursor-pointer rounded-xl border border-cyan-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-700 focus:outline-none"
+                >
+                  <option value="">General Savings (Unassigned)</option>
+                  {savingsGoals.map((goal) => (
+                    <option key={goal.id} value={goal.id}>
+                      {goal.name} ({goal.currency})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="expense-note"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
+            >
+              Note <span className="font-normal normal-case text-slate-400">(optional)</span>
+            </label>
+            <textarea
+              id="expense-note"
+              rows={2}
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={
+                isSavingsSelected
+                  ? 'e.g., Monthly transfer, emergency buffer...'
+                  : 'What was this for?'
+              }
+              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onClose}
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex h-11 flex-[1.5] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>{editingExpense ? 'Save Changes' : 'Save Expense'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

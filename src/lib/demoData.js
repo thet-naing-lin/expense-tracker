@@ -1,0 +1,142 @@
+import { DEFAULT_DISPLAY_CURRENCY, DEFAULT_EXCHANGE_RATES } from './constants.js';
+import { getTodayLocalDate } from './expenses.js';
+
+function daysAgoDate(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return getTodayLocalDate(d);
+}
+
+export function createInitialDemoSavingsGoals() {
+  return [
+    {
+      id: 'goal-emergency',
+      user_id: 'demo-user',
+      name: 'Emergency Fund',
+      target_amount: 1000,
+      currency: 'USD',
+      color: '#06b6d4',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'goal-travel',
+      user_id: 'demo-user',
+      name: 'Chiang Mai Trip',
+      target_amount: 15000,
+      currency: 'THB',
+      color: '#10b981',
+      created_at: new Date().toISOString(),
+    },
+  ];
+}
+
+export function createInitialDemoExpenses() {
+  return [
+    {
+      id: 'demo-1',
+      user_id: 'demo-user',
+      amount: 18500,
+      currency: 'MMK',
+      category: 'Food',
+      expense_date: daysAgoDate(0),
+      note: 'Shan noodles & iced coffee',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-2',
+      user_id: 'demo-user',
+      amount: 420,
+      currency: 'THB',
+      category: 'Transport',
+      expense_date: daysAgoDate(1),
+      note: 'BTS Skytrain & Grab ride',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-3',
+      user_id: 'demo-user',
+      amount: 14.99,
+      currency: 'USD',
+      category: 'Bills',
+      expense_date: daysAgoDate(2),
+      note: 'Cloud storage & mobile plan',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-7',
+      user_id: 'demo-user',
+      amount: 120,
+      currency: 'USD',
+      category: 'Savings',
+      expense_date: daysAgoDate(2),
+      note: 'December emergency savings deposit',
+      savings_goal_id: 'goal-emergency',
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-8',
+      user_id: 'demo-user',
+      amount: 3450,
+      currency: 'THB',
+      category: 'Savings',
+      expense_date: daysAgoDate(3),
+      note: 'Trip fund allocation',
+      savings_goal_id: 'goal-travel',
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-4',
+      user_id: 'demo-user',
+      amount: 48.5,
+      currency: 'SGD',
+      category: 'Shopping',
+      expense_date: daysAgoDate(5),
+      note: 'USB-C travel adapter',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-5',
+      user_id: 'demo-user',
+      amount: 850,
+      currency: 'TWD',
+      category: 'Health',
+      expense_date: daysAgoDate(8),
+      note: 'Pharmacy vitamins',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-6',
+      user_id: 'demo-user',
+      amount: 250,
+      currency: 'USD',
+      category: 'Savings',
+      expense_date: daysAgoDate(12),
+      note: 'Initial emergency reserve',
+      savings_goal_id: 'goal-emergency',
+      savings_type: 'deposit',
+      created_at: new Date().toISOString(),
+    },
+  ];
+}
+
+export function createInitialDemoSettings() {
+  return {
+    display_currency: DEFAULT_DISPLAY_CURRENCY,
+    exchange_rates: { ...DEFAULT_EXCHANGE_RATES },
+    monthly_savings_goal: 300,
+    monthly_savings_goal_currency: DEFAULT_DISPLAY_CURRENCY,
+    updated_at: new Date().toISOString(),
+  };
+}

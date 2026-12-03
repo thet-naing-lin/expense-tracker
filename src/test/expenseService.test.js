@@ -1,0 +1,221 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createExpense,
+  createSavingsGoal,
+  deleteExpense,
+  deleteSavingsGoal,
+  fetchExpenses,
+  fetchSavingsGoals,
+  fetchUserSettings,
+  saveUserSettings,
+  updateExpense,
+  updateSavingsGoal,
+} from '../lib/expenseService.js';
+
+function createQueryChain(result) {
+  const chain = {
+    select: vi.fn(() => chain),
+    insert: vi.fn(() => chain),
+    update: vi.fn(() => chain),
+    delete: vi.fn(() => chain),
+    upsert: vi.fn(() => chain),
+    eq: vi.fn(() => chain),
+    order: vi.fn(() => chain),
+    single: vi.fn(async () => result),
+    maybeSingle: vi.fn(async () => result),
+    then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),
+  };
+  return chain;
+}
+
+describe('expenseService Supabase layer', () => {
+  it('fetches expenses scoped to user_id and coerces numeric amounts', async () => {
+    const chain = createQueryChain({
+      data: [
+        {
+          id: 'exp-1',
+          user_id: 'user-1',
+          amount: '45000.0000',
+          currency: 'MMK',
+          category: 'Food',
+          expense_date: '2026-12-03',
+          note: 'Lunch',
+          savings_goal_id: null,
+          savings_type: 'deposit',
+        },
+      ],
+      error: null,
+    });
+    const mockClient = { from: vi.fn(() => chain) };
+
+    const result = await fetchExpenses('user-1', mockClient);
+    expect(mockClient.from).toHaveBeenCalledWith('expenses');
+    expect(chain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(result.schemaNeedsUpdate).toBe(false);
+    expect(result.rows[0].amount).toBe(45000);
+  });
+
+  it('creates, updates, and deletes expenses scoped to user_id', async () => {
+    const createdRow = {
+      id: 'exp-2',
+      user_id: 'user-1',
+      amount: '12.5000',
+      currency: 'USD',
+      category: 'Transport',
+      expense_date: '2026-12-03',
+      note: 'Taxi',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+    };
+    const createChain = createQueryChain({ data: createdRow, error: null });
+    const mockCreateClient = { from: vi.fn(() => createChain) };
+
+    const created = await createExpense(
+      'user-1',
+      {
+        amount: 12.5,
+        currency: 'USD',
+        category: 'Transport',
+        expense_date: '2026-12-03',
+        note: 'Taxi',
+      },
+      mockCreateClient
+    );
+    expect(created.amount).toBe(12.5);
+    expect(createChain.insert).toHaveBeenCalledWith([
+      {
+        amount: 12.5,
+        currency: 'USD',
+        category: 'Transport',
+        expense_date: '2026-12-03',
+        note: 'Taxi',
+        savings_goal_id: null,
+        savings_type: 'deposit',
+        user_id: 'user-1',
+      },
+    ]);
+
+    const updateChain = createQueryChain({
+      data: { ...createdRow, note: 'Airport taxi' },
+      error: null,
+    });
+    const mockUpdateClient = { from: vi.fn(() => updateChain) };
+    const updated = await updateExpense(
+      'user-1',
+      'exp-2',
+      {
+        amount: 12.5,
+        currency: 'USD',
+        category: 'Transport',
+        expense_date: '2026-12-03',
+        note: 'Airport taxi',
+      },
+      mockUpdateClient
+    );
+    expect(updated.note).toBe('Airport taxi');
+    expect(updateChain.eq).toHaveBeenCalledWith('id', 'exp-2');
+    expect(updateChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+
+    const deleteChain = createQueryChain({ error: null });
+    const mockDeleteClient = { from: vi.fn(() => deleteChain) };
+    await deleteExpense('user-1', 'exp-2', mockDeleteClient);
+    expect(deleteChain.eq).toHaveBeenCalledWith('id', 'exp-2');
+    expect(deleteChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+  });
+
+  it('auto-provisions default user_settings and saves monthly savings goals & rates', async () => {
+    const selectChain = createQueryChain({ data: null, error: null });
+    const upsertChain = createQueryChain({
+      data: {
+        user_id: 'user-1',
+        display_currency: 'MMK',
+        exchange_rates: { USD: 1, MMK: 4800, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+        monthly_savings_goal: '500000.0000',
+        monthly_savings_goal_currency: 'MMK',
+        updated_at: '2026-12-03T10:00:00Z',
+      },
+      error: null,
+    });
+
+    let calls = 0;
+    const mockClient = {
+      from: vi.fn(() => {
+        calls += 1;
+        return calls === 1 ? selectChain : upsertChain;
+      }),
+    };
+
+    const settings = await fetchUserSettings('user-1', mockClient);
+    expect(settings.display_currency).toBe('MMK');
+    expect(settings.exchange_rates.MMK).toBe(4800);
+    expect(settings.monthly_savings_goal).toBe(500000);
+    expect(settings.monthly_savings_goal_currency).toBe('MMK');
+
+    const saved = await saveUserSettings(
+      'user-1',
+      {
+        display_currency: 'SGD',
+        exchange_rates: { USD: 5, MMK: 5000, THB: 35, SGD: 1.35, TWD: 32 },
+        monthly_savings_goal: 300,
+        monthly_savings_goal_currency: 'USD',
+      },
+      { from: vi.fn(() => upsertChain) }
+    );
+    expect(upsertChain.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user_id: 'user-1',
+        display_currency: 'SGD',
+        exchange_rates: { USD: 1, MMK: 5000, THB: 35, SGD: 1.35, TWD: 32 },
+        monthly_savings_goal: 300,
+        monthly_savings_goal_currency: 'USD',
+      }),
+      { onConflict: 'user_id' }
+    );
+    expect(saved.exchange_rates.USD).toBe(1);
+  });
+
+  it('supports full CRUD for savings_goals scoped to user_id', async () => {
+    const goalRow = {
+      id: 'goal-1',
+      user_id: 'user-1',
+      name: 'Emergency Fund',
+      target_amount: '1000.0000',
+      currency: 'USD',
+      color: '#06b6d4',
+    };
+
+    const fetchChain = createQueryChain({ data: [goalRow], error: null });
+    const fetched = await fetchSavingsGoals('user-1', {
+      from: vi.fn(() => fetchChain),
+    });
+    expect(fetched.goals[0].target_amount).toBe(1000);
+    expect(fetchChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+
+    const createChain = createQueryChain({ data: goalRow, error: null });
+    const created = await createSavingsGoal(
+      'user-1',
+      { name: 'Emergency Fund', target_amount: 1000, currency: 'USD' },
+      { from: vi.fn(() => createChain) }
+    );
+    expect(created.name).toBe('Emergency Fund');
+
+    const updateChain = createQueryChain({
+      data: { ...goalRow, name: 'Rainy Day' },
+      error: null,
+    });
+    const updated = await updateSavingsGoal(
+      'user-1',
+      'goal-1',
+      { name: 'Rainy Day', target_amount: 1200, currency: 'USD' },
+      { from: vi.fn(() => updateChain) }
+    );
+    expect(updated.name).toBe('Rainy Day');
+
+    const deleteChain = createQueryChain({ error: null });
+    await deleteSavingsGoal('user-1', 'goal-1', {
+      from: vi.fn(() => deleteChain),
+    });
+    expect(deleteChain.eq).toHaveBeenCalledWith('id', 'goal-1');
+    expect(deleteChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+  });
+});

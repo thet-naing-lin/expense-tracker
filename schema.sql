@@ -1,0 +1,329 @@
+-- =============================================================================
+-- Personal Expense Tracker - Supabase PostgreSQL Schema & RLS Policies
+-- =============================================================================
+-- Run this entire script in your Supabase Dashboard -> SQL Editor -> New Query.
+-- It is idempotent and safe to run on both fresh setups and existing installs
+-- (upgrades existing tables cleanly without deleting data).
+-- =============================================================================
+
+-- Enable pgcrypto if not already enabled (for gen_random_uuid)
+create extension if not exists pgcrypto with schema extensions;
+
+-- -----------------------------------------------------------------------------
+-- Helper Functions
+-- -----------------------------------------------------------------------------
+
+-- Automatically keep updated_at current on every UPDATE
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- Validate that exchange_rates JSONB contains positive numeric rates for all supported currencies
+create or replace function public.is_valid_exchange_rates(rates jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  required_currency text;
+  currencies text[] := array['USD', 'MMK', 'THB', 'SGD', 'TWD'];
+begin
+  if rates is null or jsonb_typeof(rates) <> 'object' then
+    return false;
+  end if;
+
+  foreach required_currency in array currencies loop
+    if not (rates ? required_currency) then
+      return false;
+    end if;
+
+    if jsonb_typeof(rates -> required_currency) <> 'number' then
+      return false;
+    end if;
+
+    if (rates ->> required_currency)::numeric <= 0 then
+      return false;
+    end if;
+  end loop;
+
+  return true;
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- Tables
+-- -----------------------------------------------------------------------------
+
+-- 1. Savings Goals / Pots table: dedicated buckets for tracking savings targets
+create table if not exists public.savings_goals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null check (char_length(trim(name)) between 1 and 80),
+  target_amount numeric(18, 4) not null check (target_amount > 0),
+  currency text not null check (currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')),
+  color text not null default '#06b6d4' check (char_length(color) <= 20),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_savings_goals_user_created
+  on public.savings_goals (user_id, created_at asc);
+
+-- 2. Expenses table: stores each expense / savings transaction in original amount & currency
+create table if not exists public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  amount numeric(18, 4) not null check (amount > 0),
+  currency text not null check (currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')),
+  category text not null check (
+    category in ('Food', 'Transport', 'Bills', 'Shopping', 'Health', 'Savings', 'Other')
+  ),
+  expense_date date not null default current_date,
+  note text not null default '' check (char_length(note) <= 500),
+  savings_goal_id uuid references public.savings_goals(id) on delete set null,
+  savings_type text not null default 'deposit' check (savings_type in ('deposit', 'withdrawal')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Safe upgrade if public.expenses existed before Savings Goals were added
+alter table public.expenses
+  add column if not exists savings_goal_id uuid references public.savings_goals(id) on delete set null;
+
+alter table public.expenses
+  add column if not exists savings_type text not null default 'deposit';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'expenses_savings_type_check'
+      and conrelid = 'public.expenses'::regclass
+  ) then
+    alter table public.expenses
+      add constraint expenses_savings_type_check
+      check (savings_type in ('deposit', 'withdrawal'));
+  end if;
+end $$;
+
+-- Indexes for fast per-user date filtering, category summaries, and savings goal lookups
+create index if not exists idx_expenses_user_date
+  on public.expenses (user_id, expense_date desc, created_at desc);
+
+create index if not exists idx_expenses_user_category
+  on public.expenses (user_id, category);
+
+create index if not exists idx_expenses_savings_goal
+  on public.expenses (user_id, savings_goal_id)
+  where savings_goal_id is not null;
+
+-- 3. User Settings table: syncs display currency, exchange rates, & monthly savings goal
+--    Exchange rates are expressed relative to 1 USD (e.g., 1 USD = 4500 MMK)
+create table if not exists public.user_settings (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  display_currency text not null default 'USD' check (
+    display_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')
+  ),
+  exchange_rates jsonb not null default '{
+    "USD": 1,
+    "MMK": 4500,
+    "THB": 34.5,
+    "SGD": 1.34,
+    "TWD": 32.5
+  }'::jsonb check (public.is_valid_exchange_rates(exchange_rates)),
+  monthly_savings_goal numeric(18, 4) not null default 0 check (monthly_savings_goal >= 0),
+  monthly_savings_goal_currency text not null default 'USD' check (
+    monthly_savings_goal_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')
+  ),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Safe upgrade if public.user_settings existed before Monthly Savings Goal was added
+alter table public.user_settings
+  add column if not exists monthly_savings_goal numeric(18, 4) not null default 0;
+
+alter table public.user_settings
+  add column if not exists monthly_savings_goal_currency text not null default 'USD';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_monthly_goal_nonneg_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_monthly_goal_nonneg_check
+      check (monthly_savings_goal >= 0);
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_monthly_goal_currency_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_monthly_goal_currency_check
+      check (monthly_savings_goal_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD'));
+  end if;
+end $$;
+
+-- -----------------------------------------------------------------------------
+-- Triggers
+-- -----------------------------------------------------------------------------
+
+drop trigger if exists set_savings_goals_updated_at on public.savings_goals;
+create trigger set_savings_goals_updated_at
+  before update on public.savings_goals
+  for each row
+  execute function public.set_updated_at();
+
+drop trigger if exists set_expenses_updated_at on public.expenses;
+create trigger set_expenses_updated_at
+  before update on public.expenses
+  for each row
+  execute function public.set_updated_at();
+
+drop trigger if exists set_user_settings_updated_at on public.user_settings;
+create trigger set_user_settings_updated_at
+  before update on public.user_settings
+  for each row
+  execute function public.set_updated_at();
+
+-- Auto-provision default user_settings row when a new user signs up
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.user_settings (user_id)
+  values (new.id)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row
+  execute function public.handle_new_user();
+
+-- -----------------------------------------------------------------------------
+-- Row Level Security (RLS) & Table Privileges
+-- -----------------------------------------------------------------------------
+
+-- Ensure unauthenticated/anon users cannot read or mutate user tables
+revoke all on public.savings_goals from anon, public;
+revoke all on public.expenses from anon, public;
+revoke all on public.user_settings from anon, public;
+
+grant select, insert, update, delete on public.savings_goals to authenticated;
+grant select, insert, update, delete on public.expenses to authenticated;
+grant select, insert, update, delete on public.user_settings to authenticated;
+
+alter table public.savings_goals enable row level security;
+alter table public.expenses enable row level security;
+alter table public.user_settings enable row level security;
+
+-- Savings Goals policies (users can only access their own goals)
+drop policy if exists "savings_goals_select_own" on public.savings_goals;
+create policy "savings_goals_select_own"
+  on public.savings_goals
+  for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "savings_goals_insert_own" on public.savings_goals;
+create policy "savings_goals_insert_own"
+  on public.savings_goals
+  for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "savings_goals_update_own" on public.savings_goals;
+create policy "savings_goals_update_own"
+  on public.savings_goals
+  for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "savings_goals_delete_own" on public.savings_goals;
+create policy "savings_goals_delete_own"
+  on public.savings_goals
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Expenses policies (users can only access their own records)
+drop policy if exists "expenses_select_own" on public.expenses;
+create policy "expenses_select_own"
+  on public.expenses
+  for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "expenses_insert_own" on public.expenses;
+create policy "expenses_insert_own"
+  on public.expenses
+  for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "expenses_update_own" on public.expenses;
+create policy "expenses_update_own"
+  on public.expenses
+  for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "expenses_delete_own" on public.expenses;
+create policy "expenses_delete_own"
+  on public.expenses
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- User Settings policies (users can only access their own settings)
+drop policy if exists "user_settings_select_own" on public.user_settings;
+create policy "user_settings_select_own"
+  on public.user_settings
+  for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "user_settings_insert_own" on public.user_settings;
+create policy "user_settings_insert_own"
+  on public.user_settings
+  for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "user_settings_update_own" on public.user_settings;
+create policy "user_settings_update_own"
+  on public.user_settings
+  for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "user_settings_delete_own" on public.user_settings;
+create policy "user_settings_delete_own"
+  on public.user_settings
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
