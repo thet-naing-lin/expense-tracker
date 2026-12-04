@@ -713,10 +713,13 @@ function AppContent() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <Loader2 className="h-5 w-5 animate-spin text-slate-900 dark:text-emerald-400" />
-          <span>{t('loadingWorkspace')}</span>
+      <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+        <div className="flex flex-col items-center gap-2.5 text-center text-sm font-medium text-slate-600 sm:flex-row sm:text-left dark:text-slate-300">
+          <Loader2
+            className="h-5 w-5 shrink-0 animate-spin text-slate-900 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+          <span className="max-w-xs sm:max-w-none">{t('loadingWorkspace')}</span>
         </div>
       </div>
     );
@@ -793,10 +796,34 @@ function AppContent() {
         )}
 
         {dataLoading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600 dark:text-slate-300">
-              <Loader2 className="h-5 w-5 animate-spin text-slate-900 dark:text-emerald-400" />
-              <span>{t('syncingWorkspace')}</span>
+          <div className="space-y-4">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200/90 bg-white px-5 py-8 text-center shadow-xs sm:flex-row sm:px-6 sm:py-12 sm:text-left md:py-14 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800">
+                <Loader2
+                  className="h-5 w-5 animate-spin text-slate-900 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+              </div>
+              <span className="max-w-xs text-sm font-medium leading-relaxed text-slate-600 sm:max-w-md md:max-w-none dark:text-slate-300">
+                {t('syncingWorkspace')}
+              </span>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="grid grid-cols-2 gap-2.5 md:grid-cols-2 lg:grid-cols-4 sm:gap-4"
+            >
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-2xl border border-slate-200/70 bg-white p-3.5 sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70 ${
+                    idx === 0 || idx === 3 ? 'hidden md:block' : ''
+                  }`}
+                >
+                  <div className="h-3 w-20 animate-pulse rounded-md bg-slate-200/80 dark:bg-slate-800" />
+                  <div className="mt-3 h-6 w-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
+                </div>
+              ))}
             </div>
           </div>
         ) : (
