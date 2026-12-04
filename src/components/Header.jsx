@@ -1,16 +1,22 @@
+import { useEffect, useState } from 'react';
 import {
+  ChevronRight,
   Download,
   Globe,
   LogOut,
+  Menu,
   Plus,
   RefreshCw,
   SlidersHorizontal,
   Tag,
   Wallet,
+  X,
 } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
+import { LANGUAGES } from '../lib/i18n.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 import { LanguageSelect } from './LanguageSelect.jsx';
+import { PillSelect } from './PillSelect.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 
 export function Header({
@@ -29,112 +35,129 @@ export function Header({
   isRefreshing,
   onSignOut,
 }) {
-  const { t } = useI18n();
+  const { language, setLanguage, t } = useI18n();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
+
+  function runAndClose(action) {
+    setMobileMenuOpen(false);
+    action();
+  }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2.5 sm:px-6 md:py-3">
-        <div className="mr-auto flex min-w-0 items-center gap-2 sm:gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs sm:h-9 sm:w-9 dark:bg-slate-800 dark:ring-1 dark:ring-slate-700">
-            <Wallet className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+        {/* Brand */}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-500/30">
+            <Wallet className="h-4.5 w-4.5 text-emerald-400" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {t('appName')}
               </span>
               {isDemoMode && (
-                <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 sm:inline-block dark:bg-amber-950/70 dark:text-amber-300">
+                <span className="hidden shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 sm:inline-flex dark:bg-amber-950/70 dark:text-amber-300">
                   {t('demoBadge')}
                 </span>
               )}
             </div>
-            <p className="hidden truncate text-xs text-slate-500 sm:block dark:text-slate-400">
+            <p className="hidden max-w-[140px] truncate text-xs text-slate-500 xl:block 2xl:max-w-[180px] dark:text-slate-400">
               {userEmail}
             </p>
           </div>
         </div>
 
-        {/* Row 1 right on mobile / far-right on desktop: Currency, Language, Theme, Sign out */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 md:order-3">
+        {/* Right Controls */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Desktop tool links (xl+ so tablet & laptop never crowd the brand) */}
+          <nav
+            aria-label={t('toolsSection')}
+            className="hidden items-center gap-0.5 xl:flex"
+          >
+            <button
+              type="button"
+              onClick={onOpenCategories}
+              aria-label={t('manageCategoriesLabel')}
+              title={t('manageCategoriesLabel')}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              <Tag className="h-4 w-4 text-slate-400 dark:text-slate-400" aria-hidden="true" />
+              <span>{t('categoriesBtn')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCurrencySettings}
+              aria-label={t('currencySettingsLabel')}
+              title={t('currencySettingsLabel')}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              <SlidersHorizontal
+                className="h-4 w-4 text-slate-400 dark:text-slate-400"
+                aria-hidden="true"
+              />
+              <span>{t('ratesBtn')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenExport}
+              aria-label={t('exportExpensesLabel')}
+              title={t('exportExpensesLabel')}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              <Download className="h-4 w-4 text-slate-400 dark:text-slate-400" aria-hidden="true" />
+              <span>{t('exportBtn')}</span>
+            </button>
+          </nav>
+
+          <div
+            className="hidden h-5 w-px bg-slate-200 xl:block dark:bg-slate-800"
+            aria-hidden="true"
+          />
+
+          {/* Display Currency Pill (always 1 tap on mobile, tablet & desktop) */}
           <label htmlFor="global-currency-select" className="sr-only">
             {t('displayCurrencyLabel')}
           </label>
-          <div className="relative flex items-center">
-            <Globe
-              className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-slate-500 sm:left-2.5 dark:text-slate-400"
-              aria-hidden="true"
-            />
-            <select
-              id="global-currency-select"
-              aria-label={t('displayCurrencyLabel')}
-              disabled={currencyDisabled}
-              value={displayCurrency}
-              onChange={(e) => onChangeDisplayCurrency(e.target.value)}
-              className="h-8 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 py-0 pr-1.5 pl-6.5 text-xs leading-8 font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-white focus:border-slate-900 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:pr-2.5 sm:pl-7.5 sm:text-sm sm:leading-9 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:focus:border-emerald-500"
-            >
-              {CURRENCY_LIST.map((currency) => (
-                <option key={currency.code} value={currency.code}>
-                  {currency.code}
-                </option>
-              ))}
-            </select>
+          <PillSelect
+            id="global-currency-select"
+            ariaLabel={t('displayCurrencyLabel')}
+            value={displayCurrency}
+            displayText={displayCurrency}
+            onChange={(e) => onChangeDisplayCurrency(e.target.value)}
+            disabled={currencyDisabled}
+            icon={Globe}
+            textClassName="text-xs font-semibold text-slate-800 sm:text-sm dark:text-slate-100"
+          >
+            {CURRENCY_LIST.map((currency) => (
+              <option key={currency.code} value={currency.code}>
+                {currency.code}
+              </option>
+            ))}
+          </PillSelect>
+
+          {/* Desktop Language Pill (hidden on < xl via wrapper so PillSelect's inline-flex doesn't override) */}
+          <div className="hidden xl:flex">
+            <LanguageSelect />
           </div>
 
-          <LanguageSelect compact />
+          {/* Theme Toggle (always 1 tap) */}
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} variant="ghost" />
 
-          <ThemeToggle
-            theme={theme}
-            onToggle={onToggleTheme}
-            className="h-8 w-8 sm:h-9 sm:w-9"
-          />
-
-          <button
-            type="button"
-            onClick={onSignOut}
-            aria-label={isDemoMode ? t('exitDemoLabel') : t('signOutLabel')}
-            title={isDemoMode ? t('exitDemoLabel') : t('signOutLabel')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:h-9 sm:w-9 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-800/70 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Row 2 full-width toolbar on mobile / inline group on desktop */}
-        <div className="grid w-full grid-cols-3 gap-1.5 border-t border-slate-100 pt-2 md:order-2 md:flex md:w-auto md:items-center md:gap-1.5 md:border-t-0 md:pt-0 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={onOpenCategories}
-            aria-label={t('manageCategoriesLabel')}
-            title={t('manageCategoriesLabel')}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:h-9 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <Tag className="h-3.5 w-3.5 shrink-0 text-slate-600 dark:text-slate-300" aria-hidden="true" />
-            <span className="truncate">{t('categoriesBtn')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenCurrencySettings}
-            aria-label={t('currencySettingsLabel')}
-            title={t('currencySettingsLabel')}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:h-9 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-slate-600 dark:text-slate-300" aria-hidden="true" />
-            <span className="truncate">{t('ratesBtn')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenExport}
-            aria-label={t('exportExpensesLabel')}
-            title={t('exportExpensesLabel')}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:h-9 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <Download className="h-3.5 w-3.5 shrink-0 text-slate-600 dark:text-slate-300" aria-hidden="true" />
-            <span className="truncate">{t('exportBtn')}</span>
-          </button>
-
+          {/* Desktop Sync */}
           {!isDemoMode && (
             <button
               type="button"
@@ -142,7 +165,7 @@ export function Header({
               disabled={isRefreshing}
               aria-label={t('syncExpensesLabel')}
               title={t('syncExpensesLabel')}
-              className="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 md:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700"
+              className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 xl:inline-flex dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <RefreshCw
                 className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -151,16 +174,168 @@ export function Header({
             </button>
           )}
 
+          {/* Primary CTA (tablet & desktop — mobile uses bottom FAB) */}
           <button
             type="button"
             onClick={onOpenAddExpense}
-            className="hidden h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{t('addExpense')}</span>
           </button>
+
+          {/* Desktop Sign Out */}
+          <button
+            type="button"
+            onClick={onSignOut}
+            aria-label={isDemoMode ? t('exitDemoLabel') : t('signOutLabel')}
+            title={isDemoMode ? t('exitDemoLabel') : t('signOutLabel')}
+            className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 xl:inline-flex dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {/* Phone & Tablet Menu Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? t('closeMenuLabel') : t('openMenuLabel')}
+            aria-expanded={mobileMenuOpen}
+            aria-haspopup="menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100/90 text-slate-700 transition hover:bg-slate-200/80 xl:hidden dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            {mobileMenuOpen ? (
+              <X className="h-4.5 w-4.5" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4.5 w-4.5" aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
+
+      {/* Phone & Tablet Dropdown Popover Menu */}
+      {mobileMenuOpen && (
+        <>
+          <div
+            className="fixed inset-0 top-14 z-30 bg-slate-900/20 backdrop-blur-[1px] sm:top-16 xl:hidden dark:bg-slate-950/50"
+            aria-hidden="true"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div
+            role="menu"
+            aria-label={t('toolsSection')}
+            className="absolute right-3 left-3 top-15 z-40 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:right-6 sm:left-auto sm:top-17 sm:w-80 xl:hidden dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="border-b border-slate-100 px-2 pb-2.5 dark:border-slate-800">
+              <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+                {userEmail}
+              </p>
+            </div>
+
+            {/* Segmented Language Selector */}
+            <div className="py-2.5">
+              <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                {t('languageLabel')}
+              </p>
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                {LANGUAGES.map((lang) => {
+                  const active = language === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => setLanguage(lang.code)}
+                      className={`h-8 rounded-lg text-xs font-semibold transition ${
+                        active
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {lang.nativeName}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runAndClose(onOpenCategories)}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Tag className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <span>{t('categoriesBtn')}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runAndClose(onOpenCurrencySettings)}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span className="flex items-center gap-2.5">
+                  <SlidersHorizontal
+                    className="h-4 w-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <span>{t('currencySettingsTitle')}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runAndClose(onOpenExport)}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Download className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <span>{t('exportBackupTitle')}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              </button>
+
+              {!isDemoMode && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={isRefreshing}
+                  onClick={() => runAndClose(onRefresh)}
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <RefreshCw
+                      className={`h-4 w-4 text-slate-400 ${
+                        isRefreshing ? 'animate-spin' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{t('syncExpensesLabel')}</span>
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runAndClose(onSignOut)}
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{isDemoMode ? t('exitDemo') : t('signOutLabel')}</span>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </header>
   );
 }

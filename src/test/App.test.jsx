@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
@@ -245,9 +245,11 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     );
 
     // Creating from ExpenseModal closes CategoriesModal and auto-selects "Pets"
-    expect(
-      within(expenseDialog).getByRole('radio', { name: 'Pets' })
-    ).toBeChecked();
+    await waitFor(() => {
+      expect(
+        within(expenseDialog).getByRole('radio', { name: 'Pets' })
+      ).toBeChecked();
+    });
     await user.type(within(expenseDialog).getByLabelText(/note/i), 'Cat food');
     await user.click(
       within(expenseDialog).getByRole('button', { name: /save expense/i })
@@ -297,5 +299,60 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     expect(
       within(manageDialog).queryByText('Pet Care')
     ).not.toBeInTheDocument();
+  });
+
+  it('opens and dismisses the mobile header menu and launches tools from it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    const brandTitle = screen.getByText('LedgerFlow');
+    expect(brandTitle).toHaveClass('truncate');
+    expect(screen.getByLabelText(/language/i).closest('.hidden')).toHaveClass(
+      'xl:flex'
+    );
+
+    const openMenuBtn = screen.getByRole('button', { name: /open menu/i });
+    expect(openMenuBtn).toHaveClass('xl:hidden');
+    expect(openMenuBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(openMenuBtn);
+
+    const menu = screen.getByRole('menu');
+    expect(menu).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /close menu/i })
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /open menu/i }));
+    const reopenedMenu = screen.getByRole('menu');
+    await user.click(
+      within(reopenedMenu).getByRole('menuitem', {
+        name: /currency settings/i,
+      })
+    );
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('switches language from the mobile header menu', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    await user.click(screen.getByRole('button', { name: /open menu/i }));
+    const menu = screen.getByRole('menu');
+    await user.click(within(menu).getByText('中文'));
+
+    expect(screen.getByText(/储蓄中心/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Savings Hub/i)).not.toBeInTheDocument();
   });
 });

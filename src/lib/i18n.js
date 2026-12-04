@@ -149,6 +149,9 @@ export const TRANSLATIONS = {
     addExpense: 'Add Expense',
     signOutLabel: 'Sign out',
     exitDemoLabel: 'Exit demo',
+    openMenuLabel: 'Open menu',
+    closeMenuLabel: 'Close menu',
+    toolsSection: 'Workspace Tools',
 
     // Summary cards
     totalSpent: 'Total Spent',
@@ -424,6 +427,9 @@ export const TRANSLATIONS = {
     addExpense: 'အသုံးစရိတ်ထည့်ရန်',
     signOutLabel: 'အကောင့်ထွက်ရန်',
     exitDemoLabel: 'စမ်းသပ်စနစ်မှ ထွက်ရန်',
+    openMenuLabel: 'မီနူး ဖွင့်ရန်',
+    closeMenuLabel: 'မီနူး ပိတ်ရန်',
+    toolsSection: 'စီမံခန့်ခွဲမှု',
 
     totalSpent: 'စုစုပေါင်း အသုံးစရိတ်',
     filteredSpent: 'စစ်ထုတ်ထားသော အသုံးစရိတ်',
@@ -682,6 +688,9 @@ export const TRANSLATIONS = {
     addExpense: '记一笔',
     signOutLabel: '退出登录',
     exitDemoLabel: '退出演示',
+    openMenuLabel: '打开菜单',
+    closeMenuLabel: '关闭菜单',
+    toolsSection: '工具与设置',
 
     totalSpent: '总支出',
     filteredSpent: '筛选支出',

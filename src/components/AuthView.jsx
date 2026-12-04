@@ -78,7 +78,7 @@ export function AuthView({ onEnterDemo, theme = 'light', onToggleTheme }) {
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 via-white to-slate-100 px-4 py-8 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
       <div className="absolute top-4 right-4 flex items-center gap-2 sm:top-6 sm:right-6">
-        <LanguageSelect compact />
+        <LanguageSelect variant="pill" />
         {onToggleTheme && <ThemeToggle theme={theme} onToggle={onToggleTheme} />}
       </div>
 

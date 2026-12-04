@@ -34,6 +34,17 @@ export function ExpenseModal({
   const [expenseDate, setExpenseDate] = useState(getTodayLocalDate());
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [prevCategoryOverride, setPrevCategoryOverride] = useState(
+    selectedCategoryOverride
+  );
+
+  // Sync newly created custom category immediately during render without a flash frame.
+  if (selectedCategoryOverride !== prevCategoryOverride) {
+    setPrevCategoryOverride(selectedCategoryOverride);
+    if (isOpen && selectedCategoryOverride) {
+      setCategory(selectedCategoryOverride);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -68,11 +79,6 @@ export function ExpenseModal({
       setNote('');
     }
   }, [isOpen, editingExpense, presetDraft, defaultCurrency]);
-
-  useEffect(() => {
-    if (!isOpen || !selectedCategoryOverride) return;
-    setCategory(selectedCategoryOverride);
-  }, [isOpen, selectedCategoryOverride]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
