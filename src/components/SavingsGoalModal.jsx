@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { CURRENCY_LIST, SAVINGS_GOAL_COLORS } from '../lib/constants.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { CustomSelect } from './CustomSelect.jsx';
 
 export function SavingsGoalModal({
   isOpen,
@@ -162,18 +163,22 @@ export function SavingsGoalModal({
               >
                 {t('currencyLabel')}
               </label>
-              <select
+              <CustomSelect
                 id="goal-currency"
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
-              >
-                {CURRENCY_LIST.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.code} — {tCurrency(item.code, item.name)}
-                  </option>
-                ))}
-              </select>
+                onChange={setCurrency}
+                variant="field"
+                size="lg"
+                align="right"
+                minMenuWidth={200}
+                className="w-full"
+                options={CURRENCY_LIST.map((item) => ({
+                  value: item.code,
+                  triggerLabel: `${item.code} — ${tCurrency(item.code, item.name)}`,
+                  label: item.code,
+                  description: tCurrency(item.code, item.name),
+                }))}
+              />
             </div>
           </div>
 

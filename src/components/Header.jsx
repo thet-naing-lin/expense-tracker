@@ -15,8 +15,8 @@ import {
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { LANGUAGES } from '../lib/i18n.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { CustomSelect } from './CustomSelect.jsx';
 import { LanguageSelect } from './LanguageSelect.jsx';
-import { PillSelect } from './PillSelect.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 
 export function Header({
@@ -35,7 +35,7 @@ export function Header({
   isRefreshing,
   onSignOut,
 }) {
-  const { language, setLanguage, t } = useI18n();
+  const { language, setLanguage, t, tCurrency } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -128,26 +128,29 @@ export function Header({
             aria-hidden="true"
           />
 
-          {/* Display Currency Pill (always 1 tap on mobile, tablet & desktop) */}
+          {/* Display Currency Select (always 1 tap on mobile, tablet & desktop) */}
           <label htmlFor="global-currency-select" className="sr-only">
             {t('displayCurrencyLabel')}
           </label>
-          <PillSelect
+          <CustomSelect
             id="global-currency-select"
             ariaLabel={t('displayCurrencyLabel')}
             value={displayCurrency}
-            displayText={displayCurrency}
-            onChange={(e) => onChangeDisplayCurrency(e.target.value)}
+            onChange={onChangeDisplayCurrency}
             disabled={currencyDisabled}
             icon={Globe}
-            textClassName="text-xs font-semibold text-slate-800 sm:text-sm dark:text-slate-100"
-          >
-            {CURRENCY_LIST.map((currency) => (
-              <option key={currency.code} value={currency.code}>
-                {currency.code}
-              </option>
-            ))}
-          </PillSelect>
+            variant="soft"
+            size="sm"
+            align="right"
+            minMenuWidth={196}
+            textClassName="text-xs font-semibold sm:text-sm"
+            options={CURRENCY_LIST.map((currency) => ({
+              value: currency.code,
+              triggerLabel: currency.code,
+              label: currency.code,
+              description: tCurrency(currency.code, currency.name),
+            }))}
+          />
 
           {/* Desktop Language Pill (hidden on < xl via wrapper so PillSelect's inline-flex doesn't override) */}
           <div className="hidden xl:flex">

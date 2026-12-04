@@ -2,6 +2,7 @@ import { RotateCcw, Search, X } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/constants.js';
 import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { CustomSelect } from './CustomSelect.jsx';
 
 export function FilterBar({
   availableMonths,
@@ -56,40 +57,46 @@ export function FilterBar({
             <label htmlFor="filter-month" className="sr-only">
               {t('filterByMonthLabel')}
             </label>
-            <select
+            <CustomSelect
               id="filter-month"
-              aria-label={t('filterByMonthLabel')}
+              ariaLabel={t('filterByMonthLabel')}
               value={selectedMonth}
-              onChange={(e) => onSelectMonth(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 transition hover:border-slate-300 focus:border-slate-900 focus:bg-white focus:outline-none sm:w-44 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
-            >
-              <option value="ALL">{t('allMonths')}</option>
-              {availableMonths.map((month) => (
-                <option key={month} value={month}>
-                  {formatMonthLabel(month, { locale })}
-                </option>
-              ))}
-            </select>
+              onChange={onSelectMonth}
+              variant="field"
+              size="md"
+              className="w-full sm:w-44"
+              textClassName="font-medium"
+              options={[
+                { value: 'ALL', label: t('allMonths') },
+                ...availableMonths.map((month) => ({
+                  value: month,
+                  label: formatMonthLabel(month, { locale }),
+                })),
+              ]}
+            />
           </div>
 
           <div>
             <label htmlFor="filter-category" className="sr-only">
               {t('filterByCategoryLabel')}
             </label>
-            <select
+            <CustomSelect
               id="filter-category"
-              aria-label={t('filterByCategoryLabel')}
+              ariaLabel={t('filterByCategoryLabel')}
               value={selectedCategory}
-              onChange={(e) => onSelectCategory(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 transition hover:border-slate-300 focus:border-slate-900 focus:bg-white focus:outline-none sm:w-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
-            >
-              <option value="ALL">{t('allCategories')}</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {tc(category)}
-                </option>
-              ))}
-            </select>
+              onChange={onSelectCategory}
+              variant="field"
+              size="md"
+              className="w-full sm:w-40"
+              textClassName="font-medium"
+              options={[
+                { value: 'ALL', label: t('allCategories') },
+                ...categories.map((category) => ({
+                  value: category,
+                  label: tc(category),
+                })),
+              ]}
+            />
           </div>
         </div>
       </div>

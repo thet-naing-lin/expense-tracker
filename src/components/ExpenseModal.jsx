@@ -9,6 +9,8 @@ import { convertAmount, formatMoney } from '../lib/currency.js';
 import { getTodayLocalDate } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 import { CategoryIcon } from './CategoryIcon.jsx';
+import { CustomDatePicker } from './CustomDatePicker.jsx';
+import { CustomSelect } from './CustomSelect.jsx';
 
 export function ExpenseModal({
   isOpen,
@@ -215,13 +217,12 @@ export function ExpenseModal({
               >
                 {t('dateLabel')}
               </label>
-              <input
+              <CustomDatePicker
                 id="expense-date"
-                type="date"
-                required
+                ariaLabel={t('dateLabel')}
                 value={expenseDate}
-                onChange={(e) => setExpenseDate(e.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
+                onChange={setExpenseDate}
+                align="right"
               />
             </div>
           </div>
@@ -380,19 +381,22 @@ export function ExpenseModal({
                 >
                   {t('savingsGoalPotLabel')}
                 </label>
-                <select
+                <CustomSelect
                   id="expense-savings-goal"
                   value={savingsGoalId}
-                  onChange={(e) => setSavingsGoalId(e.target.value)}
-                  className="h-10 w-full cursor-pointer rounded-xl border border-cyan-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-700 focus:outline-none dark:border-cyan-800/70 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400"
-                >
-                  <option value="">{t('generalSavingsUnassigned')}</option>
-                  {savingsGoals.map((goal) => (
-                    <option key={goal.id} value={goal.id}>
-                      {goal.name} ({goal.currency})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSavingsGoalId}
+                  variant="cyan"
+                  size="md"
+                  className="w-full"
+                  textClassName="font-medium"
+                  options={[
+                    { value: '', label: t('generalSavingsUnassigned') },
+                    ...savingsGoals.map((goal) => ({
+                      value: goal.id,
+                      label: `${goal.name} (${goal.currency})`,
+                    })),
+                  ]}
+                />
               </div>
             </div>
           )}

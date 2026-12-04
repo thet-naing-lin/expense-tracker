@@ -1,27 +1,27 @@
 import { Languages } from 'lucide-react';
-import { getLanguageMeta, LANGUAGES } from '../lib/i18n.js';
+import { LANGUAGES } from '../lib/i18n.js';
 import { useI18n } from '../lib/I18nContext.jsx';
-import { PillSelect } from './PillSelect.jsx';
+import { CustomSelect } from './CustomSelect.jsx';
 
 export function LanguageSelect({ variant = 'soft', className = '' }) {
   const { language, setLanguage, t } = useI18n();
-  const activeMeta = getLanguageMeta(language);
 
   return (
-    <PillSelect
+    <CustomSelect
       ariaLabel={t('languageLabel')}
       value={language}
-      displayText={activeMeta.nativeName}
-      onChange={(e) => setLanguage(e.target.value)}
+      onChange={setLanguage}
       icon={Languages}
       variant={variant}
+      size="sm"
+      align="right"
+      minMenuWidth={148}
+      textClassName="text-xs font-semibold"
       className={className}
-    >
-      {LANGUAGES.map((lang) => (
-        <option key={lang.code} value={lang.code}>
-          {lang.nativeName}
-        </option>
-      ))}
-    </PillSelect>
+      options={LANGUAGES.map((lang) => ({
+        value: lang.code,
+        label: lang.nativeName,
+      }))}
+    />
   );
 }

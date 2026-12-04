@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatExpenseDate, getTodayLocalDate } from '../lib/expenses.js';
+import { useI18n } from '../lib/I18nContext.jsx';
+import { FloatingPopover } from './FloatingPopover.jsx';
+
+function parseDateParts(dateStr) {
+  if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    if (year && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return { year, monthIndex: month - 1, day };
+    }
+  }
+  const now = new Date();
+  return {
+    year: now.getFullYear(),
+    monthIndex: now.getMonth(),
+    day: now.getDate(),
+  };
+}
+
+function buildCalendarGrid(year, monthIndex) {
+  const firstDayOfWeek = new Date(year, monthIndex, 1).getDay();
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
+
+  const cells = [];
+  for (let i = 0; i < totalCells; i += 1) {
+    const dayOffset = i - firstDayOfWeek + 1;
+    const cellDate = new Date(year, monthIndex, dayOffset);
+    cells.push({
+      dateStr: getTodayLocalDate(cellDate),
+      dayNumber: cellDate.getDate(),
+      inCurrentMonth: cellDate.getMonth() === monthIndex,
+    });
+  }
+  return cells;
+}
+
+/**
+ * Custom accessible date picker popover matching CustomSelect styling across
+ * light and dark modes (replacing browser-default `<input type="date">` popups).
+ */
+export function CustomDatePicker({
+  id,
+  ariaLabel,
+  value,
+  onChange,
+  disabled = false,
+  align = 'right',
+  className = '',
+}) {
+  const { t, locale } = useI18n();
+  const generatedId = useId();
+  const popoverId = `${id || generatedId}-calendar`;
+  const triggerRef = useRef(null);
+
+  const [open, setOpen] = useState(false);
+  const initial = parseDateParts(value);
+  const [viewYear, setViewYear] = useState(initial.year);
+  const [viewMonth, setViewMonth] = useState(initial.monthIndex);
+
+  useEffect(() => {
+    if (!open) return;
+    const parts = parseDateParts(value);
+    setViewYear(parts.year);
+    setViewMonth(parts.monthIndex);
+  }, [open, value]);
+
+  const handleClose = useCallback(() => setOpen(false), []);
+
+  const todayStr = getTodayLocalDate();
+  const weekdayLabels = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
+    // Dec 6, 2026 is Sunday (day 0)
+    return Array.from({ length: 7 }, (_, i) =>
+      fmt.format(new Date(2026, 11, 6 + i))
+    );
+  }, [locale]);
+
+  const monthHeaderLabel = useMemo(() => {
+    return new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(viewYear, viewMonth, 1));
+  }, [locale, viewYear, viewMonth]);
+
+  const cells = useMemo(
+    () => buildCalendarGrid(viewYear, viewMonth),
+    [viewYear, viewMonth]
+  );
+
+  function shiftMonth(delta) {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  }
+
+  function handleSelectDate(dateStr) {
+    setOpen(false);
+    if (dateStr !== value) {
+      onChange(dateStr);
+    }
+    triggerRef.current?.focus();
+  }
+
+  const displayLabel = value
+    ? formatExpenseDate(value, locale)
+    : t('selectDateLabel');
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? popoverId : undefined}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setOpen((prev) => !prev);
+        }}
+        className={`inline-flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3.5 text-sm font-medium transition focus:outline-none ${
+          disabled
+            ? 'cursor-not-allowed opacity-60'
+            : 'cursor-pointer hover:border-slate-300 dark:hover:border-slate-600'
+        } ${
+          open
+            ? 'border-slate-900 bg-white text-slate-900 dark:border-emerald-500 dark:bg-slate-800 dark:text-slate-100'
+            : 'border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+        } ${className}`}
+      >
+        <span className="truncate">{displayLabel}</span>
+        <Calendar
+          className={`h-4 w-4 shrink-0 transition ${
+            open
+              ? 'text-slate-900 dark:text-emerald-400'
+              : 'text-slate-400 dark:text-slate-400'
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      <FloatingPopover
+        open={open}
+        triggerRef={triggerRef}
+        onClose={handleClose}
+        align={align}
+        minWidth={284}
+        maxWidth={304}
+        estimatedHeight={340}
+        id={popoverId}
+        role="dialog"
+        ariaLabel={t('selectDateLabel')}
+        className="p-3"
+      >
+        {/* Month Navigation */}
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => shiftMonth(-1)}
+            aria-label={t('prevMonthLabel')}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            {monthHeaderLabel}
+          </span>
+          <button
+            type="button"
+            onClick={() => shiftMonth(1)}
+            aria-label={t('nextMonthLabel')}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Weekday Header */}
+        <div
+          className="mb-1 grid grid-cols-7 gap-1 text-center"
+          aria-hidden="true"
+        >
+          {weekdayLabels.map((label, idx) => (
+            <span
+              key={idx}
+              className="py-1 text-[11px] font-semibold uppercase text-slate-400 dark:text-slate-500"
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+
+        {/* Day Grid */}
+        <div className="grid grid-cols-7 gap-1" role="grid">
+          {cells.map((cell) => {
+            const isSelected = cell.dateStr === value;
+            const isToday = cell.dateStr === todayStr;
+
+            return (
+              <button
+                key={cell.dateStr}
+                type="button"
+                role="gridcell"
+                aria-selected={isSelected}
+                aria-current={isToday ? 'date' : undefined}
+                aria-label={formatExpenseDate(cell.dateStr, locale)}
+                onClick={() => handleSelectDate(cell.dateStr)}
+                className={`tabular-nums flex h-8 w-full items-center justify-center rounded-lg text-xs transition ${
+                  isSelected
+                    ? 'bg-slate-900 font-bold text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                    : isToday
+                      ? 'font-bold text-slate-900 ring-1 ring-slate-900/30 hover:bg-slate-100 dark:text-emerald-300 dark:ring-emerald-400/50 dark:hover:bg-slate-800'
+                      : cell.inCurrentMonth
+                        ? 'font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white'
+                        : 'text-slate-400 hover:bg-slate-100 dark:text-slate-600 dark:hover:bg-slate-800'
+                }`}
+              >
+                {cell.dayNumber}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Quick Footer */}
+        <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => handleSelectDate(todayStr)}
+            className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-emerald-400 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
+          >
+            {t('todayBtn')}
+          </button>
+          <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            {formatExpenseDate(todayStr, locale)}
+          </span>
+        </div>
+      </FloatingPopover>
+    </>
+  );
+}

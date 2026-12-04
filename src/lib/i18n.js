@@ -406,6 +406,10 @@ export const TRANSLATIONS = {
     expenseListViewAria: 'Expense list view mode',
     daySpentSummary: 'Spent',
     daySavedSummary: 'Saved',
+    prevMonthLabel: 'Previous month',
+    nextMonthLabel: 'Next month',
+    todayBtn: 'Today',
+    selectDateLabel: 'Select date',
   },
 
   my: {
@@ -695,6 +699,10 @@ export const TRANSLATIONS = {
     expenseListViewAria: 'အသုံးစရိတ် ပြသပုံ',
     daySpentSummary: 'သုံးငွေ',
     daySavedSummary: 'စုငွေ',
+    prevMonthLabel: 'ယခင်လ',
+    nextMonthLabel: 'နောက်လ',
+    todayBtn: 'ယနေ့',
+    selectDateLabel: 'နေ့စွဲရွေးပါ',
   },
 
   zh: {
@@ -971,5 +979,9 @@ export const TRANSLATIONS = {
     expenseListViewAria: '支出列表视图模式',
     daySpentSummary: '支出',
     daySavedSummary: '储蓄',
+    prevMonthLabel: '上个月',
+    nextMonthLabel: '下个月',
+    todayBtn: '今天',
+    selectDateLabel: '选择日期',
   },
 };

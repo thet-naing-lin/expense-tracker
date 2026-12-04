@@ -3,6 +3,7 @@ import { Loader2, X } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { CustomSelect } from './CustomSelect.jsx';
 
 export function MonthlyGoalModal({
   isOpen,
@@ -14,7 +15,7 @@ export function MonthlyGoalModal({
   onSave,
   saving,
 }) {
-  const { t } = useI18n();
+  const { t, tCurrency } = useI18n();
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState(displayCurrency || 'USD');
   const [error, setError] = useState('');
@@ -133,18 +134,22 @@ export function MonthlyGoalModal({
               >
                 {t('currencyLabel')}
               </label>
-              <select
+              <CustomSelect
                 id="monthly-goal-currency"
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
-              >
-                {CURRENCY_LIST.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.code}
-                  </option>
-                ))}
-              </select>
+                onChange={setCurrency}
+                variant="field"
+                size="lg"
+                align="right"
+                minMenuWidth={184}
+                className="w-full"
+                options={CURRENCY_LIST.map((item) => ({
+                  value: item.code,
+                  triggerLabel: item.code,
+                  label: item.code,
+                  description: tCurrency(item.code, item.name),
+                }))}
+              />
             </div>
           </div>
 

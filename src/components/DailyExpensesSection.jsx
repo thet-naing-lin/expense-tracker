@@ -17,6 +17,7 @@ import {
   formatMonthLabel,
 } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { CustomSelect } from './CustomSelect.jsx';
 
 function DailyTooltip({ active, payload, displayCurrency, t, locale }) {
   if (!active || !payload || !payload.length) return null;
@@ -129,19 +130,20 @@ export function DailyExpensesSection({
               <label htmlFor="daily-month-select" className="sr-only">
                 {t('selectDailyMonthLabel')}
               </label>
-              <select
+              <CustomSelect
                 id="daily-month-select"
-                aria-label={t('selectDailyMonthLabel')}
+                ariaLabel={t('selectDailyMonthLabel')}
                 value={selectedDailyMonth}
-                onChange={(e) => onChangeDailyMonth(e.target.value)}
-                className="h-9 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 transition hover:border-slate-300 focus:border-slate-900 focus:bg-white focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
-              >
-                {availableMonths.map((month) => (
-                  <option key={month} value={month}>
-                    {formatMonthLabel(month, { locale })}
-                  </option>
-                ))}
-              </select>
+                onChange={onChangeDailyMonth}
+                variant="field"
+                size="sm"
+                align="right"
+                minMenuWidth={184}
+                options={availableMonths.map((month) => ({
+                  value: month,
+                  label: formatMonthLabel(month, { locale }),
+                }))}
+              />
             </div>
           )}
         </div>

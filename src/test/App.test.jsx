@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
@@ -11,6 +11,12 @@ vi.mock('../lib/supabaseClient.js', () => ({
 }));
 
 describe('LedgerFlow App integration (Local Demo mode)', () => {
+  async function selectDropdownOption(user, trigger, optionName) {
+    await user.click(trigger);
+    const listbox = await screen.findByRole('listbox');
+    await user.click(within(listbox).getByRole('option', { name: optionName }));
+  }
+
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
@@ -23,7 +29,7 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
 
     // Switch to Burmese on AuthView
     const langSelect = await screen.findByLabelText(/language/i);
-    await user.selectOptions(langSelect, 'my');
+    await selectDropdownOption(user, langSelect, /မြန်မာ/i);
     expect(document.documentElement.lang).toBe('my');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('my');
     expect(
@@ -39,7 +45,7 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
 
     // Switch to Chinese from Header
     const headerLangSelect = screen.getByLabelText(/ဘာသာစကား/i);
-    await user.selectOptions(headerLangSelect, 'zh');
+    await selectDropdownOption(user, headerLangSelect, /中文/i);
     expect(document.documentElement.lang).toBe('zh');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('zh');
     expect(screen.getByText(/总支出/i)).toBeInTheDocument();
@@ -179,7 +185,7 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
 
     // Switch global display currency to MMK and customize rate
     const currencySelect = screen.getByLabelText(/display currency/i);
-    await user.selectOptions(currencySelect, 'MMK');
+    await selectDropdownOption(user, currencySelect, /^MMK\b/i);
 
     await user.click(screen.getByRole('button', { name: /currency settings/i }));
     const ratesDialog = screen.getByRole('dialog');
@@ -258,9 +264,10 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     expect(screen.getAllByText('Cat food').length).toBeGreaterThan(0);
 
     // Filter by custom category "Pets"
-    await user.selectOptions(
+    await selectDropdownOption(
+      user,
       screen.getByLabelText(/filter by category/i),
-      'Pets'
+      /^Pets$/i
     );
     expect(screen.getByText(/Showing/i)).toHaveTextContent('Showing 1 expense');
 
@@ -401,5 +408,99 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     expect(
       screen.getAllByText('BTS Skytrain & Grab ride').length
     ).toBeGreaterThan(0);
+  });
+
+  it('closes custom dropdown via Escape inside a modal without dismissing the modal', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    await user.click(screen.getByRole('button', { name: /edit monthly goal/i }));
+    const modal = screen.getByRole('dialog');
+
+    const currencyCombobox = within(modal).getByRole('combobox', {
+      name: /currency/i,
+    });
+    await user.click(currencyCombobox);
+    const listbox = await screen.findByRole('listbox');
+    expect(listbox).toBeInTheDocument();
+
+    // Resizing window while open repositions without throwing Node.contains errors
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    // First Escape closes only the dropdown listbox, leaving the modal open
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Selecting option via keyboard arrows + Enter moves USD (index 1) -> MMK (index 0)
+    await user.click(currencyCombobox);
+    await screen.findByRole('listbox');
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(currencyCombobox).toHaveTextContent('MMK');
+  });
+
+  it('uses custom calendar popover for expense date selection and Escape dismissal', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    const addButtons = screen.getAllByRole('button', { name: /add expense/i });
+    await user.click(addButtons[0]);
+
+    const expenseModal = screen.getByRole('dialog');
+    const dateTrigger = within(expenseModal).getByRole('button', {
+      name: /^date$/i,
+    });
+    expect(dateTrigger).toHaveAttribute('aria-haspopup', 'dialog');
+
+    await user.click(dateTrigger);
+    const calendarPopover = await screen.findByRole('dialog', {
+      name: /select date/i,
+    });
+    expect(calendarPopover).toBeInTheDocument();
+
+    // First Escape closes only the calendar popover, leaving ExpenseModal open
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByRole('dialog', { name: /select date/i })
+    ).not.toBeInTheDocument();
+    expect(expenseModal).toBeInTheDocument();
+
+    // Navigate to previous month and select day 15
+    await user.click(dateTrigger);
+    const reopenedCalendar = await screen.findByRole('dialog', {
+      name: /select date/i,
+    });
+    await user.click(
+      within(reopenedCalendar).getByRole('button', { name: /previous month/i })
+    );
+    const day15Cells = within(reopenedCalendar).getAllByRole('gridcell', {
+      name: /\b15\b/,
+    });
+    await user.click(day15Cells[0]);
+
+    expect(
+      screen.queryByRole('dialog', { name: /select date/i })
+    ).not.toBeInTheDocument();
+    expect(dateTrigger).toHaveTextContent(/\b15\b/);
+
+    // Reopen and pick Today shortcut
+    await user.click(dateTrigger);
+    const calForToday = await screen.findByRole('dialog', {
+      name: /select date/i,
+    });
+    await user.click(within(calForToday).getByRole('button', { name: /^today$/i }));
+    expect(
+      screen.queryByRole('dialog', { name: /select date/i })
+    ).not.toBeInTheDocument();
   });
 });
