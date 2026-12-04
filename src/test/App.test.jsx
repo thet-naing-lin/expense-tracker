@@ -2,6 +2,10 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
+import { CategoryChart } from '../components/CategoryChart.jsx';
+import { ExpenseList } from '../components/ExpenseList.jsx';
+import { DEFAULT_EXCHANGE_RATES } from '../lib/constants.js';
+import { I18nProvider } from '../lib/I18nContext.jsx';
 import { LANGUAGE_STORAGE_KEY } from '../lib/i18n.js';
 import { THEME_STORAGE_KEY } from '../lib/theme.js';
 
@@ -10,7 +14,7 @@ vi.mock('../lib/supabaseClient.js', () => ({
   supabase: null,
 }));
 
-describe('LedgerFlow App integration (Local Demo mode)', () => {
+describe('Expense Tracker App integration (Local Demo mode)', () => {
   async function selectDropdownOption(user, trigger, optionName) {
     await user.click(trigger);
     const listbox = await screen.findByRole('listbox');
@@ -83,7 +87,7 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     });
     await user.click(demoButton);
 
-    expect(screen.getByText('LedgerFlow')).toBeInTheDocument();
+    expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
     expect(screen.getByText(/Total Spent/i)).toBeInTheDocument();
     expect(screen.getByText(/Total Saved/i)).toBeInTheDocument();
     expect(screen.getByText(/This Month's Spending/i)).toBeInTheDocument();
@@ -316,7 +320,7 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
       await screen.findByRole('button', { name: /preview local demo/i })
     );
 
-    const brandTitle = screen.getByText('LedgerFlow');
+    const brandTitle = screen.getByText('Expense Tracker');
     expect(brandTitle).toHaveClass('truncate');
     expect(screen.getByLabelText(/language/i).closest('.hidden')).toHaveClass(
       'xl:flex'
@@ -502,5 +506,104 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     expect(
       screen.queryByRole('dialog', { name: /select date/i })
     ).not.toBeInTheDocument();
+  });
+
+  it('toggles quick This Month / All Months filter pills cleanly', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    const quickGroup = screen.getByRole('group', {
+      name: /quick month filter/i,
+    });
+    const thisMonthBtn = within(quickGroup).getByRole('button', {
+      name: /this month/i,
+    });
+    const allMonthsBtn = within(quickGroup).getByRole('button', {
+      name: /all months/i,
+    });
+
+    expect(allMonthsBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(thisMonthBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(thisMonthBtn);
+    expect(thisMonthBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(allMonthsBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(allMonthsBtn);
+    expect(allMonthsBtn).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('paginates large expense lists while keeping full day groups intact and shows chart range toggle', async () => {
+    const user = userEvent.setup();
+    const manyExpenses = [
+      { id: 'e1', amount: 10, currency: 'USD', category: 'Food', expense_date: '2026-12-04', note: 'Item 1' },
+      { id: 'e2', amount: 15, currency: 'USD', category: 'Food', expense_date: '2026-12-03', note: 'Item 2' },
+      { id: 'e3', amount: 20, currency: 'USD', category: 'Food', expense_date: '2026-12-03', note: 'Item 3 same day' },
+      { id: 'e4', amount: 25, currency: 'USD', category: 'Bills', expense_date: '2026-12-02', note: 'Item 4' },
+      { id: 'e5', amount: 30, currency: 'USD', category: 'Health', expense_date: '2026-12-01', note: 'Item 5' },
+    ];
+
+    render(
+      <I18nProvider>
+        <ExpenseList
+          expenses={manyExpenses}
+          allExpensesCount={manyExpenses.length}
+          filterResetKey="ALL"
+          pageSize={2}
+          displayCurrency="USD"
+          exchangeRates={DEFAULT_EXCHANGE_RATES}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onOpenAdd={vi.fn()}
+          onClearFilters={vi.fn()}
+        />
+      </I18nProvider>
+    );
+
+    // Item 2 & Item 3 share 2026-12-03, so grouped page extends cleanly through Item 3 (3 of 5 shown)
+    expect(screen.getAllByText('Item 1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Item 3 same day').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Item 4')).not.toBeInTheDocument();
+    expect(screen.getByText('Showing 3 of 5')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /show 2 more/i }));
+    expect(screen.getAllByText('Item 4').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Item 5').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Showing \d+ of \d+/)).not.toBeInTheDocument();
+
+    // Multi-month comparison chart shows 6M / 12M / All switcher when > 6 months exist
+    const eightMonths = Array.from({ length: 8 }, (_, idx) => ({
+      month: `2026-0${idx + 1}`,
+      label: `M${idx + 1}`,
+      spent: 100 + idx * 10,
+      saved: 50,
+    }));
+
+    render(
+      <I18nProvider>
+        <CategoryChart
+          breakdown={[]}
+          total={0}
+          monthlyComparison={eightMonths}
+          displayCurrency="USD"
+        />
+      </I18nProvider>
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: /savings vs spending chart/i })
+    );
+    const rangeGroup = screen.getByRole('group', {
+      name: /monthly comparison range/i,
+    });
+    const btn6m = within(rangeGroup).getByRole('button', { name: '6M' });
+    const btn12m = within(rangeGroup).getByRole('button', { name: '12M' });
+    expect(btn12m).toHaveAttribute('aria-pressed', 'true');
+    await user.click(btn6m);
+    expect(btn6m).toHaveAttribute('aria-pressed', 'true');
   });
 });

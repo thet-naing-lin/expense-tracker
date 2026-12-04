@@ -24,6 +24,7 @@ function createQueryChain(result) {
     upsert: vi.fn(() => chain),
     eq: vi.fn(() => chain),
     order: vi.fn(() => chain),
+    range: vi.fn(() => chain),
     single: vi.fn(async () => result),
     maybeSingle: vi.fn(async () => result),
     then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),
@@ -54,8 +55,42 @@ describe('expenseService Supabase layer', () => {
     const result = await fetchExpenses('user-1', mockClient);
     expect(mockClient.from).toHaveBeenCalledWith('expenses');
     expect(chain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(chain.range).toHaveBeenCalledWith(0, 999);
     expect(result.schemaNeedsUpdate).toBe(false);
     expect(result.rows[0].amount).toBe(45000);
+  });
+
+  it('pages fetchExpenses beyond 1000 rows using range chunks', async () => {
+    const makeRow = (n) => ({
+      id: `exp-${n}`,
+      user_id: 'user-1',
+      amount: '10',
+      currency: 'USD',
+      category: 'Food',
+      expense_date: '2026-12-03',
+      note: '',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+    });
+    const page1 = Array.from({ length: 1000 }, (_, i) => makeRow(i));
+    const page2 = [makeRow(1000), makeRow(1001)];
+    const rangeMock = vi
+      .fn()
+      .mockResolvedValueOnce({ data: page1, error: null })
+      .mockResolvedValueOnce({ data: page2, error: null });
+
+    const chain = {
+      select: vi.fn(() => chain),
+      eq: vi.fn(() => chain),
+      order: vi.fn(() => chain),
+      range: rangeMock,
+    };
+    const mockClient = { from: vi.fn(() => chain) };
+
+    const result = await fetchExpenses('user-1', mockClient);
+    expect(rangeMock).toHaveBeenNthCalledWith(1, 0, 999);
+    expect(rangeMock).toHaveBeenNthCalledWith(2, 1000, 1999);
+    expect(result.rows).toHaveLength(1002);
   });
 
   it('creates, updates, and deletes expenses scoped to user_id', async () => {

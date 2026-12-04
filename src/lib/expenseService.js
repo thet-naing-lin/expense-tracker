@@ -192,40 +192,72 @@ function normalizeExpenseRow(row) {
   };
 }
 
+const EXPENSE_PAGE_SIZE = 1000;
+
+async function fetchPagedExpenses(buildQuery) {
+  const allRows = [];
+  let from = 0;
+
+  while (true) {
+    const query = buildQuery();
+    if (typeof query.range !== 'function') {
+      const { data, error } = await query;
+      if (error) throw error;
+      allRows.push(...(data || []));
+      break;
+    }
+
+    const { data, error } = await query.range(
+      from,
+      from + EXPENSE_PAGE_SIZE - 1
+    );
+    if (error) throw error;
+
+    const batch = data || [];
+    allRows.push(...batch);
+    if (batch.length < EXPENSE_PAGE_SIZE) break;
+    from += EXPENSE_PAGE_SIZE;
+  }
+
+  return allRows;
+}
+
 export async function fetchExpenses(userId, client = supabase) {
   assertClient(client);
-  const { data, error } = await client
-    .from('expenses')
-    .select(
-      'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, created_at, updated_at'
-    )
-    .eq('user_id', userId)
-    .order('expense_date', { ascending: false })
-    .order('created_at', { ascending: false });
 
-  if (error) {
+  const buildScopedQuery = (columns) =>
+    client
+      .from('expenses')
+      .select(columns)
+      .eq('user_id', userId)
+      .order('expense_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
+
+  try {
+    const rows = await fetchPagedExpenses(() =>
+      buildScopedQuery(
+        'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, created_at, updated_at'
+      )
+    );
+    return {
+      rows: rows.map(normalizeExpenseRow),
+      schemaNeedsUpdate: false,
+    };
+  } catch (error) {
     if (isMissingSavingsSchemaError(error)) {
-      const fallback = await client
-        .from('expenses')
-        .select(
+      const fallbackRows = await fetchPagedExpenses(() =>
+        buildScopedQuery(
           'id, user_id, amount, currency, category, expense_date, note, created_at, updated_at'
         )
-        .eq('user_id', userId)
-        .order('expense_date', { ascending: false })
-        .order('created_at', { ascending: false });
-      if (fallback.error) throw fallback.error;
+      );
       return {
-        rows: (fallback.data || []).map(normalizeExpenseRow),
+        rows: fallbackRows.map(normalizeExpenseRow),
         schemaNeedsUpdate: true,
       };
     }
     throw error;
   }
-
-  return {
-    rows: (data || []).map(normalizeExpenseRow),
-    schemaNeedsUpdate: false,
-  };
 }
 
 export async function createExpense(userId, payload, client = supabase) {

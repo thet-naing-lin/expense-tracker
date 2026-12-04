@@ -873,6 +873,7 @@ function AppContent() {
             <FilterBar
               availableMonths={availableMonths}
               categories={knownCategories}
+              currentMonth={currentMonth}
               selectedMonth={selectedMonth}
               onSelectMonth={(nextMonth) => {
                 setSelectedMonth(nextMonth);
@@ -900,6 +901,7 @@ function AppContent() {
             <ExpenseList
               expenses={filteredExpenses}
               allExpensesCount={expenses.length}
+              filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${searchQuery}`}
               savingsGoals={savingsGoals}
               customCategories={customCategories}
               displayCurrency={displayCurrency}

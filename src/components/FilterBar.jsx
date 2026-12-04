@@ -7,6 +7,7 @@ import { CustomSelect } from './CustomSelect.jsx';
 export function FilterBar({
   availableMonths,
   categories = EXPENSE_CATEGORIES,
+  currentMonth,
   selectedMonth,
   onSelectMonth,
   selectedDate = 'ALL',
@@ -122,16 +123,50 @@ export function FilterBar({
             </button>
           )}
         </div>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={onClearFilters}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('clearFilters')}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {currentMonth && (
+            <div
+              role="group"
+              aria-label="Quick month filter"
+              className="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
+            >
+              <button
+                type="button"
+                onClick={() => onSelectMonth(currentMonth)}
+                aria-pressed={selectedMonth === currentMonth}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  selectedMonth === currentMonth
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('thisMonthChip')}
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectMonth('ALL')}
+                aria-pressed={selectedMonth === 'ALL'}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  selectedMonth === 'ALL'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('allMonths')}
+              </button>
+            </div>
+          )}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onClearFilters}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('clearFilters')}
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

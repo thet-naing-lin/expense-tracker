@@ -100,7 +100,7 @@ export const CURRENCY_NAME_TRANSLATIONS = {
 
 export const TRANSLATIONS = {
   en: {
-    appName: 'LedgerFlow',
+    appName: 'Expense Tracker',
     appSubtitle: 'Multi-currency personal expense tracker synced across phone & desktop',
     loadingWorkspace: 'Loading your workspace...',
     syncingWorkspace: 'Syncing expenses, savings goals & currency settings...',
@@ -410,10 +410,17 @@ export const TRANSLATIONS = {
     nextMonthLabel: 'Next month',
     todayBtn: 'Today',
     selectDateLabel: 'Select date',
+    range6m: '6M',
+    range12m: '12M',
+    rangeAll: 'All',
+    thisMonthChip: 'This Month',
+    showingCountOfTotal: ({ shown, total }) => `Showing ${shown} of ${total}`,
+    showMoreEntries: ({ count }) => `Show ${count} more`,
+    showAllEntries: ({ count }) => `Show all (${count})`,
   },
 
   my: {
-    appName: 'LedgerFlow',
+    appName: 'Expense Tracker',
     appSubtitle: 'ဖုန်းနှင့် ကွန်ပျူတာကြား ချိတ်ဆက်ထားသော ငွေကြေးမျိုးစုံ အသုံးစရိတ် မှတ်တမ်း',
     loadingWorkspace: 'သင့်အချက်အလက်များ ဖွင့်နေပါသည်...',
     syncingWorkspace: 'အသုံးစရိတ်၊ စုငွေနှင့် ငွေလဲနှုန်းများ ချိတ်ဆက်နေပါသည်...',
@@ -703,10 +710,18 @@ export const TRANSLATIONS = {
     nextMonthLabel: 'နောက်လ',
     todayBtn: 'ယနေ့',
     selectDateLabel: 'နေ့စွဲရွေးပါ',
+    range6m: '၆ လ',
+    range12m: '၁၂ လ',
+    rangeAll: 'အားလုံး',
+    thisMonthChip: 'ဤလ',
+    showingCountOfTotal: ({ shown, total }) =>
+      `စုစုပေါင်း ${total} ခုမှ ${shown} ခု ပြထားသည်`,
+    showMoreEntries: ({ count }) => `နောက်ထပ် ${count} ခု ပြရန်`,
+    showAllEntries: ({ count }) => `အားလုံး (${count}) ပြရန်`,
   },
 
   zh: {
-    appName: 'LedgerFlow',
+    appName: 'Expense Tracker',
     appSubtitle: '支持多币种、手机与电脑无缝同步的个人记账应用',
     loadingWorkspace: '正在加载工作区...',
     syncingWorkspace: '正在同步账目、储蓄目标与汇率设置...',
@@ -983,5 +998,12 @@ export const TRANSLATIONS = {
     nextMonthLabel: '下个月',
     todayBtn: '今天',
     selectDateLabel: '选择日期',
+    range6m: '近6月',
+    range12m: '近12月',
+    rangeAll: '全部',
+    thisMonthChip: '本月',
+    showingCountOfTotal: ({ shown, total }) => `已显示 ${shown} / ${total} 条`,
+    showMoreEntries: ({ count }) => `再显示 ${count} 条`,
+    showAllEntries: ({ count }) => `显示全部 (${count})`,
   },
 };

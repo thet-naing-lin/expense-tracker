@@ -19,9 +19,13 @@ import {
 import { useI18n } from '../lib/I18nContext.jsx';
 import { CategoryBadge, CategoryIconBox } from './CategoryIcon.jsx';
 
+const DEFAULT_LIST_PAGE_SIZE = 25;
+
 export function ExpenseList({
   expenses,
   allExpensesCount,
+  filterResetKey = '',
+  pageSize = DEFAULT_LIST_PAGE_SIZE,
   savingsGoals = [],
   customCategories = [],
   displayCurrency,
@@ -35,16 +39,42 @@ export function ExpenseList({
   const { t, tc, locale } = useI18n();
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [viewMode, setViewMode] = useState('grouped');
+  const [visibleLimit, setVisibleLimit] = useState(pageSize);
+  const [prevFilterKey, setPrevFilterKey] = useState(filterResetKey);
+
+  if (filterResetKey !== prevFilterKey) {
+    setPrevFilterKey(filterResetKey);
+    setVisibleLimit(pageSize);
+  }
 
   const goalNamesById = useMemo(
     () => new Map(savingsGoals.map((goal) => [goal.id, goal.name])),
     [savingsGoals]
   );
 
+  const visibleExpenses = useMemo(() => {
+    if (expenses.length <= visibleLimit) return expenses;
+    let cutoff = visibleLimit;
+    // Keep complete day groups together so displayed daily subtotals stay accurate.
+    if (viewMode === 'grouped' && cutoff > 0) {
+      const boundaryDate = expenses[cutoff - 1]?.expense_date;
+      while (
+        cutoff < expenses.length &&
+        expenses[cutoff]?.expense_date === boundaryDate
+      ) {
+        cutoff += 1;
+      }
+    }
+    return expenses.slice(0, cutoff);
+  }, [expenses, visibleLimit, viewMode]);
+
   const groupedDays = useMemo(
-    () => groupExpensesByDate(expenses, displayCurrency, exchangeRates),
-    [expenses, displayCurrency, exchangeRates]
+    () => groupExpensesByDate(visibleExpenses, displayCurrency, exchangeRates),
+    [visibleExpenses, displayCurrency, exchangeRates]
   );
+
+  const remainingCount = Math.max(0, expenses.length - visibleExpenses.length);
+  const nextBatchSize = Math.min(pageSize, remainingCount);
 
   if (allExpensesCount === 0) {
     return (
@@ -405,7 +435,7 @@ export function ExpenseList({
                 </div>
               </div>
             ))
-          : expenses.map(renderMobileCard)}
+          : visibleExpenses.map(renderMobileCard)}
       </div>
 
       {/* Desktop Table */}
@@ -446,11 +476,38 @@ export function ExpenseList({
                       {group.items.map(renderDesktopRow)}
                     </Fragment>
                   ))
-                : expenses.map(renderDesktopRow)}
+                : visibleExpenses.map(renderDesktopRow)}
             </tbody>
           </table>
         </div>
       </div>
+
+      {remainingCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/90 bg-white px-4 py-3 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <span className="font-medium text-slate-600 dark:text-slate-400">
+            {t('showingCountOfTotal', {
+              shown: visibleExpenses.length,
+              total: expenses.length,
+            })}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setVisibleLimit(visibleExpenses.length + pageSize)}
+              className="inline-flex h-8 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-700"
+            >
+              {t('showMoreEntries', { count: nextBatchSize })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibleLimit(expenses.length)}
+              className="inline-flex h-8 items-center rounded-xl px-2.5 font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              {t('showAllEntries', { count: remainingCount })}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

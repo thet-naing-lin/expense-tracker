@@ -1,4 +1,4 @@
-# LedgerFlow — Personal Multi-Currency Expense Tracker
+# Expense Tracker — Personal Multi-Currency Expense Tracker
 
 A clean, mobile-first personal expense tracker built with **React (Vite)**, **Tailwind CSS**, **Recharts**, **Lucide React**, and **Supabase (Auth + PostgreSQL)**. Runs 100% free on Supabase & Vercel free tiers and syncs expenses and custom exchange rates seamlessly across phone and desktop.
 

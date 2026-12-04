@@ -98,8 +98,15 @@ export function CategoryChart({
 }) {
   const { t, tc, locale } = useI18n();
   const [chartType, setChartType] = useState('pie');
+  const [comparisonRange, setComparisonRange] = useState('12M');
 
   const isComparison = chartType === 'compare';
+  const visibleComparison =
+    comparisonRange === '6M'
+      ? monthlyComparison.slice(-6)
+      : comparisonRange === '12M'
+        ? monthlyComparison.slice(-12)
+        : monthlyComparison;
   const gridStroke = isDark ? '#1e293b' : '#e2e8f0';
   const tickColor = isDark ? '#94a3b8' : '#64748b';
 
@@ -188,15 +195,44 @@ export function CategoryChart({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
-                {t('spendingLegend')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
-                {t('netSavedLegend')}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
+                  {t('spendingLegend')}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
+                  {t('netSavedLegend')}
+                </span>
+              </div>
+              {monthlyComparison.length > 6 && (
+                <div
+                  role="group"
+                  aria-label="Monthly comparison range"
+                  className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold dark:bg-slate-800"
+                >
+                  {[
+                    { key: '6M', label: t('range6m') },
+                    { key: '12M', label: t('range12m') },
+                    { key: 'ALL', label: t('rangeAll') },
+                  ].map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setComparisonRange(opt.key)}
+                      aria-pressed={comparisonRange === opt.key}
+                      className={`rounded-md px-2 py-1 transition ${
+                        comparisonRange === opt.key
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="h-64 w-full min-w-0">
               <ResponsiveContainer
@@ -206,7 +242,7 @@ export function CategoryChart({
                 initialDimension={{ width: 320, height: 256 }}
               >
                 <BarChart
-                  data={monthlyComparison}
+                  data={visibleComparison}
                   margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
                 >
                   <CartesianGrid
@@ -216,7 +252,8 @@ export function CategoryChart({
                   />
                   <XAxis
                     dataKey="label"
-                    interval={0}
+                    interval="preserveStartEnd"
+                    minTickGap={18}
                     padding={{ left: 8, right: 8 }}
                     tick={{ fontSize: 11, fill: tickColor }}
                     axisLine={false}
@@ -321,7 +358,8 @@ export function CategoryChart({
                   />
                   <XAxis
                     dataKey="displayCategory"
-                    interval={0}
+                    interval="preserveStartEnd"
+                    minTickGap={16}
                     padding={{ left: 8, right: 8 }}
                     tick={{ fontSize: 10, fill: tickColor }}
                     axisLine={false}

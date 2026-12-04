@@ -64,7 +64,7 @@ export function Header({
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              <span className="truncate text-[15px] font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
                 {t('appName')}
               </span>
               {isDemoMode && (
