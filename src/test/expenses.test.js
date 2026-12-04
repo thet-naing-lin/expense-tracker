@@ -237,5 +237,60 @@ describe('expense & savings utilities', () => {
       savings_goal_id: 'goal-1',
       savings_type: 'withdrawal',
     });
+
+    expect(
+      sanitizeExpensePayload({
+        amount: '12',
+        currency: 'USD',
+        category: 'Coffee',
+        expense_date: '2026-12-03',
+      })
+    ).toMatchObject({
+      category: 'Coffee',
+    });
+
+    expect(() =>
+      sanitizeExpensePayload({
+        amount: '12',
+        currency: 'USD',
+        category: '   ',
+        expense_date: '2026-12-03',
+      })
+    ).toThrow(/category/i);
+  });
+
+  it('includes custom categories in Spending Breakdown with custom colors', () => {
+    const customCategories = [
+      { name: 'Coffee', color: '#ec4899', icon: 'Coffee' },
+    ];
+    const withCustom = [
+      ...sampleExpenses,
+      {
+        id: '7',
+        amount: 8,
+        currency: 'USD',
+        category: 'Coffee',
+        expense_date: '2026-12-03',
+        note: 'Pour-over',
+        savings_goal_id: null,
+        savings_type: 'deposit',
+      },
+    ];
+    const decOnly = filterExpenses(withCustom, { month: '2026-12' });
+    const stats = calculateDashboardStats(
+      withCustom,
+      decOnly,
+      'USD',
+      sampleRates,
+      '2026-12',
+      customCategories
+    );
+
+    const coffeeSlice = stats.categoryBreakdown.find(
+      (item) => item.category === 'Coffee'
+    );
+    expect(coffeeSlice).toBeDefined();
+    expect(coffeeSlice.total).toBeCloseTo(8, 6);
+    expect(coffeeSlice.color).toBe('#ec4899');
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
+import { useI18n } from '../lib/I18nContext.jsx';
 
 export function MonthlyGoalModal({
   isOpen,
@@ -13,6 +14,7 @@ export function MonthlyGoalModal({
   onSave,
   saving,
 }) {
+  const { t } = useI18n();
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState(displayCurrency || 'USD');
   const [error, setError] = useState('');
@@ -46,7 +48,7 @@ export function MonthlyGoalModal({
     setError('');
 
     if (!Number.isFinite(numericAmount) || numericAmount < 0) {
-      setError('Enter 0 (to clear) or a positive monthly goal.');
+      setError(t('monthlyGoalInvalidError'));
       return;
     }
 
@@ -72,8 +74,11 @@ export function MonthlyGoalModal({
     >
       <div className="w-full rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-1 flex items-center justify-between">
-          <h2 id="monthly-goal-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            Monthly Savings Goal
+          <h2
+            id="monthly-goal-modal-title"
+            className="text-lg font-bold text-slate-900 dark:text-slate-100"
+          >
+            {t('monthlySavingsGoalTitle')}
           </h2>
           <button
             type="button"
@@ -86,7 +91,7 @@ export function MonthlyGoalModal({
           </button>
         </div>
         <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
-          Track how much you aim to save each month. Synced across your devices.
+          {t('monthlyGoalSubtitle')}
         </p>
 
         {error && (
@@ -105,7 +110,7 @@ export function MonthlyGoalModal({
                 htmlFor="monthly-goal-amount"
                 className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
-                Monthly Target
+                {t('monthlyTargetLabel')}
               </label>
               <input
                 id="monthly-goal-amount"
@@ -116,7 +121,7 @@ export function MonthlyGoalModal({
                 autoFocus
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="0 (no goal)"
+                placeholder={t('monthlyTargetPlaceholder')}
                 className="tabular-nums h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
               />
             </div>
@@ -126,7 +131,7 @@ export function MonthlyGoalModal({
                 htmlFor="monthly-goal-currency"
                 className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
-                Currency
+                {t('currencyLabel')}
               </label>
               <select
                 id="monthly-goal-currency"
@@ -157,7 +162,7 @@ export function MonthlyGoalModal({
                   displayCurrency
                 )}
               </strong>{' '}
-              in {displayCurrency}
+              {t('inCurrencyText', { currency: displayCurrency })}
             </p>
           )}
 
@@ -168,7 +173,7 @@ export function MonthlyGoalModal({
               onClick={onClose}
               className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="submit"
@@ -176,7 +181,7 @@ export function MonthlyGoalModal({
               className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              <span>Save Monthly Goal</span>
+              <span>{t('saveMonthlyGoalBtn')}</span>
             </button>
           </div>
         </form>

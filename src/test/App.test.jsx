@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
+import { LANGUAGE_STORAGE_KEY } from '../lib/i18n.js';
 import { THEME_STORAGE_KEY } from '../lib/theme.js';
 
 vi.mock('../lib/supabaseClient.js', () => ({
@@ -13,6 +14,36 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
+    document.documentElement.lang = 'en';
+  });
+
+  it('switches UI between English, Burmese, and Chinese and persists preference', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Switch to Burmese on AuthView
+    const langSelect = await screen.findByLabelText(/language/i);
+    await user.selectOptions(langSelect, 'my');
+    expect(document.documentElement.lang).toBe('my');
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('my');
+    expect(
+      screen.getByRole('button', { name: /အကောင့်ဝင်ရန်/i })
+    ).toBeInTheDocument();
+
+    // Enter Demo mode in Burmese
+    await user.click(
+      screen.getByRole('button', { name: /စမ်းသပ်စနစ် ကြည့်ရှုရန်/i })
+    );
+    expect(screen.getByText(/စုစုပေါင်း အသုံးစရိတ်/i)).toBeInTheDocument();
+    expect(screen.getByText(/စုငွေစင်တာ/i)).toBeInTheDocument();
+
+    // Switch to Chinese from Header
+    const headerLangSelect = screen.getByLabelText(/ဘာသာစကား/i);
+    await user.selectOptions(headerLangSelect, 'zh');
+    expect(document.documentElement.lang).toBe('zh');
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('zh');
+    expect(screen.getByText(/总支出/i)).toBeInTheDocument();
+    expect(screen.getByText(/储蓄中心/i)).toBeInTheDocument();
   });
 
   it('toggles dark and light themes and persists preference', async () => {
@@ -178,5 +209,93 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     await user.click(screen.getByRole('button', { name: /export expenses/i }));
     expect(screen.getByText(/Download CSV/i)).toBeInTheDocument();
     expect(screen.getByText(/Download JSON/i)).toBeInTheDocument();
+  });
+
+  it('creates, edits/renames, logs expenses with, filters, and deletes custom categories', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Open Add Expense modal and create a custom category inline via "+ Custom"
+    const addButtons = screen.getAllByRole('button', { name: /add expense/i });
+    await user.click(addButtons[0]);
+
+    const expenseDialog = screen.getByRole('dialog');
+    await user.type(within(expenseDialog).getByLabelText(/amount/i), '45');
+    await user.click(
+      within(expenseDialog).getByRole('button', { name: /^custom$/i })
+    );
+
+    // CategoriesModal opens above ExpenseModal
+    const categoriesDialog = screen.getByRole('dialog', {
+      name: /custom categories/i,
+    });
+    await user.type(
+      within(categoriesDialog).getByLabelText(/category name/i),
+      'Pets'
+    );
+    await user.click(
+      within(categoriesDialog).getByRole('radio', { name: /icon pets/i })
+    );
+    await user.click(
+      within(categoriesDialog).getByRole('button', { name: /add category/i })
+    );
+
+    // Creating from ExpenseModal closes CategoriesModal and auto-selects "Pets"
+    expect(
+      within(expenseDialog).getByRole('radio', { name: 'Pets' })
+    ).toBeChecked();
+    await user.type(within(expenseDialog).getByLabelText(/note/i), 'Cat food');
+    await user.click(
+      within(expenseDialog).getByRole('button', { name: /save expense/i })
+    );
+
+    expect(screen.getAllByText('Cat food').length).toBeGreaterThan(0);
+
+    // Filter by custom category "Pets"
+    await user.selectOptions(
+      screen.getByLabelText(/filter by category/i),
+      'Pets'
+    );
+    expect(screen.getByText(/Showing/i)).toHaveTextContent('Showing 1 expense');
+
+    // Open Categories modal from Header and rename "Pets" -> "Pet Care"
+    await user.click(
+      screen.getByRole('button', { name: /manage categories/i })
+    );
+    const manageDialog = screen.getByRole('dialog', {
+      name: /custom categories/i,
+    });
+    await user.click(
+      within(manageDialog).getByRole('button', { name: /edit category pets/i })
+    );
+    const catNameInput = within(manageDialog).getByLabelText(/category name/i);
+    await user.clear(catNameInput);
+    await user.type(catNameInput, 'Pet Care');
+    await user.click(
+      within(manageDialog).getByRole('button', {
+        name: /save category changes/i,
+      })
+    );
+
+    expect(within(manageDialog).getByText('Pet Care')).toBeInTheDocument();
+
+    // Remove custom category "Pet Care" (historical expense remains visible)
+    await user.click(
+      within(manageDialog).getByRole('button', {
+        name: /delete category pet care/i,
+      })
+    );
+    await user.click(
+      within(manageDialog).getByRole('button', {
+        name: /confirm delete category pet care/i,
+      })
+    );
+    expect(
+      within(manageDialog).queryByText('Pet Care')
+    ).not.toBeInTheDocument();
   });
 });

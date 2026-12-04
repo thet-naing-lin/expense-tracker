@@ -18,9 +18,10 @@ import {
 } from 'recharts';
 import { formatMoney } from '../lib/currency.js';
 import { formatMonthLabel } from '../lib/expenses.js';
+import { useI18n } from '../lib/I18nContext.jsx';
 import { CategoryIcon } from './CategoryIcon.jsx';
 
-function CategoryTooltip({ active, payload, displayCurrency }) {
+function CategoryTooltip({ active, payload, displayCurrency, tc, t }) {
   if (!active || !payload || !payload.length) return null;
   const item = payload[0]?.payload;
   if (!item) return null;
@@ -32,20 +33,19 @@ function CategoryTooltip({ active, payload, displayCurrency }) {
           className="h-2.5 w-2.5 rounded-full"
           style={{ backgroundColor: item.color }}
         />
-        <span>{item.category}</span>
+        <span>{tc(item.category)}</span>
       </div>
       <p className="tabular-nums mt-1 font-bold text-slate-900 dark:text-slate-100">
         {formatMoney(item.total, displayCurrency)}
       </p>
       <p className="text-slate-500 dark:text-slate-400">
-        {item.percentage.toFixed(1)}% • {item.count}{' '}
-        {item.count === 1 ? 'entry' : 'entries'}
+        {item.percentage.toFixed(1)}% • {t('entryCount', { count: item.count })}
       </p>
     </div>
   );
 }
 
-function ComparisonTooltip({ active, payload, displayCurrency }) {
+function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
   if (!active || !payload || !payload.length) return null;
   const item = payload[0]?.payload;
   if (!item) return null;
@@ -57,13 +57,13 @@ function ComparisonTooltip({ active, payload, displayCurrency }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
       <p className="font-bold text-slate-900 dark:text-slate-100">
-        {formatMonthLabel(item.month)}
+        {formatMonthLabel(item.month, { locale })}
       </p>
       <div className="mt-1.5 space-y-1">
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
             <span className="h-2 w-2 rounded-full bg-orange-500" />
-            Spent
+            {t('spentLabel')}
           </span>
           <span className="font-semibold text-slate-900 dark:text-slate-100">
             {formatMoney(item.spent, displayCurrency)}
@@ -72,7 +72,7 @@ function ComparisonTooltip({ active, payload, displayCurrency }) {
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
             <span className="h-2 w-2 rounded-full bg-cyan-500" />
-            Net Saved
+            {t('netSavedLegend')}
           </span>
           <span className="font-semibold text-cyan-800 dark:text-cyan-300">
             {formatMoney(item.saved, displayCurrency)}
@@ -80,7 +80,7 @@ function ComparisonTooltip({ active, payload, displayCurrency }) {
         </div>
         {rate > 0 && (
           <p className="tabular-nums border-t border-slate-100 pt-1 text-[11px] font-medium text-emerald-700 dark:border-slate-800 dark:text-emerald-400">
-            Savings rate: {rate.toFixed(1)}%
+            {t('savingsRateTooltip', { rate: rate.toFixed(1) })}
           </p>
         )}
       </div>
@@ -92,14 +92,21 @@ export function CategoryChart({
   breakdown,
   total,
   monthlyComparison = [],
+  customCategories = [],
   displayCurrency,
   isDark = false,
 }) {
+  const { t, tc, locale } = useI18n();
   const [chartType, setChartType] = useState('pie');
 
   const isComparison = chartType === 'compare';
   const gridStroke = isDark ? '#1e293b' : '#e2e8f0';
   const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+  const localizedBreakdown = breakdown.map((item) => ({
+    ...item,
+    displayCategory: tc(item.category),
+  }));
 
   return (
     <section
@@ -109,12 +116,12 @@ export function CategoryChart({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            {isComparison ? 'Savings vs. Spending' : 'Spending Breakdown'}
+            {isComparison ? t('savingsVsSpending') : t('spendingBreakdown')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {isComparison
-              ? `Monthly comparison in ${displayCurrency}`
-              : `Spending categories (excluding Savings) in ${displayCurrency}`}
+              ? t('monthlyComparisonIn', { currency: displayCurrency })
+              : t('spendingCategoriesIn', { currency: displayCurrency })}
           </p>
         </div>
 
@@ -126,9 +133,9 @@ export function CategoryChart({
           <button
             type="button"
             onClick={() => setChartType('pie')}
-            aria-label="Donut chart"
+            aria-label={t('donutChartLabel')}
             aria-pressed={chartType === 'pie'}
-            title="Category Donut Chart"
+            title={t('donutChartLabel')}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
               chartType === 'pie'
                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
@@ -140,9 +147,9 @@ export function CategoryChart({
           <button
             type="button"
             onClick={() => setChartType('bar')}
-            aria-label="Bar chart"
+            aria-label={t('barChartLabel')}
             aria-pressed={chartType === 'bar'}
-            title="Category Bar Chart"
+            title={t('barChartLabel')}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
               chartType === 'bar'
                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
@@ -154,9 +161,9 @@ export function CategoryChart({
           <button
             type="button"
             onClick={() => setChartType('compare')}
-            aria-label="Savings vs Spending chart"
+            aria-label={t('comparisonChartLabel')}
             aria-pressed={chartType === 'compare'}
-            title="Monthly Savings vs. Spending Comparison"
+            title={t('comparisonChartLabel')}
             className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition ${
               chartType === 'compare'
                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
@@ -164,7 +171,7 @@ export function CategoryChart({
             }`}
           >
             <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Savings vs. Spend</span>
+            <span className="hidden sm:inline">{t('savingsVsSpendTab')}</span>
           </button>
         </div>
       </div>
@@ -173,10 +180,10 @@ export function CategoryChart({
         monthlyComparison.length === 0 ? (
           <div className="flex h-52 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 text-center dark:border-slate-700 dark:bg-slate-800/40">
             <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              No monthly history to compare yet
+              {t('noMonthlyHistory')}
             </p>
             <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-              Add spending or savings entries to visualize monthly trends.
+              {t('noMonthlyHistoryHint')}
             </p>
           </div>
         ) : (
@@ -184,11 +191,11 @@ export function CategoryChart({
             <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
-                Spending
+                {t('spendingLegend')}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
-                Net Saved
+                {t('netSavedLegend')}
               </span>
             </div>
             <div className="h-64 w-full min-w-0">
@@ -231,19 +238,23 @@ export function CategoryChart({
                         : 'rgba(15, 23, 42, 0.04)',
                     }}
                     content={
-                      <ComparisonTooltip displayCurrency={displayCurrency} />
+                      <ComparisonTooltip
+                        displayCurrency={displayCurrency}
+                        t={t}
+                        locale={locale}
+                      />
                     }
                   />
                   <Bar
                     dataKey="spent"
-                    name="Spent"
+                    name={t('spentLabel')}
                     fill="#f97316"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={28}
                   />
                   <Bar
                     dataKey="saved"
-                    name="Net Saved"
+                    name={t('netSavedLegend')}
                     fill="#06b6d4"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={28}
@@ -253,13 +264,13 @@ export function CategoryChart({
             </div>
           </div>
         )
-      ) : breakdown.length === 0 ? (
+      ) : localizedBreakdown.length === 0 ? (
         <div className="flex h-52 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 text-center dark:border-slate-700 dark:bg-slate-800/40">
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            No spending category data to chart yet
+            {t('noCategoryData')}
           </p>
           <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-            Add spending entries or switch to Savings vs. Spend to see savings trends.
+            {t('noCategoryDataHint')}
           </p>
         </div>
       ) : (
@@ -274,9 +285,9 @@ export function CategoryChart({
               {chartType === 'pie' ? (
                 <PieChart>
                   <Pie
-                    data={breakdown}
+                    data={localizedBreakdown}
                     dataKey="total"
-                    nameKey="category"
+                    nameKey="displayCategory"
                     cx="50%"
                     cy="50%"
                     innerRadius={56}
@@ -284,19 +295,23 @@ export function CategoryChart({
                     paddingAngle={2.5}
                     strokeWidth={0}
                   >
-                    {breakdown.map((entry) => (
+                    {localizedBreakdown.map((entry) => (
                       <Cell key={entry.category} fill={entry.color} />
                     ))}
                   </Pie>
                   <Tooltip
                     content={
-                      <CategoryTooltip displayCurrency={displayCurrency} />
+                      <CategoryTooltip
+                        displayCurrency={displayCurrency}
+                        tc={tc}
+                        t={t}
+                      />
                     }
                   />
                 </PieChart>
               ) : (
                 <BarChart
-                  data={breakdown}
+                  data={localizedBreakdown}
                   margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
                 >
                   <CartesianGrid
@@ -305,7 +320,7 @@ export function CategoryChart({
                     stroke={gridStroke}
                   />
                   <XAxis
-                    dataKey="category"
+                    dataKey="displayCategory"
                     interval={0}
                     padding={{ left: 8, right: 8 }}
                     tick={{ fontSize: 10, fill: tickColor }}
@@ -328,11 +343,15 @@ export function CategoryChart({
                         : 'rgba(15, 23, 42, 0.04)',
                     }}
                     content={
-                      <CategoryTooltip displayCurrency={displayCurrency} />
+                      <CategoryTooltip
+                        displayCurrency={displayCurrency}
+                        tc={tc}
+                        t={t}
+                      />
                     }
                   />
                   <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={28}>
-                    {breakdown.map((entry) => (
+                    {localizedBreakdown.map((entry) => (
                       <Cell key={entry.category} fill={entry.color} />
                     ))}
                   </Bar>
@@ -342,7 +361,7 @@ export function CategoryChart({
             {chartType === 'pie' && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Spent
+                  {t('spentLabel')}
                 </span>
                 <span className="tabular-nums max-w-[96px] truncate text-xs font-bold text-slate-900 dark:text-slate-100">
                   {formatMoney(total, displayCurrency, { compact: true })}
@@ -352,7 +371,7 @@ export function CategoryChart({
           </div>
 
           <div className="space-y-2.5 lg:col-span-7">
-            {breakdown.map((item) => (
+            {localizedBreakdown.map((item) => (
               <div key={item.category} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <div className="flex min-w-0 items-center gap-2">
@@ -362,10 +381,11 @@ export function CategoryChart({
                     />
                     <CategoryIcon
                       category={item.category}
+                      customCategories={customCategories}
                       className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400"
                     />
                     <span className="truncate font-medium text-slate-800 dark:text-slate-200">
-                      {item.category}
+                      {item.displayCategory}
                     </span>
                     <span className="text-xs text-slate-400 dark:text-slate-500">
                       ({item.count})

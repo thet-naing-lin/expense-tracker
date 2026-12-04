@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Loader2, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Loader2, Plus, X } from 'lucide-react';
 import {
-  CATEGORY_META,
   CURRENCY_LIST,
-  EXPENSE_CATEGORIES,
+  getCategoryMeta,
+  getSelectableCategories,
 } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
 import { getTodayLocalDate } from '../lib/expenses.js';
+import { useI18n } from '../lib/I18nContext.jsx';
 import { CategoryIcon } from './CategoryIcon.jsx';
 
 export function ExpenseModal({
@@ -14,6 +15,9 @@ export function ExpenseModal({
   editingExpense,
   presetDraft,
   savingsGoals = [],
+  customCategories = [],
+  selectedCategoryOverride = null,
+  onOpenManageCategories,
   defaultCurrency,
   displayCurrency,
   exchangeRates,
@@ -21,6 +25,7 @@ export function ExpenseModal({
   onSubmit,
   saving,
 }) {
+  const { t, tc } = useI18n();
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency || 'USD');
   const [category, setCategory] = useState('Food');
@@ -65,6 +70,11 @@ export function ExpenseModal({
   }, [isOpen, editingExpense, presetDraft, defaultCurrency]);
 
   useEffect(() => {
+    if (!isOpen || !selectedCategoryOverride) return;
+    setCategory(selectedCategoryOverride);
+  }, [isOpen, selectedCategoryOverride]);
+
+  useEffect(() => {
     if (!isOpen) return undefined;
     function handleKeyDown(e) {
       if (e.key === 'Escape' && !saving) {
@@ -76,6 +86,14 @@ export function ExpenseModal({
   }, [isOpen, saving, onClose]);
 
   if (!isOpen) return null;
+
+  const selectableCategories = getSelectableCategories(customCategories);
+  if (
+    editingExpense?.category &&
+    !selectableCategories.includes(editingExpense.category)
+  ) {
+    selectableCategories.push(editingExpense.category);
+  }
 
   const numericAmount = Number(amount);
   const showConversionPreview =
@@ -92,12 +110,12 @@ export function ExpenseModal({
     setError('');
 
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('Please enter an amount greater than 0.');
+      setError(t('invalidAmountError'));
       return;
     }
 
     if (!expenseDate) {
-      setError('Please select a date.');
+      setError(t('missingDateError'));
       return;
     }
 
@@ -128,14 +146,17 @@ export function ExpenseModal({
     >
       <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="expense-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
+          <h2
+            id="expense-modal-title"
+            className="text-lg font-bold text-slate-900 dark:text-slate-100"
+          >
             {editingExpense
-              ? 'Edit Expense'
+              ? t('editExpenseTitle')
               : isSavingsSelected
                 ? savingsType === 'withdrawal'
-                  ? 'Withdraw from Savings'
-                  : 'Add Savings Deposit'
-                : 'Add Expense'}
+                  ? t('withdrawSavingsTitle')
+                  : t('addSavingsDepositTitle')
+                : t('addExpenseTitle')}
           </h2>
           <button
             type="button"
@@ -164,7 +185,7 @@ export function ExpenseModal({
                 htmlFor="expense-amount"
                 className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
-                Amount
+                {t('amountLabel')}
               </label>
               <input
                 id="expense-amount"
@@ -186,7 +207,7 @@ export function ExpenseModal({
                 htmlFor="expense-date"
                 className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
-                Date
+                {t('dateLabel')}
               </label>
               <input
                 id="expense-date"
@@ -201,7 +222,7 @@ export function ExpenseModal({
 
           <div>
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              Currency
+              {t('currencyLabel')}
             </span>
             <div
               className="grid grid-cols-5 gap-1.5"
@@ -234,23 +255,39 @@ export function ExpenseModal({
                 <strong className="font-semibold text-slate-700 dark:text-slate-200">
                   {formatMoney(convertedPreview, displayCurrency)}
                 </strong>{' '}
-                at your current exchange rate
+                {t('atCurrentRate')}
               </p>
             )}
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              Category
-            </span>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                {t('categoryLabel')}
+              </span>
+              {onOpenManageCategories && (
+                <button
+                  type="button"
+                  onClick={onOpenManageCategories}
+                  className="text-xs font-semibold text-cyan-700 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300"
+                >
+                  {t('manageCustom')}
+                </button>
+              )}
+            </div>
             <div
               className="grid grid-cols-3 gap-2 sm:grid-cols-4"
               role="radiogroup"
               aria-label="Expense category"
             >
-              {EXPENSE_CATEGORIES.map((cat) => {
+              {selectableCategories.map((cat) => {
                 const active = category === cat;
-                const meta = CATEGORY_META[cat];
+                const meta = getCategoryMeta(cat, customCategories);
+                const displayCat = meta.isCustom ? meta.label : tc(meta.label);
+                const activeClasses = meta.isCustom
+                  ? 'border-slate-900 bg-slate-100 text-slate-900 ring-2 ring-slate-900/15 dark:border-emerald-500 dark:bg-slate-800 dark:text-slate-100 dark:ring-white/25'
+                  : `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-slate-900/15 dark:ring-white/25`;
+
                 return (
                   <button
                     key={cat}
@@ -260,15 +297,31 @@ export function ExpenseModal({
                     onClick={() => setCategory(cat)}
                     className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition ${
                       active
-                        ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-slate-900/15 dark:ring-white/25`
+                        ? activeClasses
                         : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
                     }`}
                   >
-                    <CategoryIcon category={cat} className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{cat}</span>
+                    <CategoryIcon
+                      category={cat}
+                      customCategories={customCategories}
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={meta.isCustom ? { color: meta.color } : undefined}
+                    />
+                    <span className="truncate">{displayCat}</span>
                   </button>
                 );
               })}
+
+              {onOpenManageCategories && (
+                <button
+                  type="button"
+                  onClick={onOpenManageCategories}
+                  className="flex h-10 items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-white hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800/40 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-800"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('customChip')}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -276,7 +329,7 @@ export function ExpenseModal({
             <div className="space-y-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3.5 dark:border-cyan-900/60 dark:bg-cyan-950/30">
               <div>
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900 dark:text-cyan-300">
-                  Savings Action
+                  {t('savingsActionLabel')}
                 </span>
                 <div
                   className="grid grid-cols-2 gap-2"
@@ -295,7 +348,7 @@ export function ExpenseModal({
                     }`}
                   >
                     <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Deposit (+)</span>
+                    <span>{t('depositPlus')}</span>
                   </button>
                   <button
                     type="button"
@@ -309,7 +362,7 @@ export function ExpenseModal({
                     }`}
                   >
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Withdraw (-)</span>
+                    <span>{t('withdrawMinus')}</span>
                   </button>
                 </div>
               </div>
@@ -319,7 +372,7 @@ export function ExpenseModal({
                   htmlFor="expense-savings-goal"
                   className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900 dark:text-cyan-300"
                 >
-                  Savings Goal / Pot
+                  {t('savingsGoalPotLabel')}
                 </label>
                 <select
                   id="expense-savings-goal"
@@ -327,7 +380,7 @@ export function ExpenseModal({
                   onChange={(e) => setSavingsGoalId(e.target.value)}
                   className="h-10 w-full cursor-pointer rounded-xl border border-cyan-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-700 focus:outline-none dark:border-cyan-800/70 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400"
                 >
-                  <option value="">General Savings (Unassigned)</option>
+                  <option value="">{t('generalSavingsUnassigned')}</option>
                   {savingsGoals.map((goal) => (
                     <option key={goal.id} value={goal.id}>
                       {goal.name} ({goal.currency})
@@ -343,7 +396,10 @@ export function ExpenseModal({
               htmlFor="expense-note"
               className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
             >
-              Note <span className="font-normal normal-case text-slate-400 dark:text-slate-500">(optional)</span>
+              {t('noteLabel')}{' '}
+              <span className="font-normal normal-case text-slate-400 dark:text-slate-500">
+                {t('optionalLabel')}
+              </span>
             </label>
             <textarea
               id="expense-note"
@@ -353,8 +409,8 @@ export function ExpenseModal({
               onChange={(e) => setNote(e.target.value)}
               placeholder={
                 isSavingsSelected
-                  ? 'e.g., Monthly transfer, emergency buffer...'
-                  : 'What was this for?'
+                  ? t('notePlaceholderSavings')
+                  : t('notePlaceholderExpense')
               }
               className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
             />
@@ -367,7 +423,7 @@ export function ExpenseModal({
               onClick={onClose}
               className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="submit"
@@ -375,7 +431,7 @@ export function ExpenseModal({
               className="flex h-11 flex-[1.5] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              <span>{editingExpense ? 'Save Changes' : 'Save Expense'}</span>
+              <span>{editingExpense ? t('saveChanges') : t('saveExpense')}</span>
             </button>
           </div>
         </form>

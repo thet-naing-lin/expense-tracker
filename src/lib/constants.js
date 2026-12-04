@@ -49,6 +49,95 @@ export const SAVINGS_GOAL_COLORS = [
   '#ec4899',
 ];
 
+export const CUSTOM_CATEGORY_COLORS = [
+  '#ec4899',
+  '#8b5cf6',
+  '#14b8a6',
+  '#eab308',
+  '#6366f1',
+  '#84cc16',
+  '#f43f5e',
+  '#0ea5e9',
+];
+
+export const CUSTOM_CATEGORY_ICONS = [
+  { key: 'Tag', label: 'Tag' },
+  { key: 'Coffee', label: 'Coffee' },
+  { key: 'Home', label: 'Home' },
+  { key: 'BookOpen', label: 'Study' },
+  { key: 'Dumbbell', label: 'Fitness' },
+  { key: 'Plane', label: 'Travel' },
+  { key: 'Gift', label: 'Gift' },
+  { key: 'Gamepad2', label: 'Fun' },
+  { key: 'Briefcase', label: 'Work' },
+  { key: 'Music', label: 'Media' },
+  { key: 'PawPrint', label: 'Pets' },
+  { key: 'Sparkles', label: 'Other' },
+];
+
+export const BUILTIN_CATEGORY_KEYS = new Set(
+  EXPENSE_CATEGORIES.map((c) => c.toLowerCase())
+);
+
+/**
+ * Resolves metadata (label, color, icon, built-in classes) for built-in or custom categories.
+ */
+export function getCategoryMeta(categoryName, customCategories = []) {
+  if (CATEGORY_META[categoryName]) {
+    return { ...CATEGORY_META[categoryName], isCustom: false };
+  }
+
+  const lower = String(categoryName || '').trim().toLowerCase();
+  const custom = customCategories.find(
+    (c) => c?.name?.trim().toLowerCase() === lower
+  );
+
+  if (custom) {
+    return {
+      label: custom.name,
+      color: custom.color || CUSTOM_CATEGORY_COLORS[0],
+      icon: custom.icon || 'Tag',
+      isCustom: true,
+    };
+  }
+
+  return {
+    label: categoryName || 'Other',
+    color: '#64748b',
+    icon: 'Tag',
+    isCustom: true,
+  };
+}
+
+/**
+ * Returns selectable categories for the Expense form: built-ins (with custom ones placed before Other).
+ */
+export function getSelectableCategories(customCategories = []) {
+  const beforeOther = EXPENSE_CATEGORIES.filter((c) => c !== 'Other');
+  const customNames = customCategories
+    .map((c) => c?.name?.trim())
+    .filter(Boolean);
+  return [...beforeOther, ...customNames, 'Other'];
+}
+
+/**
+ * Returns all known category names (built-ins + custom + any legacy category present in expenses).
+ */
+export function getKnownCategoryNames(customCategories = [], expenses = []) {
+  const result = getSelectableCategories(customCategories);
+  const seen = new Set(result.map((c) => c.toLowerCase()));
+
+  for (const exp of expenses) {
+    const name = exp?.category?.trim();
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      result.push(name);
+    }
+  }
+
+  return result;
+}
+
 export const CATEGORY_META = {
   Food: {
     label: 'Food',

@@ -19,6 +19,10 @@
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', '#020617');
           }
+          var savedLang = localStorage.getItem('ledgerflow-language');
+          if (savedLang === 'en' || savedLang === 'my' || savedLang === 'zh') {
+            document.documentElement.lang = savedLang;
+          }
         } catch (_e) {}
       })();
     </script>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { CURRENCY_LIST, SAVINGS_GOAL_COLORS } from '../lib/constants.js';
+import { useI18n } from '../lib/I18nContext.jsx';
 
 export function SavingsGoalModal({
   isOpen,
@@ -10,6 +11,7 @@ export function SavingsGoalModal({
   onSubmit,
   saving,
 }) {
+  const { t, tCurrency } = useI18n();
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency || 'USD');
@@ -51,12 +53,12 @@ export function SavingsGoalModal({
     const numericTarget = Number(targetAmount);
 
     if (!trimmedName) {
-      setError('Please enter a goal name.');
+      setError(t('goalNameRequiredError'));
       return;
     }
 
     if (!Number.isFinite(numericTarget) || numericTarget <= 0) {
-      setError('Please enter a target amount greater than 0.');
+      setError(t('goalTargetError'));
       return;
     }
 
@@ -84,8 +86,11 @@ export function SavingsGoalModal({
     >
       <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="savings-goal-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            {editingGoal ? 'Edit Savings Goal' : 'New Savings Goal'}
+          <h2
+            id="savings-goal-modal-title"
+            className="text-lg font-bold text-slate-900 dark:text-slate-100"
+          >
+            {editingGoal ? t('editSavingsGoalTitle') : t('newSavingsGoalTitle')}
           </h2>
           <button
             type="button"
@@ -113,7 +118,7 @@ export function SavingsGoalModal({
               htmlFor="goal-name"
               className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
             >
-              Goal Name
+              {t('goalNameLabel')}
             </label>
             <input
               id="goal-name"
@@ -123,7 +128,7 @@ export function SavingsGoalModal({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Emergency Fund, Japan Trip"
+              placeholder={t('goalNamePlaceholder')}
               className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
             />
           </div>
@@ -134,7 +139,7 @@ export function SavingsGoalModal({
                 htmlFor="goal-target"
                 className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
-                Target Amount
+                {t('targetAmountLabel')}
               </label>
               <input
                 id="goal-target"
@@ -155,7 +160,7 @@ export function SavingsGoalModal({
                 htmlFor="goal-currency"
                 className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
               >
-                Currency
+                {t('currencyLabel')}
               </label>
               <select
                 id="goal-currency"
@@ -165,7 +170,7 @@ export function SavingsGoalModal({
               >
                 {CURRENCY_LIST.map((item) => (
                   <option key={item.code} value={item.code}>
-                    {item.code} — {item.name}
+                    {item.code} — {tCurrency(item.code, item.name)}
                   </option>
                 ))}
               </select>
@@ -174,7 +179,7 @@ export function SavingsGoalModal({
 
           <div>
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              Accent Color
+              {t('accentColorLabel')}
             </span>
             <div className="flex items-center gap-2.5" role="radiogroup" aria-label="Goal color">
               {SAVINGS_GOAL_COLORS.map((swatch) => {
@@ -206,7 +211,7 @@ export function SavingsGoalModal({
               onClick={onClose}
               className="h-11 flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="submit"
@@ -214,7 +219,7 @@ export function SavingsGoalModal({
               className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              <span>{editingGoal ? 'Update Goal' : 'Create Goal'}</span>
+              <span>{editingGoal ? t('updateGoalBtn') : t('createGoalBtn')}</span>
             </button>
           </div>
         </form>

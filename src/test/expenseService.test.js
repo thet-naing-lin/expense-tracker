@@ -7,9 +7,12 @@ import {
   fetchExpenses,
   fetchSavingsGoals,
   fetchUserSettings,
+  normalizeCustomCategories,
+  renameCategoryInExpenses,
   saveUserSettings,
   updateExpense,
   updateSavingsGoal,
+  validateCustomCategoryInput,
 } from '../lib/expenseService.js';
 
 function createQueryChain(result) {
@@ -217,5 +220,37 @@ describe('expenseService Supabase layer', () => {
     });
     expect(deleteChain.eq).toHaveBeenCalledWith('id', 'goal-1');
     expect(deleteChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+  });
+
+  it('validates, normalizes, saves, and renames custom categories', async () => {
+    expect(
+      normalizeCustomCategories([
+        { name: 'Food', color: '#ec4899', icon: 'Tag' }, // built-in conflict ignored
+        { name: 'Coffee', color: '#ec4899', icon: 'Coffee' },
+        { name: 'coffee', color: '#000000', icon: 'Tag' }, // duplicate ignored
+      ])
+    ).toEqual([{ name: 'Coffee', color: '#ec4899', icon: 'Coffee' }]);
+
+    expect(() =>
+      validateCustomCategoryInput(
+        { name: 'Savings', color: '#ec4899', icon: 'Tag' },
+        []
+      )
+    ).toThrow(/built-in/i);
+
+    expect(() =>
+      validateCustomCategoryInput(
+        { name: 'coffee', color: '#ec4899', icon: 'Tag' },
+        [{ name: 'Coffee', color: '#ec4899', icon: 'Coffee' }]
+      )
+    ).toThrow(/already exists/i);
+
+    const renameChain = createQueryChain({ error: null });
+    await renameCategoryInExpenses('user-1', 'Coffee', 'Cafe', {
+      from: vi.fn(() => renameChain),
+    });
+    expect(renameChain.update).toHaveBeenCalledWith({ category: 'Cafe' });
+    expect(renameChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(renameChain.eq).toHaveBeenCalledWith('category', 'Coffee');
   });
 });

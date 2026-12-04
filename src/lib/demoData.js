@@ -137,6 +137,9 @@ export function createInitialDemoSettings() {
     exchange_rates: { ...DEFAULT_EXCHANGE_RATES },
     monthly_savings_goal: 300,
     monthly_savings_goal_currency: DEFAULT_DISPLAY_CURRENCY,
+    custom_categories: [
+      { name: 'Coffee', color: '#ec4899', icon: 'Coffee' },
+    ],
     updated_at: new Date().toISOString(),
   };
 }

@@ -1,4 +1,4 @@
-import { CATEGORY_META, SPENDING_CATEGORIES } from './constants.js';
+import { getCategoryMeta, SPENDING_CATEGORIES } from './constants.js';
 import { convertAmount } from './currency.js';
 
 /**
@@ -21,12 +21,12 @@ export function getCurrentYearMonth(date = new Date()) {
 /**
  * Formats 'YYYY-MM' into a human-friendly month label like 'December 2026'.
  */
-export function formatMonthLabel(yearMonth, { short = false } = {}) {
+export function formatMonthLabel(yearMonth, { short = false, locale = 'en-US' } = {}) {
   if (!yearMonth || yearMonth === 'ALL') return 'All Months';
   const [year, month] = yearMonth.split('-').map(Number);
   if (!year || !month) return yearMonth;
   const d = new Date(year, month - 1, 1);
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale, {
     month: short ? 'short' : 'long',
     year: short ? '2-digit' : 'numeric',
   }).format(d);
@@ -35,12 +35,12 @@ export function formatMonthLabel(yearMonth, { short = false } = {}) {
 /**
  * Formats 'YYYY-MM-DD' into a clean readable date without UTC timezone shift.
  */
-export function formatExpenseDate(dateStr) {
+export function formatExpenseDate(dateStr, locale = 'en-US') {
   if (!dateStr) return '';
   const [year, month, day] = dateStr.split('-').map(Number);
   if (!year || !month || !day) return dateStr;
   const d = new Date(year, month - 1, day);
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -116,7 +116,8 @@ export function calculateDashboardStats(
   filteredExpenses,
   displayCurrency,
   exchangeRates,
-  currentMonth = getCurrentYearMonth()
+  currentMonth = getCurrentYearMonth(),
+  customCategories = []
 ) {
   let allTimeSpentTotal = 0;
   let allTimeSpentCount = 0;
@@ -176,6 +177,11 @@ export function calculateDashboardStats(
   for (const cat of SPENDING_CATEGORIES) {
     byCategory.set(cat, { category: cat, total: 0, count: 0 });
   }
+  for (const custom of customCategories) {
+    if (custom?.name && !byCategory.has(custom.name)) {
+      byCategory.set(custom.name, { category: custom.name, total: 0, count: 0 });
+    }
+  }
 
   for (const exp of filteredExpenses) {
     const converted = convertAmount(
@@ -210,7 +216,7 @@ export function calculateDashboardStats(
     .map((item) => ({
       ...item,
       percentage: filteredSpentTotal > 0 ? (item.total / filteredSpentTotal) * 100 : 0,
-      color: CATEGORY_META[item.category]?.color || '#64748b',
+      color: getCategoryMeta(item.category, customCategories).color,
     }));
 
   const topCategory = categoryBreakdown.length > 0 ? categoryBreakdown[0] : null;
@@ -247,7 +253,8 @@ export function calculateDashboardStats(
 export function calculateMonthlyComparison(
   allExpenses,
   displayCurrency,
-  exchangeRates
+  exchangeRates,
+  locale = 'en-US'
 ) {
   const buckets = new Map();
 
@@ -257,7 +264,7 @@ export function calculateMonthlyComparison(
     if (!buckets.has(month)) {
       buckets.set(month, {
         month,
-        label: formatMonthLabel(month, { short: true }),
+        label: formatMonthLabel(month, { short: true, locale }),
         spent: 0,
         saved: 0,
         deposits: 0,

@@ -56,6 +56,43 @@ begin
 end;
 $$;
 
+-- Validate that custom_categories JSONB is an array of { name, color } objects
+create or replace function public.is_valid_custom_categories(cats jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  item jsonb;
+begin
+  if cats is null or jsonb_typeof(cats) <> 'array' then
+    return false;
+  end if;
+
+  if jsonb_array_length(cats) > 50 then
+    return false;
+  end if;
+
+  for item in select * from jsonb_array_elements(cats) loop
+    if jsonb_typeof(item) <> 'object' then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'name') <> 'string'
+       or char_length(trim(item ->> 'name')) < 1
+       or char_length(trim(item ->> 'name')) > 40 then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'color') <> 'string'
+       or char_length(trim(item ->> 'color')) < 1
+       or char_length(trim(item ->> 'color')) > 20 then
+      return false;
+    end if;
+  end loop;
+
+  return true;
+end;
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Tables
 -- -----------------------------------------------------------------------------
@@ -81,8 +118,8 @@ create table if not exists public.expenses (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   amount numeric(18, 4) not null check (amount > 0),
   currency text not null check (currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')),
-  category text not null check (
-    category in ('Food', 'Transport', 'Bills', 'Shopping', 'Health', 'Savings', 'Other')
+  category text not null constraint expenses_category_length_check check (
+    char_length(trim(category)) between 1 and 40
   ),
   expense_date date not null default current_date,
   note text not null default '' check (char_length(note) <= 500),
@@ -91,6 +128,34 @@ create table if not exists public.expenses (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe upgrade if public.expenses existed with the old 7-category check constraint
+do $$
+declare
+  cname text;
+begin
+  for cname in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.expenses'::regclass
+      and contype = 'c'
+      and conname <> 'expenses_category_length_check'
+      and pg_get_constraintdef(oid) ilike '%category%'
+  loop
+    execute format('alter table public.expenses drop constraint if exists %I', cname);
+  end loop;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'expenses_category_length_check'
+      and conrelid = 'public.expenses'::regclass
+  ) then
+    alter table public.expenses
+      add constraint expenses_category_length_check
+      check (char_length(trim(category)) between 1 and 40);
+  end if;
+end $$;
 
 -- Safe upgrade if public.expenses existed before Savings Goals were added
 alter table public.expenses
@@ -142,16 +207,22 @@ create table if not exists public.user_settings (
   monthly_savings_goal_currency text not null default 'USD' check (
     monthly_savings_goal_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')
   ),
+  custom_categories jsonb not null default '[]'::jsonb check (
+    public.is_valid_custom_categories(custom_categories)
+  ),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
--- Safe upgrade if public.user_settings existed before Monthly Savings Goal was added
+-- Safe upgrade if public.user_settings existed before Monthly Savings Goal / Custom Categories were added
 alter table public.user_settings
   add column if not exists monthly_savings_goal numeric(18, 4) not null default 0;
 
 alter table public.user_settings
   add column if not exists monthly_savings_goal_currency text not null default 'USD';
+
+alter table public.user_settings
+  add column if not exists custom_categories jsonb not null default '[]'::jsonb;
 
 do $$
 begin
@@ -175,6 +246,17 @@ begin
     alter table public.user_settings
       add constraint user_settings_monthly_goal_currency_check
       check (monthly_savings_goal_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD'));
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_custom_categories_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_custom_categories_check
+      check (public.is_valid_custom_categories(custom_categories));
   end if;
 end $$;
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Loader2, Plus, Sparkles } from 'lucide-react';
 import { AuthView } from './components/AuthView.jsx';
+import { CategoriesModal } from './components/CategoriesModal.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
 import { CurrencySettingsModal } from './components/CurrencySettingsModal.jsx';
 import { ExpenseList } from './components/ExpenseList.jsx';
@@ -16,6 +17,7 @@ import { Toast } from './components/Toast.jsx';
 import {
   DEFAULT_DISPLAY_CURRENCY,
   DEFAULT_EXCHANGE_RATES,
+  getKnownCategoryNames,
 } from './lib/constants.js';
 import {
   createInitialDemoExpenses,
@@ -30,6 +32,7 @@ import {
   fetchExpenses,
   fetchSavingsGoals,
   fetchUserSettings,
+  renameCategoryInExpenses,
   saveUserSettings,
   updateExpense,
   updateSavingsGoal,
@@ -42,6 +45,7 @@ import {
   getAvailableMonths,
   getCurrentYearMonth,
 } from './lib/expenses.js';
+import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
 
@@ -53,7 +57,8 @@ function sortExpensesNewestFirst(list) {
   });
 }
 
-export function App() {
+function AppContent() {
+  const { t, locale } = useI18n();
   const [theme, setTheme] = useState(getInitialTheme);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [session, setSession] = useState(null);
@@ -61,6 +66,7 @@ export function App() {
 
   const [expenses, setExpenses] = useState([]);
   const [savingsGoals, setSavingsGoals] = useState([]);
+  const [customCategories, setCustomCategories] = useState([]);
   const [displayCurrency, setDisplayCurrency] = useState(DEFAULT_DISPLAY_CURRENCY);
   const [exchangeRates, setExchangeRates] = useState(DEFAULT_EXCHANGE_RATES);
   const [monthlySavingsGoal, setMonthlySavingsGoal] = useState(0);
@@ -79,8 +85,14 @@ export function App() {
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
   const [presetExpenseDraft, setPresetExpenseDraft] = useState(null);
+  const [selectedCategoryOverride, setSelectedCategoryOverride] = useState(null);
   const [savingExpense, setSavingExpense] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+
+  const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
+  const [categoriesOpenedFromExpense, setCategoriesOpenedFromExpense] =
+    useState(false);
+  const [savingCategories, setSavingCategories] = useState(false);
 
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState(null);
@@ -146,6 +158,7 @@ export function App() {
         if (!nextSession) {
           setExpenses([]);
           setSavingsGoals([]);
+          setCustomCategories([]);
           setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
           setExchangeRates(DEFAULT_EXCHANGE_RATES);
           setMonthlySavingsGoal(0);
@@ -179,6 +192,7 @@ export function App() {
 
         setExpenses(sortExpensesNewestFirst(fetchedExpenses.rows));
         setSavingsGoals(fetchedGoals.goals);
+        setCustomCategories(fetchedSettings.custom_categories || []);
         setDisplayCurrency(fetchedSettings.display_currency);
         setExchangeRates(fetchedSettings.exchange_rates);
         setMonthlySavingsGoal(fetchedSettings.monthly_savings_goal ?? 0);
@@ -230,12 +244,13 @@ export function App() {
     setIsDemoMode(true);
     setExpenses(sortExpensesNewestFirst(createInitialDemoExpenses()));
     setSavingsGoals(createInitialDemoSavingsGoals());
+    setCustomCategories(demoSettings.custom_categories || []);
     setDisplayCurrency(demoSettings.display_currency);
     setExchangeRates(demoSettings.exchange_rates);
     setMonthlySavingsGoal(demoSettings.monthly_savings_goal);
     setMonthlySavingsGoalCurrency(demoSettings.monthly_savings_goal_currency);
     setSchemaNeedsUpdate(false);
-    showToast('Demo mode active — data stays in this browser session.');
+    showToast(t('toastDemoActive'));
   }
 
   async function handleSignOut() {
@@ -243,6 +258,7 @@ export function App() {
       setIsDemoMode(false);
       setExpenses([]);
       setSavingsGoals([]);
+      setCustomCategories([]);
       setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
       setExchangeRates(DEFAULT_EXCHANGE_RATES);
       setMonthlySavingsGoal(0);
@@ -264,6 +280,7 @@ export function App() {
       exchange_rates: exchangeRates,
       monthly_savings_goal: monthlySavingsGoal,
       monthly_savings_goal_currency: monthlySavingsGoalCurrency,
+      custom_categories: customCategories,
       ...overrides,
     };
     const userId = session?.user?.id;
@@ -275,7 +292,7 @@ export function App() {
     setDisplayCurrency(nextCurrency);
 
     if (isDemoMode) {
-      showToast(`Display currency switched to ${nextCurrency}`);
+      showToast(t('toastCurrencySwitched', { currency: nextCurrency }));
       return;
     }
 
@@ -287,7 +304,7 @@ export function App() {
       setExchangeRates(saved.exchange_rates);
       setMonthlySavingsGoal(saved.monthly_savings_goal);
       setMonthlySavingsGoalCurrency(saved.monthly_savings_goal_currency);
-      showToast(`Display currency set to ${saved.display_currency}`);
+      showToast(t('toastCurrencySaved', { currency: saved.display_currency }));
     } catch (err) {
       setDisplayCurrency(previousCurrency);
       showToast(
@@ -303,14 +320,14 @@ export function App() {
       if (isDemoMode) {
         setExchangeRates(nextRates);
         setCurrencyModalOpen(false);
-        showToast('Exchange rates updated (Demo Mode).');
+        showToast(t('toastRatesUpdatedDemo'));
         return;
       }
 
       const saved = await persistSettings({ exchange_rates: nextRates });
       setExchangeRates(saved.exchange_rates);
       setCurrencyModalOpen(false);
-      showToast('Exchange rates saved and synced across devices.');
+      showToast(t('toastRatesSynced'));
     } finally {
       setSavingRates(false);
     }
@@ -328,8 +345,8 @@ export function App() {
         setMonthlyGoalModalOpen(false);
         showToast(
           monthly_savings_goal > 0
-            ? 'Monthly savings goal updated.'
-            : 'Monthly savings goal cleared.'
+            ? t('toastMonthlyGoalUpdated')
+            : t('toastMonthlyGoalCleared')
         );
         return;
       }
@@ -343,11 +360,56 @@ export function App() {
       setMonthlyGoalModalOpen(false);
       showToast(
         saved.monthly_savings_goal > 0
-          ? 'Monthly savings goal saved & synced.'
-          : 'Monthly savings goal cleared.'
+          ? t('toastMonthlyGoalSynced')
+          : t('toastMonthlyGoalCleared')
       );
     } finally {
       setSavingMonthlyGoal(false);
+    }
+  }
+
+  async function handleSaveCustomCategories(nextCategories) {
+    setSavingCategories(true);
+    try {
+      if (isDemoMode) {
+        setCustomCategories(nextCategories);
+        showToast(t('toastCategoriesUpdated'));
+        return;
+      }
+
+      const saved = await persistSettings({ custom_categories: nextCategories });
+      setCustomCategories(saved.custom_categories);
+      if (saved.schemaNeedsUpdate) {
+        setSchemaNeedsUpdate(true);
+      }
+      showToast(t('toastCategoriesSynced'));
+    } finally {
+      setSavingCategories(false);
+    }
+  }
+
+  async function handleRenameCategory(oldName, newName) {
+    if (isDemoMode) {
+      setExpenses((prev) =>
+        prev.map((exp) =>
+          exp.category === oldName ? { ...exp, category: newName } : exp
+        )
+      );
+      if (selectedCategory === oldName) {
+        setSelectedCategory(newName);
+      }
+      return;
+    }
+
+    const userId = session?.user?.id;
+    await renameCategoryInExpenses(userId, oldName, newName);
+    setExpenses((prev) =>
+      prev.map((exp) =>
+        exp.category === oldName ? { ...exp, category: newName } : exp
+      )
+    );
+    if (selectedCategory === oldName) {
+      setSelectedCategory(newName);
     }
   }
 
@@ -359,7 +421,7 @@ export function App() {
           setSavingsGoals((prev) =>
             prev.map((g) => (g.id === editingGoal.id ? { ...g, ...payload } : g))
           );
-          showToast('Savings goal updated.');
+          showToast(t('toastGoalUpdated'));
         } else {
           const created = {
             id: `goal-${Date.now()}`,
@@ -368,7 +430,7 @@ export function App() {
             created_at: new Date().toISOString(),
           };
           setSavingsGoals((prev) => [...prev, created]);
-          showToast('Savings goal created.');
+          showToast(t('toastGoalCreated'));
         }
         setGoalModalOpen(false);
         setEditingGoal(null);
@@ -381,11 +443,11 @@ export function App() {
         setSavingsGoals((prev) =>
           prev.map((g) => (g.id === updated.id ? updated : g))
         );
-        showToast('Savings goal updated.');
+        showToast(t('toastGoalUpdated'));
       } else {
         const created = await createSavingsGoal(userId, payload);
         setSavingsGoals((prev) => [...prev, created]);
-        showToast('Savings goal created.');
+        showToast(t('toastGoalCreated'));
       }
       setGoalModalOpen(false);
       setEditingGoal(null);
@@ -404,7 +466,7 @@ export function App() {
             e.savings_goal_id === goalId ? { ...e, savings_goal_id: null } : e
           )
         );
-        showToast('Savings goal deleted.');
+        showToast(t('toastGoalDeleted'));
         return;
       }
 
@@ -416,7 +478,7 @@ export function App() {
           e.savings_goal_id === goalId ? { ...e, savings_goal_id: null } : e
         )
       );
-      showToast('Savings goal deleted (linked entries preserved).');
+      showToast(t('toastGoalDeletedPreserved'));
     } catch (err) {
       showToast(err?.message || 'Failed to delete savings goal.', 'error');
     } finally {
@@ -436,7 +498,7 @@ export function App() {
               )
             )
           );
-          showToast('Entry updated.');
+          showToast(t('toastEntryUpdated'));
         } else {
           const created = {
             id: `demo-${Date.now()}`,
@@ -448,9 +510,9 @@ export function App() {
           showToast(
             payload.category === 'Savings'
               ? payload.savings_type === 'withdrawal'
-                ? 'Savings withdrawal recorded.'
-                : 'Savings deposit added.'
-              : 'Expense added.'
+                ? t('toastWithdrawalAdded')
+                : t('toastDepositAdded')
+              : t('toastExpenseAdded')
           );
         }
         setExpenseModalOpen(false);
@@ -467,16 +529,16 @@ export function App() {
             prev.map((item) => (item.id === updated.id ? updated : item))
           )
         );
-        showToast('Entry updated.');
+        showToast(t('toastEntryUpdated'));
       } else {
         const created = await createExpense(userId, payload);
         setExpenses((prev) => sortExpensesNewestFirst([created, ...prev]));
         showToast(
           payload.category === 'Savings'
             ? payload.savings_type === 'withdrawal'
-              ? 'Savings withdrawal saved.'
-              : 'Savings deposit saved.'
-            : 'Expense saved.'
+              ? t('toastWithdrawalSaved')
+              : t('toastDepositSaved')
+            : t('toastExpenseSaved')
         );
       }
 
@@ -493,14 +555,14 @@ export function App() {
     try {
       if (isDemoMode) {
         setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
-        showToast('Entry deleted.');
+        showToast(t('toastEntryDeleted'));
         return;
       }
 
       const userId = session?.user?.id;
       await deleteExpense(userId, expenseId);
       setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
-      showToast('Entry deleted.');
+      showToast(t('toastEntryDeleted'));
     } catch (err) {
       showToast(err?.message || 'Failed to delete entry.', 'error');
     } finally {
@@ -537,14 +599,33 @@ export function App() {
         filteredExpenses,
         displayCurrency,
         exchangeRates,
-        currentMonth
+        currentMonth,
+        customCategories
       ),
-    [expenses, filteredExpenses, displayCurrency, exchangeRates, currentMonth]
+    [
+      expenses,
+      filteredExpenses,
+      displayCurrency,
+      exchangeRates,
+      currentMonth,
+      customCategories,
+    ]
+  );
+
+  const knownCategories = useMemo(
+    () => getKnownCategoryNames(customCategories, expenses),
+    [customCategories, expenses]
   );
 
   const monthlyComparison = useMemo(
-    () => calculateMonthlyComparison(expenses, displayCurrency, exchangeRates),
-    [expenses, displayCurrency, exchangeRates]
+    () =>
+      calculateMonthlyComparison(
+        expenses,
+        displayCurrency,
+        exchangeRates,
+        locale
+      ),
+    [expenses, displayCurrency, exchangeRates, locale]
   );
 
   const goalsSummary = useMemo(
@@ -566,12 +647,14 @@ export function App() {
 
   function handleOpenAddModal(preset = null) {
     setEditingExpense(null);
+    setSelectedCategoryOverride(null);
     setPresetExpenseDraft(preset && !preset.nativeEvent ? preset : null);
     setExpenseModalOpen(true);
   }
 
   function handleOpenEditModal(expense) {
     setEditingExpense(expense);
+    setSelectedCategoryOverride(null);
     setPresetExpenseDraft(null);
     setExpenseModalOpen(true);
   }
@@ -581,7 +664,7 @@ export function App() {
       <div className="flex min-h-dvh items-center justify-center bg-slate-50 dark:bg-slate-950">
         <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600 dark:text-slate-300">
           <Loader2 className="h-5 w-5 animate-spin text-slate-900 dark:text-emerald-400" />
-          <span>Loading your workspace...</span>
+          <span>{t('loadingWorkspace')}</span>
         </div>
       </div>
     );
@@ -601,7 +684,7 @@ export function App() {
   }
 
   const userEmail = isDemoMode
-    ? 'Local Demo Session (unsynced)'
+    ? t('demoSessionLabel')
     : session?.user?.email || 'Authenticated User';
 
   return (
@@ -616,6 +699,10 @@ export function App() {
         displayCurrency={displayCurrency}
         currencyDisabled={dataLoading}
         onChangeDisplayCurrency={handleChangeDisplayCurrency}
+        onOpenCategories={() => {
+          setCategoriesOpenedFromExpense(false);
+          setCategoriesModalOpen(true);
+        }}
         onOpenCurrencySettings={() => setCurrencyModalOpen(true)}
         onOpenExport={() => setExportModalOpen(true)}
         onOpenAddExpense={() => handleOpenAddModal()}
@@ -629,15 +716,14 @@ export function App() {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-              Local Demo Mode — sample data only. Add Supabase credentials in{' '}
-              <code className="rounded bg-amber-100 px-1 py-0.5 dark:bg-amber-900/60">.env</code> to sync across devices.
+              {t('demoBanner')}
             </span>
             <button
               type="button"
               onClick={handleSignOut}
               className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
             >
-              Exit Demo
+              {t('exitDemo')}
             </button>
           </div>
         )}
@@ -649,9 +735,7 @@ export function App() {
               aria-hidden="true"
             />
             <p>
-              <strong>Database upgrade needed for Savings Goals:</strong> Run the updated{' '}
-              <code className="rounded bg-amber-100 px-1 py-0.5 dark:bg-amber-900/60">schema.sql</code> in your
-              Supabase SQL Editor, then click refresh to sync Savings Goals and Monthly Targets.
+              <strong>{t('schemaBannerPrefix')}</strong> {t('schemaBannerBody')}
             </p>
           </div>
         )}
@@ -660,13 +744,14 @@ export function App() {
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600 dark:text-slate-300">
               <Loader2 className="h-5 w-5 animate-spin text-slate-900 dark:text-emerald-400" />
-              <span>Syncing expenses, savings goals &amp; currency settings...</span>
+              <span>{t('syncingWorkspace')}</span>
             </div>
           </div>
         ) : (
           <>
             <SummaryCards
               stats={stats}
+              customCategories={customCategories}
               displayCurrency={displayCurrency}
               currentMonth={currentMonth}
               hasActiveFilters={hasActiveFilters}
@@ -713,12 +798,14 @@ export function App() {
               breakdown={stats.categoryBreakdown}
               total={stats.filteredSpentTotal}
               monthlyComparison={monthlyComparison}
+              customCategories={customCategories}
               displayCurrency={displayCurrency}
               isDark={theme === 'dark'}
             />
 
             <FilterBar
               availableMonths={availableMonths}
+              categories={knownCategories}
               selectedMonth={selectedMonth}
               onSelectMonth={setSelectedMonth}
               selectedCategory={selectedCategory}
@@ -734,6 +821,7 @@ export function App() {
               expenses={filteredExpenses}
               allExpensesCount={expenses.length}
               savingsGoals={savingsGoals}
+              customCategories={customCategories}
               displayCurrency={displayCurrency}
               exchangeRates={exchangeRates}
               onEdit={handleOpenEditModal}
@@ -757,7 +845,7 @@ export function App() {
           className="pointer-events-auto inline-flex min-h-[52px] items-center gap-2 rounded-full bg-slate-900 px-6 text-sm font-semibold text-white shadow-xl shadow-slate-900/25 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/50 dark:hover:bg-emerald-400"
         >
           <Plus className="h-5 w-5 text-emerald-400 dark:text-slate-950" aria-hidden="true" />
-          <span>Add Expense</span>
+          <span>{t('addExpense')}</span>
         </button>
       </div>
 
@@ -766,6 +854,12 @@ export function App() {
         editingExpense={editingExpense}
         presetDraft={presetExpenseDraft}
         savingsGoals={savingsGoals}
+        customCategories={customCategories}
+        selectedCategoryOverride={selectedCategoryOverride}
+        onOpenManageCategories={() => {
+          setCategoriesOpenedFromExpense(true);
+          setCategoriesModalOpen(true);
+        }}
         defaultCurrency={displayCurrency}
         displayCurrency={displayCurrency}
         exchangeRates={exchangeRates}
@@ -774,10 +868,33 @@ export function App() {
             setExpenseModalOpen(false);
             setEditingExpense(null);
             setPresetExpenseDraft(null);
+            setSelectedCategoryOverride(null);
           }
         }}
         onSubmit={handleSaveExpense}
         saving={savingExpense}
+      />
+
+      <CategoriesModal
+        isOpen={categoriesModalOpen}
+        customCategories={customCategories}
+        expenses={expenses}
+        onClose={() => {
+          if (!savingCategories) {
+            setCategoriesModalOpen(false);
+            setCategoriesOpenedFromExpense(false);
+          }
+        }}
+        onSaveCategories={handleSaveCustomCategories}
+        onRenameCategory={handleRenameCategory}
+        onCreatedCategory={(newCatName) => {
+          if (categoriesOpenedFromExpense) {
+            setSelectedCategoryOverride(newCatName);
+            setCategoriesModalOpen(false);
+            setCategoriesOpenedFromExpense(false);
+          }
+        }}
+        saving={savingCategories}
       />
 
       <SavingsGoalModal
@@ -829,6 +946,14 @@ export function App() {
         onExported={(msg) => showToast(msg)}
       />
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <I18nProvider>
+      <AppContent />
+    </I18nProvider>
   );
 }
 

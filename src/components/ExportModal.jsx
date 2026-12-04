@@ -6,6 +6,7 @@ import {
   getTodayLocalDate,
   triggerFileDownload,
 } from '../lib/expenses.js';
+import { useI18n } from '../lib/I18nContext.jsx';
 
 export function ExportModal({
   isOpen,
@@ -17,6 +18,7 @@ export function ExportModal({
   onClose,
   onExported,
 }) {
+  const { t } = useI18n();
   const [scope, setScope] = useState('filtered');
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export function ExportModal({
         `expenses-${scope}-${dateStamp}.csv`,
         'text/csv;charset=utf-8;'
       );
-      onExported(`Exported ${targetExpenses.length} records to CSV.`);
+      onExported(t('toastExportedCsv', { count: targetExpenses.length }));
     } else {
       const json = buildExpensesJSON(
         targetExpenses,
@@ -61,7 +63,7 @@ export function ExportModal({
         `expenses-${scope}-${dateStamp}.json`,
         'application/json;charset=utf-8;'
       );
-      onExported(`Exported ${targetExpenses.length} records to JSON.`);
+      onExported(t('toastExportedJson', { count: targetExpenses.length }));
     }
     onClose();
   }
@@ -78,8 +80,11 @@ export function ExportModal({
     >
       <div className="w-full rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-1 flex items-center justify-between">
-          <h2 id="export-modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            Export Backup
+          <h2
+            id="export-modal-title"
+            className="text-lg font-bold text-slate-900 dark:text-slate-100"
+          >
+            {t('exportBackupTitle')}
           </h2>
           <button
             type="button"
@@ -91,12 +96,12 @@ export function ExportModal({
           </button>
         </div>
         <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
-          Includes original amounts, savings goals, and converted equivalents in {displayCurrency}.
+          {t('exportBackupSubtitle', { currency: displayCurrency })}
         </p>
 
         <div className="mb-5 space-y-2">
           <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-            Which records?
+            {t('whichRecords')}
           </span>
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Export scope">
             <button
@@ -110,7 +115,7 @@ export function ExportModal({
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              <p className="text-sm font-semibold">Filtered View</p>
+              <p className="text-sm font-semibold">{t('filteredView')}</p>
               <p
                 className={`mt-0.5 text-xs ${
                   scope === 'filtered'
@@ -118,8 +123,7 @@ export function ExportModal({
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                {filteredExpenses.length}{' '}
-                {filteredExpenses.length === 1 ? 'record' : 'records'}
+                {t('recordCount', { count: filteredExpenses.length })}
               </p>
             </button>
 
@@ -134,7 +138,7 @@ export function ExportModal({
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              <p className="text-sm font-semibold">All Records</p>
+              <p className="text-sm font-semibold">{t('allRecords')}</p>
               <p
                 className={`mt-0.5 text-xs ${
                   scope === 'all'
@@ -142,8 +146,7 @@ export function ExportModal({
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                {allExpenses.length}{' '}
-                {allExpenses.length === 1 ? 'record' : 'records'}
+                {t('recordCount', { count: allExpenses.length })}
               </p>
             </button>
           </div>
@@ -160,10 +163,10 @@ export function ExportModal({
               <FileSpreadsheet className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <div>
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Download CSV
+                  {t('downloadCsv')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Excel &amp; Google Sheets compatible
+                  {t('csvSubtitle')}
                 </p>
               </div>
             </div>
@@ -180,10 +183,10 @@ export function ExportModal({
               <FileJson className="h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               <div>
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Download JSON
+                  {t('downloadJson')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Full structured data &amp; exchange rates
+                  {t('jsonSubtitle')}
                 </p>
               </div>
             </div>

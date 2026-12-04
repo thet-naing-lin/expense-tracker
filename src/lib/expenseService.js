@@ -1,12 +1,16 @@
 import {
+  BUILTIN_CATEGORY_KEYS,
   CURRENCY_CODES,
+  CUSTOM_CATEGORY_COLORS,
+  CUSTOM_CATEGORY_ICONS,
   DEFAULT_DISPLAY_CURRENCY,
   DEFAULT_EXCHANGE_RATES,
-  EXPENSE_CATEGORIES,
   SAVINGS_GOAL_COLORS,
 } from './constants.js';
 import { normalizeExchangeRates } from './currency.js';
 import { supabase } from './supabaseClient.js';
+
+const VALID_CUSTOM_ICON_KEYS = new Set(CUSTOM_CATEGORY_ICONS.map((i) => i.key));
 
 function assertClient(client) {
   if (!client) {
@@ -27,8 +31,86 @@ export function isMissingSavingsSchemaError(error) {
     message.includes('savings_goals') ||
     message.includes('savings_goal_id') ||
     message.includes('savings_type') ||
-    message.includes('monthly_savings_goal')
+    message.includes('monthly_savings_goal') ||
+    message.includes('custom_categories')
   );
+}
+
+function wrapCategoryConstraintError(error) {
+  const msg = String(error?.message || '');
+  if (
+    String(error?.code || '') === '23514' &&
+    msg.toLowerCase().includes('category')
+  ) {
+    return new Error(
+      'Custom categories require running the updated schema.sql in your Supabase SQL Editor first.'
+    );
+  }
+  return error;
+}
+
+export function normalizeCustomCategories(raw) {
+  if (!Array.isArray(raw)) return [];
+
+  const result = [];
+  const seen = new Set(BUILTIN_CATEGORY_KEYS);
+
+  for (const item of raw) {
+    if (result.length >= 50) break;
+    const name = String(item?.name ?? '').trim().slice(0, 40);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+
+    seen.add(key);
+    const color =
+      typeof item?.color === 'string' &&
+      /^#[0-9a-f]{3,8}$/i.test(item.color.trim())
+        ? item.color.trim()
+        : CUSTOM_CATEGORY_COLORS[result.length % CUSTOM_CATEGORY_COLORS.length];
+    const icon = VALID_CUSTOM_ICON_KEYS.has(item?.icon) ? item.icon : 'Tag';
+
+    result.push({ name, color, icon });
+  }
+
+  return result;
+}
+
+export function validateCustomCategoryInput(
+  { name, color, icon },
+  existingCustomCategories = [],
+  editingOldName = null
+) {
+  const trimmed = String(name ?? '').trim();
+  if (!trimmed) {
+    throw new Error('Category name is required.');
+  }
+  if (trimmed.length > 40) {
+    throw new Error('Category name must be 40 characters or fewer.');
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (BUILTIN_CATEGORY_KEYS.has(lower)) {
+    throw new Error(`"${trimmed}" is already a built-in category.`);
+  }
+
+  const oldLower = editingOldName ? editingOldName.trim().toLowerCase() : null;
+  const duplicate = existingCustomCategories.some(
+    (c) =>
+      c.name.trim().toLowerCase() === lower &&
+      c.name.trim().toLowerCase() !== oldLower
+  );
+  if (duplicate) {
+    throw new Error(`Category "${trimmed}" already exists.`);
+  }
+
+  const safeColor =
+    typeof color === 'string' && /^#[0-9a-f]{3,8}$/i.test(color.trim())
+      ? color.trim()
+      : CUSTOM_CATEGORY_COLORS[0];
+  const safeIcon = VALID_CUSTOM_ICON_KEYS.has(icon) ? icon : 'Tag';
+
+  return { name: trimmed, color: safeColor, icon: safeIcon };
 }
 
 export function sanitizeExpensePayload(payload) {
@@ -42,9 +124,9 @@ export function sanitizeExpensePayload(payload) {
     throw new Error('Unsupported currency selected.');
   }
 
-  const category = payload?.category;
-  if (!EXPENSE_CATEGORIES.includes(category)) {
-    throw new Error('Unsupported category selected.');
+  const category = String(payload?.category ?? '').trim();
+  if (!category || category.length > 40) {
+    throw new Error('Please choose or enter a category (1–40 characters).');
   }
 
   const expense_date = (payload?.expense_date || '').trim();
@@ -55,7 +137,9 @@ export function sanitizeExpensePayload(payload) {
   const note = String(payload?.note ?? '').trim().slice(0, 500);
   const isSavings = category === 'Savings';
   const savings_type =
-    isSavings && payload?.savings_type === 'withdrawal' ? 'withdrawal' : 'deposit';
+    isSavings && payload?.savings_type === 'withdrawal'
+      ? 'withdrawal'
+      : 'deposit';
   const savings_goal_id =
     isSavings && payload?.savings_goal_id ? payload.savings_goal_id : null;
 
@@ -120,7 +204,6 @@ export async function fetchExpenses(userId, client = supabase) {
     .order('created_at', { ascending: false });
 
   if (error) {
-    // Graceful fallback if user hasn't run the updated schema.sql migration yet
     if (isMissingSavingsSchemaError(error)) {
       const fallback = await client
         .from('expenses')
@@ -156,7 +239,7 @@ export async function createExpense(userId, payload, client = supabase) {
     )
     .single();
 
-  if (error) throw error;
+  if (error) throw wrapCategoryConstraintError(error);
   return normalizeExpenseRow(data);
 }
 
@@ -173,8 +256,24 @@ export async function updateExpense(userId, expenseId, payload, client = supabas
     )
     .single();
 
-  if (error) throw error;
+  if (error) throw wrapCategoryConstraintError(error);
   return normalizeExpenseRow(data);
+}
+
+export async function renameCategoryInExpenses(
+  userId,
+  oldName,
+  newName,
+  client = supabase
+) {
+  assertClient(client);
+  const { error } = await client
+    .from('expenses')
+    .update({ category: newName })
+    .eq('user_id', userId)
+    .eq('category', oldName);
+
+  if (error) throw wrapCategoryConstraintError(error);
 }
 
 export async function deleteExpense(userId, expenseId, client = supabase) {
@@ -269,6 +368,7 @@ function normalizeSettingsRow(data) {
     monthly_savings_goal:
       Number.isFinite(monthlyGoal) && monthlyGoal >= 0 ? monthlyGoal : 0,
     monthly_savings_goal_currency: goalCurrency,
+    custom_categories: normalizeCustomCategories(data?.custom_categories),
     updated_at: data?.updated_at || null,
   };
 }
@@ -278,27 +378,36 @@ export async function fetchUserSettings(userId, client = supabase) {
   const { data, error } = await client
     .from('user_settings')
     .select(
-      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, updated_at'
+      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, custom_categories, updated_at'
     )
     .eq('user_id', userId)
     .maybeSingle();
 
   if (error) {
     if (isMissingSavingsSchemaError(error)) {
-      const fallback = await client
+      const midFallback = await client
+        .from('user_settings')
+        .select(
+          'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, updated_at'
+        )
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (!midFallback.error) {
+        return {
+          ...normalizeSettingsRow(midFallback.data),
+          schemaNeedsUpdate: true,
+        };
+      }
+
+      const baseFallback = await client
         .from('user_settings')
         .select('user_id, display_currency, exchange_rates, updated_at')
         .eq('user_id', userId)
         .maybeSingle();
-      if (fallback.error) throw fallback.error;
-      if (!fallback.data) {
-        return {
-          ...normalizeSettingsRow(null),
-          schemaNeedsUpdate: true,
-        };
-      }
+      if (baseFallback.error) throw baseFallback.error;
       return {
-        ...normalizeSettingsRow(fallback.data),
+        ...normalizeSettingsRow(baseFallback.data),
         schemaNeedsUpdate: true,
       };
     }
@@ -313,6 +422,7 @@ export async function fetchUserSettings(userId, client = supabase) {
         exchange_rates: DEFAULT_EXCHANGE_RATES,
         monthly_savings_goal: 0,
         monthly_savings_goal_currency: DEFAULT_DISPLAY_CURRENCY,
+        custom_categories: [],
       },
       client
     );
@@ -328,6 +438,7 @@ export async function saveUserSettings(
     exchange_rates,
     monthly_savings_goal = 0,
     monthly_savings_goal_currency,
+    custom_categories = [],
   },
   client = supabase
 ) {
@@ -344,6 +455,7 @@ export async function saveUserSettings(
   const safeGoalCurrency = CURRENCY_CODES.includes(monthly_savings_goal_currency)
     ? monthly_savings_goal_currency
     : safeCurrency;
+  const safeCustomCategories = normalizeCustomCategories(custom_categories);
 
   const { data, error } = await client
     .from('user_settings')
@@ -354,17 +466,43 @@ export async function saveUserSettings(
         exchange_rates: safeRates,
         monthly_savings_goal: safeGoal,
         monthly_savings_goal_currency: safeGoalCurrency,
+        custom_categories: safeCustomCategories,
       },
       { onConflict: 'user_id' }
     )
     .select(
-      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, updated_at'
+      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, custom_categories, updated_at'
     )
     .single();
 
   if (error) {
     if (isMissingSavingsSchemaError(error)) {
-      const fallback = await client
+      const midFallback = await client
+        .from('user_settings')
+        .upsert(
+          {
+            user_id: userId,
+            display_currency: safeCurrency,
+            exchange_rates: safeRates,
+            monthly_savings_goal: safeGoal,
+            monthly_savings_goal_currency: safeGoalCurrency,
+          },
+          { onConflict: 'user_id' }
+        )
+        .select(
+          'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, updated_at'
+        )
+        .single();
+
+      if (!midFallback.error) {
+        return {
+          ...normalizeSettingsRow(midFallback.data),
+          custom_categories: safeCustomCategories,
+          schemaNeedsUpdate: true,
+        };
+      }
+
+      const baseFallback = await client
         .from('user_settings')
         .upsert(
           {
@@ -376,8 +514,12 @@ export async function saveUserSettings(
         )
         .select('user_id, display_currency, exchange_rates, updated_at')
         .single();
-      if (fallback.error) throw fallback.error;
-      return normalizeSettingsRow(fallback.data);
+      if (baseFallback.error) throw baseFallback.error;
+      return {
+        ...normalizeSettingsRow(baseFallback.data),
+        custom_categories: safeCustomCategories,
+        schemaNeedsUpdate: true,
+      };
     }
     throw error;
   }
