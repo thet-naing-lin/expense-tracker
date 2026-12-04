@@ -322,7 +322,7 @@ export function ExpenseModal({
                 <button
                   type="button"
                   onClick={onOpenManageCategories}
-                  className="flex h-10 items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-white hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800/40 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-800"
+                  className="flex h-10 items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-white hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800/40 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('customChip')}</span>

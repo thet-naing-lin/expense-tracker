@@ -48,6 +48,22 @@ export function formatExpenseDate(dateStr, locale = 'en-US') {
 }
 
 /**
+ * Formats 'YYYY-MM-DD' with weekday (e.g., 'Thu, Dec 3, 2026') without UTC shift.
+ */
+export function formatDailyHeadingDate(dateStr, locale = 'en-US') {
+  if (!dateStr) return '';
+  const [year, month, day] = dateStr.split('-').map(Number);
+  if (!year || !month || !day) return dateStr;
+  const d = new Date(year, month - 1, day);
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(d);
+}
+
+/**
  * Returns sorted (newest-first) unique YYYY-MM values across expenses plus current month.
  */
 export function getAvailableMonths(expenses, currentMonth = getCurrentYearMonth()) {
@@ -75,17 +91,24 @@ export function getSignedSavingsAmount(expense, displayCurrency, exchangeRates) 
 }
 
 /**
- * Filters expenses by month ('ALL' or 'YYYY-MM'), category ('ALL' or category), and note search.
+ * Filters expenses by month ('ALL' or 'YYYY-MM'), exact date ('ALL' or 'YYYY-MM-DD'),
+ * category ('ALL' or category), and note search.
  */
 export function filterExpenses(
   expenses,
-  { month = 'ALL', category = 'ALL', search = '' } = {}
+  { month = 'ALL', date = 'ALL', category = 'ALL', search = '' } = {}
 ) {
   const normalizedSearch = search.trim().toLowerCase();
 
   return expenses.filter((expense) => {
     if (month && month !== 'ALL') {
       if (!expense.expense_date || !expense.expense_date.startsWith(month)) {
+        return false;
+      }
+    }
+
+    if (date && date !== 'ALL') {
+      if (expense.expense_date !== date) {
         return false;
       }
     }
@@ -296,6 +319,169 @@ export function calculateMonthlyComparison(
   return Array.from(buckets.values()).sort((a, b) =>
     a.month.localeCompare(b.month)
   );
+}
+
+/**
+ * Builds a complete day-by-day calendar series and daily KPIs for a given YYYY-MM month,
+ * keeping Savings transfers separate from daily Spending totals.
+ */
+export function calculateDailySpendingSummary(
+  expenses,
+  yearMonth,
+  displayCurrency,
+  exchangeRates,
+  { locale = 'en-US', today = getTodayLocalDate() } = {}
+) {
+  const targetMonth = yearMonth || getCurrentYearMonth();
+  const [yearNum, monthNum] = targetMonth.split('-').map(Number);
+  const daysInMonth =
+    yearNum && monthNum ? new Date(yearNum, monthNum, 0).getDate() : 30;
+
+  const shortFormatter = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const dayMap = new Map();
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const dayPadded = String(day).padStart(2, '0');
+    const date = `${targetMonth}-${dayPadded}`;
+    const dObj = yearNum && monthNum ? new Date(yearNum, monthNum - 1, day) : null;
+    dayMap.set(date, {
+      date,
+      dayNumber: day,
+      dayLabel: String(day),
+      shortLabel: dObj ? shortFormatter.format(dObj) : date,
+      spent: 0,
+      spentCount: 0,
+      netSaved: 0,
+      savingsCount: 0,
+      isToday: date === today,
+    });
+  }
+
+  let todaySpent = 0;
+  let todaySpentCount = 0;
+  let todayNetSaved = 0;
+  let todaySavingsCount = 0;
+
+  for (const exp of expenses) {
+    const dateStr = exp?.expense_date;
+    if (!dateStr || dateStr.length < 10) continue;
+
+    const converted = convertAmount(
+      exp.amount,
+      exp.currency,
+      displayCurrency,
+      exchangeRates
+    );
+    const isSavings = isSavingsEntry(exp);
+    const signedSavings = isSavings
+      ? exp.savings_type === 'withdrawal'
+        ? -converted
+        : converted
+      : 0;
+
+    if (dateStr === today) {
+      if (isSavings) {
+        todayNetSaved += signedSavings;
+        todaySavingsCount += 1;
+      } else {
+        todaySpent += converted;
+        todaySpentCount += 1;
+      }
+    }
+
+    const bucket = dayMap.get(dateStr);
+    if (!bucket) continue;
+
+    if (isSavings) {
+      bucket.netSaved += signedSavings;
+      bucket.savingsCount += 1;
+    } else {
+      bucket.spent += converted;
+      bucket.spentCount += 1;
+    }
+  }
+
+  const days = Array.from(dayMap.values());
+  let totalSpent = 0;
+  let activeSpendingDaysCount = 0;
+  let highestDay = null;
+
+  for (const d of days) {
+    if (d.spentCount > 0) {
+      totalSpent += d.spent;
+      activeSpendingDaysCount += 1;
+      if (!highestDay || d.spent > highestDay.spent) {
+        highestDay = d;
+      }
+    }
+  }
+
+  const activeDays = days
+    .filter((d) => d.spentCount > 0 || d.savingsCount > 0)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  return {
+    month: targetMonth,
+    days,
+    activeDays,
+    totalSpent,
+    activeSpendingDaysCount,
+    avgPerActiveDay:
+      activeSpendingDaysCount > 0 ? totalSpent / activeSpendingDaysCount : 0,
+    highestDay,
+    todayDate: today,
+    todaySpent,
+    todaySpentCount,
+    todayNetSaved,
+    todaySavingsCount,
+  };
+}
+
+/**
+ * Groups expenses (in display order) by expense_date ('YYYY-MM-DD') with daily totals.
+ */
+export function groupExpensesByDate(expenses, displayCurrency, exchangeRates) {
+  const groups = [];
+  const byDate = new Map();
+
+  for (const exp of expenses) {
+    const date = exp?.expense_date || 'Unknown';
+    let group = byDate.get(date);
+    if (!group) {
+      group = {
+        date,
+        items: [],
+        spentTotal: 0,
+        spentCount: 0,
+        netSaved: 0,
+        savingsCount: 0,
+      };
+      byDate.set(date, group);
+      groups.push(group);
+    }
+
+    group.items.push(exp);
+    const converted = convertAmount(
+      exp.amount,
+      exp.currency,
+      displayCurrency,
+      exchangeRates
+    );
+
+    if (isSavingsEntry(exp)) {
+      group.savingsCount += 1;
+      group.netSaved +=
+        exp.savings_type === 'withdrawal' ? -converted : converted;
+    } else {
+      group.spentCount += 1;
+      group.spentTotal += converted;
+    }
+  }
+
+  return groups;
 }
 
 /**

@@ -355,4 +355,51 @@ describe('LedgerFlow App integration (Local Demo mode)', () => {
     expect(screen.getByText(/储蓄中心/i)).toBeInTheDocument();
     expect(screen.queryByText(/Savings Hub/i)).not.toBeInTheDocument();
   });
+
+  it('displays day-by-day expenses, groups list by day, and filters by selected day', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    const dailySection = screen.getByRole('region', {
+      name: /day-by-day expenses/i,
+    });
+    expect(dailySection).toBeInTheDocument();
+    expect(within(dailySection).getByText(/Avg \/ Active Day/i)).toBeInTheDocument();
+    expect(within(dailySection).getByText(/Peak Day/i)).toBeInTheDocument();
+
+    // Expense list starts grouped by day ("By Day" pressed) and toggles to flat "List"
+    const byDayBtn = screen.getByRole('button', { name: /^by day$/i });
+    const flatListBtn = screen.getByRole('button', { name: /^list$/i });
+    expect(byDayBtn).toHaveAttribute('aria-pressed', 'true');
+    await user.click(flatListBtn);
+    expect(flatListBtn).toHaveAttribute('aria-pressed', 'true');
+    await user.click(byDayBtn);
+    expect(byDayBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Click Today's active day row inside Day-by-Day Expenses to drill down to that day
+    const todayBadge = within(dailySection).getByText(/^Today$/i, {
+      selector: 'span',
+    });
+    const todayRowButton = todayBadge.closest('button');
+    await user.click(todayRowButton);
+
+    expect(
+      screen.getAllByText('Shan noodles & iced coffee').length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText('BTS Skytrain & Grab ride')
+    ).not.toBeInTheDocument();
+
+    // Clear day filter via FilterBar chip restores all entries
+    await user.click(
+      screen.getByRole('button', { name: /clear date filter/i })
+    );
+    expect(
+      screen.getAllByText('BTS Skytrain & Grab ride').length
+    ).toBeGreaterThan(0);
+  });
 });

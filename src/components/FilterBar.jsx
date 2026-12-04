@@ -1,6 +1,6 @@
 import { RotateCcw, Search, X } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/constants.js';
-import { formatMonthLabel } from '../lib/expenses.js';
+import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 
 export function FilterBar({
@@ -8,6 +8,8 @@ export function FilterBar({
   categories = EXPENSE_CATEGORIES,
   selectedMonth,
   onSelectMonth,
+  selectedDate = 'ALL',
+  onClearDate,
   selectedCategory,
   onSelectCategory,
   searchQuery,
@@ -59,7 +61,7 @@ export function FilterBar({
               aria-label={t('filterByMonthLabel')}
               value={selectedMonth}
               onChange={(e) => onSelectMonth(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 transition hover:border-slate-300 focus:border-slate-900 focus:bg-white focus:outline-none sm:w-44 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500"
+              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 transition hover:border-slate-300 focus:border-slate-900 focus:bg-white focus:outline-none sm:w-44 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
             >
               <option value="ALL">{t('allMonths')}</option>
               {availableMonths.map((month) => (
@@ -79,7 +81,7 @@ export function FilterBar({
               aria-label={t('filterByCategoryLabel')}
               value={selectedCategory}
               onChange={(e) => onSelectCategory(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 transition hover:border-slate-300 focus:border-slate-900 focus:bg-white focus:outline-none sm:w-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500"
+              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 transition hover:border-slate-300 focus:border-slate-900 focus:bg-white focus:outline-none sm:w-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
             >
               <option value="ALL">{t('allCategories')}</option>
               {categories.map((category) => (
@@ -92,10 +94,27 @@ export function FilterBar({
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        <span className="font-medium text-slate-600 dark:text-slate-300">
-          {t('showingResults', { count: resultCount })}
-        </span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-slate-600 dark:text-slate-300">
+            {t('showingResults', { count: resultCount })}
+          </span>
+          {selectedDate && selectedDate !== 'ALL' && onClearDate && (
+            <button
+              type="button"
+              onClick={onClearDate}
+              aria-label={t('clearDayFilterLabel')}
+              className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 ring-1 ring-orange-200 transition hover:bg-orange-100 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800/60 dark:hover:bg-orange-950"
+            >
+              <span>
+                {t('dayFilterChip', {
+                  date: formatExpenseDate(selectedDate, locale),
+                })}
+              </span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+        </div>
         {hasActiveFilters && (
           <button
             type="button"

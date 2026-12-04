@@ -272,7 +272,7 @@ export function CategoriesModal({
                     className={`flex h-9 items-center justify-center rounded-xl border transition ${
                       active
                         ? 'border-slate-900 bg-white text-slate-900 shadow-xs ring-1 ring-slate-900/15 dark:border-emerald-500 dark:bg-slate-900 dark:text-slate-100'
-                        : 'border-slate-200 bg-white/70 text-slate-500 hover:bg-white hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:text-slate-200'
+                        : 'border-slate-200 bg-white/70 text-slate-500 hover:bg-white hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
                     }`}
                   >
                     <CategoryIcon
@@ -349,7 +349,7 @@ export function CategoriesModal({
                           disabled={saving}
                           onClick={() => setConfirmDeleteName(null)}
                           aria-label="Cancel delete category"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>

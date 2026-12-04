@@ -320,7 +320,7 @@ export function SavingsSection({
                     <button
                       type="button"
                       onClick={() => onDepositToGoal(goal)}
-                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-white px-2 text-xs font-semibold text-emerald-700 ring-1 ring-slate-200 transition hover:border-emerald-300 hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 dark:ring-slate-700 dark:hover:bg-emerald-950/60"
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-white px-2 text-xs font-semibold text-emerald-700 ring-1 ring-slate-200 transition hover:border-emerald-300 hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 dark:ring-slate-700 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/60"
                     >
                       <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('deposit')}</span>

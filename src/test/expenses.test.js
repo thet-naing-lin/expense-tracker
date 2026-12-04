@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   buildExpensesCSV,
   buildExpensesJSON,
+  calculateDailySpendingSummary,
   calculateDashboardStats,
   calculateMonthlyComparison,
   calculateSavingsGoalsSummary,
   filterExpenses,
   getAvailableMonths,
+  groupExpensesByDate,
 } from '../lib/expenses.js';
 import { sanitizeExpensePayload } from '../lib/expenseService.js';
 
@@ -292,5 +294,45 @@ describe('expense & savings utilities', () => {
     expect(coffeeSlice).toBeDefined();
     expect(coffeeSlice.total).toBeCloseTo(8, 6);
     expect(coffeeSlice.color).toBe('#ec4899');
+  });
+
+  it('calculates day-by-day spending series, KPIs, exact date filter, and daily grouping', () => {
+    const daily = calculateDailySpendingSummary(
+      sampleExpenses,
+      '2026-12',
+      'USD',
+      sampleRates,
+      { today: '2026-12-03' }
+    );
+
+    // December has 31 days
+    expect(daily.days).toHaveLength(31);
+    // Dec 1 ($10 THB) + Dec 3 ($2 MMK); Dec 2 only had a $50 Savings deposit
+    expect(daily.totalSpent).toBeCloseTo(12, 6);
+    expect(daily.activeSpendingDaysCount).toBe(2);
+    expect(daily.avgPerActiveDay).toBeCloseTo(6, 6);
+    expect(daily.highestDay.date).toBe('2026-12-01');
+    expect(daily.highestDay.spent).toBeCloseTo(10, 6);
+    expect(daily.todaySpent).toBeCloseTo(2, 6);
+    expect(daily.todaySpentCount).toBe(1);
+
+    // Active days ordered newest-first, including Dec 2 savings-only day and Dec 3 net withdrawal
+    expect(daily.activeDays.map((d) => d.date)).toEqual([
+      '2026-12-03',
+      '2026-12-02',
+      '2026-12-01',
+    ]);
+    expect(daily.activeDays[0].netSaved).toBeCloseTo(-10, 6);
+    expect(daily.activeDays[1].spent).toBe(0);
+    expect(daily.activeDays[1].netSaved).toBeCloseTo(50, 6);
+
+    // Exact date filter + grouping
+    const dec3Only = filterExpenses(sampleExpenses, { date: '2026-12-03' });
+    expect(dec3Only).toHaveLength(2);
+    const grouped = groupExpensesByDate(dec3Only, 'USD', sampleRates);
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].spentTotal).toBeCloseTo(2, 6);
+    expect(grouped[0].netSaved).toBeCloseTo(-10, 6);
+    expect(grouped[0].items).toHaveLength(2);
   });
 });

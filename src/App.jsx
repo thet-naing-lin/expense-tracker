@@ -4,6 +4,7 @@ import { AuthView } from './components/AuthView.jsx';
 import { CategoriesModal } from './components/CategoriesModal.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
 import { CurrencySettingsModal } from './components/CurrencySettingsModal.jsx';
+import { DailyExpensesSection } from './components/DailyExpensesSection.jsx';
 import { ExpenseList } from './components/ExpenseList.jsx';
 import { ExpenseModal } from './components/ExpenseModal.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
@@ -38,12 +39,14 @@ import {
   updateSavingsGoal,
 } from './lib/expenseService.js';
 import {
+  calculateDailySpendingSummary,
   calculateDashboardStats,
   calculateMonthlyComparison,
   calculateSavingsGoalsSummary,
   filterExpenses,
   getAvailableMonths,
   getCurrentYearMonth,
+  getTodayLocalDate,
 } from './lib/expenses.js';
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js';
@@ -79,6 +82,8 @@ function AppContent() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [selectedMonth, setSelectedMonth] = useState('ALL');
+  const [selectedDate, setSelectedDate] = useState('ALL');
+  const [dailyMonth, setDailyMonth] = useState(() => getCurrentYearMonth());
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -249,6 +254,8 @@ function AppContent() {
     setExchangeRates(demoSettings.exchange_rates);
     setMonthlySavingsGoal(demoSettings.monthly_savings_goal);
     setMonthlySavingsGoalCurrency(demoSettings.monthly_savings_goal_currency);
+    setSelectedDate('ALL');
+    setDailyMonth(getCurrentYearMonth());
     setSchemaNeedsUpdate(false);
     showToast(t('toastDemoActive'));
   }
@@ -263,6 +270,11 @@ function AppContent() {
       setExchangeRates(DEFAULT_EXCHANGE_RATES);
       setMonthlySavingsGoal(0);
       setMonthlySavingsGoalCurrency(DEFAULT_DISPLAY_CURRENCY);
+      setSelectedMonth('ALL');
+      setSelectedDate('ALL');
+      setDailyMonth(getCurrentYearMonth());
+      setSelectedCategory('ALL');
+      setSearchQuery('');
       return;
     }
 
@@ -571,24 +583,58 @@ function AppContent() {
   }
 
   const currentMonth = getCurrentYearMonth();
+  const todayDate = getTodayLocalDate();
 
   const availableMonths = useMemo(
     () => getAvailableMonths(expenses, currentMonth),
     [expenses, currentMonth]
   );
 
+  const effectiveDailyMonth =
+    selectedMonth !== 'ALL' ? selectedMonth : dailyMonth;
+
+  const dailyScopedExpenses = useMemo(
+    () =>
+      filterExpenses(expenses, {
+        category: selectedCategory,
+        search: searchQuery,
+      }),
+    [expenses, selectedCategory, searchQuery]
+  );
+
+  const dailySummary = useMemo(
+    () =>
+      calculateDailySpendingSummary(
+        dailyScopedExpenses,
+        effectiveDailyMonth,
+        displayCurrency,
+        exchangeRates,
+        { locale, today: todayDate }
+      ),
+    [
+      dailyScopedExpenses,
+      effectiveDailyMonth,
+      displayCurrency,
+      exchangeRates,
+      locale,
+      todayDate,
+    ]
+  );
+
   const filteredExpenses = useMemo(
     () =>
       filterExpenses(expenses, {
         month: selectedMonth,
+        date: selectedDate,
         category: selectedCategory,
         search: searchQuery,
       }),
-    [expenses, selectedMonth, selectedCategory, searchQuery]
+    [expenses, selectedMonth, selectedDate, selectedCategory, searchQuery]
   );
 
   const hasActiveFilters =
     selectedMonth !== 'ALL' ||
+    selectedDate !== 'ALL' ||
     selectedCategory !== 'ALL' ||
     searchQuery.trim() !== '';
 
@@ -641,6 +687,7 @@ function AppContent() {
 
   function handleClearFilters() {
     setSelectedMonth('ALL');
+    setSelectedDate('ALL');
     setSelectedCategory('ALL');
     setSearchQuery('');
   }
@@ -803,11 +850,44 @@ function AppContent() {
               isDark={theme === 'dark'}
             />
 
+            <DailyExpensesSection
+              dailySummary={dailySummary}
+              availableMonths={availableMonths}
+              selectedDailyMonth={effectiveDailyMonth}
+              onChangeDailyMonth={(nextMonth) => {
+                setDailyMonth(nextMonth);
+                if (
+                  selectedDate !== 'ALL' &&
+                  !selectedDate.startsWith(nextMonth)
+                ) {
+                  setSelectedDate('ALL');
+                }
+              }}
+              monthLockedByFilter={selectedMonth !== 'ALL'}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              displayCurrency={displayCurrency}
+              isDark={theme === 'dark'}
+            />
+
             <FilterBar
               availableMonths={availableMonths}
               categories={knownCategories}
               selectedMonth={selectedMonth}
-              onSelectMonth={setSelectedMonth}
+              onSelectMonth={(nextMonth) => {
+                setSelectedMonth(nextMonth);
+                if (nextMonth !== 'ALL') {
+                  setDailyMonth(nextMonth);
+                  if (
+                    selectedDate !== 'ALL' &&
+                    !selectedDate.startsWith(nextMonth)
+                  ) {
+                    setSelectedDate('ALL');
+                  }
+                }
+              }}
+              selectedDate={selectedDate}
+              onClearDate={() => setSelectedDate('ALL')}
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
               searchQuery={searchQuery}
