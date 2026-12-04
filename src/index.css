@@ -28,3 +28,12 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Prevent iOS Safari / WebKit auto-zoom on touch inputs (<16px font-size triggers zoom). */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+}

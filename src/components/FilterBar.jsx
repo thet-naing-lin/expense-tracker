@@ -38,7 +38,7 @@ export function FilterBar({
             value={searchQuery}
             onChange={(e) => onChangeSearch(e.target.value)}
             placeholder={t('searchNotesPlaceholder')}
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-base text-slate-900 placeholder:text-slate-400 transition focus:border-slate-900 focus:bg-white focus:outline-none md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
           />
           {searchQuery && (
             <button

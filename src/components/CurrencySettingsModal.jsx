@@ -187,7 +187,7 @@ export function CurrencySettingsModal({
                             [item.code]: e.target.value,
                           }));
                         }}
-                        className={`tabular-nums h-10 w-full rounded-xl border bg-white px-3 text-right text-sm font-semibold text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-slate-100 ${
+                        className={`tabular-nums h-10 w-full rounded-xl border bg-white px-3 text-right text-base font-semibold text-slate-900 focus:outline-none md:text-sm dark:bg-slate-900 dark:text-slate-100 ${
                           fieldError
                             ? 'border-rose-400 focus:border-rose-600'
                             : 'border-slate-200 focus:border-slate-900 dark:border-slate-600 dark:focus:border-emerald-500'

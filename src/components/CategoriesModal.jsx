@@ -214,7 +214,7 @@ export function CategoriesModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('categoryNamePlaceholder')}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none md:text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
             />
           </div>
 
