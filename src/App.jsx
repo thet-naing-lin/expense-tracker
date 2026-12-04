@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, Plus, Sparkles } from 'lucide-react';
+import { AlertTriangle, Loader2, Sparkles } from 'lucide-react';
 import { AuthView } from './components/AuthView.jsx';
 import { CategoriesModal } from './components/CategoriesModal.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
@@ -11,6 +11,10 @@ import { ExportModal } from './components/ExportModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
 import { Header } from './components/Header.jsx';
 import { MonthlyGoalModal } from './components/MonthlyGoalModal.jsx';
+import {
+  MobileBottomBar,
+  TabletViewTabs,
+} from './components/NavigationTabs.jsx';
 import { SavingsGoalModal } from './components/SavingsGoalModal.jsx';
 import { SavingsSection } from './components/SavingsSection.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
@@ -86,6 +90,7 @@ function AppContent() {
   const [dailyMonth, setDailyMonth] = useState(() => getCurrentYearMonth());
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('expenses');
 
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
@@ -796,88 +801,106 @@ function AppContent() {
           </div>
         ) : (
           <>
-            <SummaryCards
-              stats={stats}
-              customCategories={customCategories}
-              displayCurrency={displayCurrency}
-              currentMonth={currentMonth}
-              hasActiveFilters={hasActiveFilters}
-            />
-
-            <SavingsSection
-              stats={stats}
-              goalsSummary={goalsSummary}
-              monthlyGoal={monthlySavingsGoal}
-              monthlyGoalCurrency={monthlySavingsGoalCurrency}
-              displayCurrency={displayCurrency}
-              exchangeRates={exchangeRates}
-              currentMonth={currentMonth}
-              onEditMonthlyGoal={() => setMonthlyGoalModalOpen(true)}
-              onOpenNewGoal={() => {
-                setEditingGoal(null);
-                setGoalModalOpen(true);
-              }}
-              onEditGoal={(goal) => {
-                setEditingGoal(goal);
-                setGoalModalOpen(true);
-              }}
-              onDeleteGoal={handleDeleteGoal}
-              onDepositToGoal={(goal) =>
-                handleOpenAddModal({
-                  category: 'Savings',
-                  savings_type: 'deposit',
-                  savings_goal_id: goal.id,
-                  currency: goal.currency,
-                })
-              }
-              onWithdrawFromGoal={(goal) =>
-                handleOpenAddModal({
-                  category: 'Savings',
-                  savings_type: 'withdrawal',
-                  savings_goal_id: goal.id,
-                  currency: goal.currency,
-                })
-              }
-              deletingGoalId={deletingGoalId}
-            />
-
-            <CategoryChart
-              breakdown={stats.categoryBreakdown}
-              total={stats.filteredSpentTotal}
-              monthlyComparison={monthlyComparison}
-              customCategories={customCategories}
-              displayCurrency={displayCurrency}
-              isDark={theme === 'dark'}
-            />
-
-            <DailyExpensesSection
-              dailySummary={dailySummary}
-              availableMonths={availableMonths}
-              selectedDailyMonth={effectiveDailyMonth}
-              onChangeDailyMonth={(nextMonth) => {
-                setDailyMonth(nextMonth);
-                if (
-                  selectedDate !== 'ALL' &&
-                  !selectedDate.startsWith(nextMonth)
-                ) {
-                  setSelectedDate('ALL');
+            <TabletViewTabs
+              activeTab={activeTab}
+              onSelectTab={(nextTab) => {
+                setActiveTab(nextTab);
+                if (typeof window !== 'undefined' && window.scrollY > 80) {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              monthLockedByFilter={selectedMonth !== 'ALL'}
-              selectedDate={selectedDate}
-              onSelectDate={setSelectedDate}
-              displayCurrency={displayCurrency}
-              isDark={theme === 'dark'}
+              expenseCount={filteredExpenses.length}
             />
 
-            <FilterBar
-              availableMonths={availableMonths}
-              categories={knownCategories}
-              currentMonth={currentMonth}
-              selectedMonth={selectedMonth}
-              onSelectMonth={(nextMonth) => {
-                setSelectedMonth(nextMonth);
-                if (nextMonth !== 'ALL') {
+            <div
+              className={
+                activeTab === 'expenses' ||
+                activeTab === 'analytics' ||
+                activeTab === 'all'
+                  ? 'block'
+                  : 'hidden xl:block'
+              }
+            >
+              <SummaryCards
+                stats={stats}
+                customCategories={customCategories}
+                displayCurrency={displayCurrency}
+                currentMonth={currentMonth}
+                hasActiveFilters={hasActiveFilters}
+                compactMobile={activeTab !== 'analytics'}
+              />
+            </div>
+
+            <div
+              className={
+                activeTab === 'savings'
+                  ? 'block'
+                  : activeTab === 'all'
+                    ? 'hidden md:block'
+                    : 'hidden xl:block'
+              }
+            >
+              <SavingsSection
+                stats={stats}
+                goalsSummary={goalsSummary}
+                monthlyGoal={monthlySavingsGoal}
+                monthlyGoalCurrency={monthlySavingsGoalCurrency}
+                displayCurrency={displayCurrency}
+                exchangeRates={exchangeRates}
+                currentMonth={currentMonth}
+                onEditMonthlyGoal={() => setMonthlyGoalModalOpen(true)}
+                onOpenNewGoal={() => {
+                  setEditingGoal(null);
+                  setGoalModalOpen(true);
+                }}
+                onEditGoal={(goal) => {
+                  setEditingGoal(goal);
+                  setGoalModalOpen(true);
+                }}
+                onDeleteGoal={handleDeleteGoal}
+                onDepositToGoal={(goal) =>
+                  handleOpenAddModal({
+                    category: 'Savings',
+                    savings_type: 'deposit',
+                    savings_goal_id: goal.id,
+                    currency: goal.currency,
+                  })
+                }
+                onWithdrawFromGoal={(goal) =>
+                  handleOpenAddModal({
+                    category: 'Savings',
+                    savings_type: 'withdrawal',
+                    savings_goal_id: goal.id,
+                    currency: goal.currency,
+                  })
+                }
+                deletingGoalId={deletingGoalId}
+              />
+            </div>
+
+            <div
+              className={
+                activeTab === 'analytics'
+                  ? 'space-y-5'
+                  : activeTab === 'all'
+                    ? 'hidden space-y-5 md:block'
+                    : 'hidden space-y-5 xl:block'
+              }
+            >
+              <CategoryChart
+                breakdown={stats.categoryBreakdown}
+                total={stats.filteredSpentTotal}
+                monthlyComparison={monthlyComparison}
+                customCategories={customCategories}
+                displayCurrency={displayCurrency}
+                isDark={theme === 'dark'}
+              />
+
+              <DailyExpensesSection
+                dailySummary={dailySummary}
+                availableMonths={availableMonths}
+                selectedDailyMonth={effectiveDailyMonth}
+                onChangeDailyMonth={(nextMonth) => {
                   setDailyMonth(nextMonth);
                   if (
                     selectedDate !== 'ALL' &&
@@ -885,51 +908,80 @@ function AppContent() {
                   ) {
                     setSelectedDate('ALL');
                   }
-                }
-              }}
-              selectedDate={selectedDate}
-              onClearDate={() => setSelectedDate('ALL')}
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-              searchQuery={searchQuery}
-              onChangeSearch={setSearchQuery}
-              hasActiveFilters={hasActiveFilters}
-              onClearFilters={handleClearFilters}
-              resultCount={filteredExpenses.length}
-            />
+                }}
+                monthLockedByFilter={selectedMonth !== 'ALL'}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                displayCurrency={displayCurrency}
+                isDark={theme === 'dark'}
+              />
+            </div>
 
-            <ExpenseList
-              expenses={filteredExpenses}
-              allExpensesCount={expenses.length}
-              filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${searchQuery}`}
-              savingsGoals={savingsGoals}
-              customCategories={customCategories}
-              displayCurrency={displayCurrency}
-              exchangeRates={exchangeRates}
-              onEdit={handleOpenEditModal}
-              onDelete={handleDeleteExpense}
-              onOpenAdd={() => handleOpenAddModal()}
-              onClearFilters={handleClearFilters}
-              deletingId={deletingId}
-            />
+            <div
+              className={
+                activeTab === 'expenses' || activeTab === 'all'
+                  ? 'space-y-5'
+                  : 'hidden space-y-5 xl:block'
+              }
+            >
+              <FilterBar
+                availableMonths={availableMonths}
+                categories={knownCategories}
+                currentMonth={currentMonth}
+                selectedMonth={selectedMonth}
+                onSelectMonth={(nextMonth) => {
+                  setSelectedMonth(nextMonth);
+                  if (nextMonth !== 'ALL') {
+                    setDailyMonth(nextMonth);
+                    if (
+                      selectedDate !== 'ALL' &&
+                      !selectedDate.startsWith(nextMonth)
+                    ) {
+                      setSelectedDate('ALL');
+                    }
+                  }
+                }}
+                selectedDate={selectedDate}
+                onClearDate={() => setSelectedDate('ALL')}
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                searchQuery={searchQuery}
+                onChangeSearch={setSearchQuery}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={handleClearFilters}
+                resultCount={filteredExpenses.length}
+              />
+
+              <ExpenseList
+                expenses={filteredExpenses}
+                allExpensesCount={expenses.length}
+                filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${searchQuery}`}
+                savingsGoals={savingsGoals}
+                customCategories={customCategories}
+                displayCurrency={displayCurrency}
+                exchangeRates={exchangeRates}
+                onEdit={handleOpenEditModal}
+                onDelete={handleDeleteExpense}
+                onOpenAdd={() => handleOpenAddModal()}
+                onClearFilters={handleClearFilters}
+                deletingId={deletingId}
+              />
+            </div>
           </>
         )}
       </main>
 
-      {/* Mobile thumb-reachable floating Add Expense button */}
-      <div
-        className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center px-4 md:hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        <button
-          type="button"
-          onClick={() => handleOpenAddModal()}
-          className="pointer-events-auto inline-flex min-h-[52px] items-center gap-2 rounded-full bg-slate-900 px-6 text-sm font-semibold text-white shadow-xl shadow-slate-900/25 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/50 dark:hover:bg-emerald-400"
-        >
-          <Plus className="h-5 w-5 text-emerald-400 dark:text-slate-950" aria-hidden="true" />
-          <span>{t('addExpense')}</span>
-        </button>
-      </div>
+      {/* Mobile bottom navigation dock + Add Expense button */}
+      <MobileBottomBar
+        activeTab={activeTab}
+        onSelectTab={(nextTab) => {
+          setActiveTab(nextTab);
+          if (typeof window !== 'undefined' && window.scrollY > 80) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }}
+        onOpenAdd={() => handleOpenAddModal()}
+      />
 
       <ExpenseModal
         isOpen={expenseModalOpen}

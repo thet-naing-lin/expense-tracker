@@ -606,4 +606,44 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(btn6m);
     expect(btn6m).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('provides mobile bottom tabs and tablet segmented tabs defaulting to Expenses', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /preview local demo/i }));
+
+    const mobileNav = screen.getByRole('navigation', { name: /mobile navigation/i });
+    const tabletNav = screen.getByRole('navigation', { name: /tablet view sections/i });
+
+    expect(
+      within(mobileNav).getByRole('button', { name: /expenses/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(tabletNav).getByRole('button', { name: /expenses/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch to Analytics via mobile bottom bar and verify both bars stay in sync
+    await user.click(within(mobileNav).getByRole('button', { name: /analytics/i }));
+    expect(
+      within(mobileNav).getByRole('button', { name: /analytics/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(tabletNav).getByRole('button', { name: /analytics/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch to All via tablet segmented bar
+    await user.click(within(tabletNav).getByRole('button', { name: /^all$/i }));
+    expect(
+      within(tabletNav).getByRole('button', { name: /^all$/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+    // Mobile bar treats 'all' as 'expenses'
+    expect(
+      within(mobileNav).getByRole('button', { name: /expenses/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // Mobile dock Add button opens Add Expense modal
+    await user.click(within(mobileNav).getByRole('button', { name: /add expense/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
 });
