@@ -91,17 +91,25 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     const summarySection = screen.getByRole('region', {
       name: /spending and savings summary/i,
     });
-    expect(summarySection).toHaveClass('lg:grid-cols-4');
-    expect(summarySection).not.toHaveClass('overflow-x-auto');
+    const scrollContainer = within(summarySection).getByTestId(
+      'summary-scroll-container'
+    );
+    expect(scrollContainer).toHaveClass('overflow-x-auto');
+    expect(scrollContainer).toHaveClass('lg:grid-cols-4');
     expect(
       within(summarySection).queryByText(/top category/i)
     ).not.toBeInTheDocument();
     expect(
-      within(summarySection).queryByText(/swipe or scroll for more/i)
-    ).not.toBeInTheDocument();
-    expect(
-      within(summarySection).getByText(/Today's Spending/i)
+      within(summarySection).getByText(/swipe or scroll for more/i)
     ).toBeInTheDocument();
+    expect(
+      within(summarySection).getByRole('button', {
+        name: /scroll summary right/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(summarySection).queryByText(/today's spending/i)
+    ).not.toBeInTheDocument();
     expect(within(summarySection).getByText(/Total Spent/i)).toBeInTheDocument();
     expect(within(summarySection).getByText(/Total Saved/i)).toBeInTheDocument();
     expect(
@@ -639,11 +647,14 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(tabletNav).getByRole('button', { name: /expenses/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Expenses tab defaults to compact 2-column summary on mobile, expanding on Analytics tab
+    // Summary keeps expanded horizontal-scroll cards across mobile Expenses & Analytics tabs
     const summarySection = screen.getByRole('region', {
       name: /spending and savings summary/i,
     });
-    expect(summarySection).toHaveClass('grid-cols-2');
+    const scrollContainer = within(summarySection).getByTestId(
+      'summary-scroll-container'
+    );
+    expect(scrollContainer).toHaveClass('overflow-x-auto');
 
     // Switch to Budget via mobile bottom bar and verify both bars stay in sync
     await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
@@ -654,9 +665,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(tabletNav).getByRole('button', { name: /budget/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Switch to Analytics via mobile bottom bar and verify summary expands + both bars stay in sync
+    // Switch to Analytics via mobile bottom bar and verify both bars stay in sync
     await user.click(within(mobileNav).getByRole('button', { name: /analytics/i }));
-    expect(summarySection).toHaveClass('grid-cols-1');
+    expect(scrollContainer).toHaveClass('overflow-x-auto');
     expect(
       within(mobileNav).getByRole('button', { name: /analytics/i })
     ).toHaveAttribute('aria-pressed', 'true');

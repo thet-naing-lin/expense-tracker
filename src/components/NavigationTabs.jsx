@@ -95,18 +95,18 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
         {items.map((item) => {
           if (item.type === 'add') {
             return (
-              <div key={item.id} className="flex justify-center px-0.5">
+              <div key={item.id} className="flex justify-center">
                 <button
                   type="button"
                   onClick={onOpenAdd}
                   aria-label={t('addExpense')}
-                  className="inline-flex h-11 w-full max-w-[74px] items-center justify-center gap-1 rounded-2xl bg-slate-900 px-2 text-xs font-semibold text-white shadow-md shadow-slate-900/20 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/40 dark:hover:bg-emerald-400"
+                  title={t('addExpense')}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-md shadow-slate-900/20 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/40 dark:hover:bg-emerald-400"
                 >
                   <Plus
-                    className="h-4 w-4 shrink-0 text-emerald-400 dark:text-slate-950"
+                    className="h-5 w-5 text-emerald-400 dark:text-slate-950"
                     aria-hidden="true"
                   />
-                  <span className="truncate">{t('addShort')}</span>
                 </button>
               </div>
             );
