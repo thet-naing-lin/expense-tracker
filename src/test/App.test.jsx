@@ -639,6 +639,12 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(tabletNav).getByRole('button', { name: /expenses/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
+    // Expenses tab defaults to compact 2-column summary on mobile, expanding on Analytics tab
+    const summarySection = screen.getByRole('region', {
+      name: /spending and savings summary/i,
+    });
+    expect(summarySection).toHaveClass('grid-cols-2');
+
     // Switch to Budget via mobile bottom bar and verify both bars stay in sync
     await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
     expect(
@@ -648,8 +654,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(tabletNav).getByRole('button', { name: /budget/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Switch to Analytics via mobile bottom bar and verify both bars stay in sync
+    // Switch to Analytics via mobile bottom bar and verify summary expands + both bars stay in sync
     await user.click(within(mobileNav).getByRole('button', { name: /analytics/i }));
+    expect(summarySection).toHaveClass('grid-cols-1');
     expect(
       within(mobileNav).getByRole('button', { name: /analytics/i })
     ).toHaveAttribute('aria-pressed', 'true');

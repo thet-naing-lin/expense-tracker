@@ -964,12 +964,14 @@ function AppContent() {
 
             <div
               aria-hidden="true"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
+              className="grid grid-cols-2 gap-2.5 md:grid-cols-2 lg:grid-cols-4 sm:gap-4"
             >
               {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-slate-200/70 bg-white p-4 sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70"
+                  className={`rounded-2xl border border-slate-200/70 bg-white p-3.5 sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70 ${
+                    idx >= 2 ? 'hidden md:block' : ''
+                  }`}
                 >
                   <div className="h-3 w-20 animate-pulse rounded-md bg-slate-200/80 dark:bg-slate-800" />
                   <div className="mt-3 h-6 w-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
