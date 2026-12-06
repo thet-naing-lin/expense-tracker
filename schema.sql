@@ -293,6 +293,7 @@ create table if not exists public.expenses (
   note text not null default '' check (char_length(note) <= 500),
   savings_goal_id uuid references public.savings_goals(id) on delete set null,
   savings_type text not null default 'deposit' check (savings_type in ('deposit', 'withdrawal')),
+  savings_source text not null default 'monthly' check (savings_source in ('monthly', 'extra')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -343,6 +344,24 @@ begin
     alter table public.expenses
       add constraint expenses_savings_type_check
       check (savings_type in ('deposit', 'withdrawal'));
+  end if;
+end $$;
+
+-- Safe upgrade if public.expenses existed before savings_source (monthly vs extra) was added
+alter table public.expenses
+  add column if not exists savings_source text not null default 'monthly';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'expenses_savings_source_check'
+      and conrelid = 'public.expenses'::regclass
+  ) then
+    alter table public.expenses
+      add constraint expenses_savings_source_check
+      check (savings_source in ('monthly', 'extra'));
   end if;
 end $$;
 

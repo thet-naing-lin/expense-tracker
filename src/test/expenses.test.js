@@ -196,9 +196,9 @@ describe('expense & savings utilities', () => {
       sampleGoals
     );
     expect(csv.startsWith('\uFEFF')).toBe(true);
-    expect(csv).toContain('entry_type,savings_goal');
-    expect(csv).toContain('deposit,Emergency Fund');
-    expect(csv).toContain('withdrawal,Emergency Fund');
+    expect(csv).toContain('entry_type,savings_goal,savings_source');
+    expect(csv).toContain('deposit,Emergency Fund,monthly');
+    expect(csv).toContain('withdrawal,Emergency Fund,monthly');
     expect(csv).toContain('"Tea house breakfast, mohinga"');
     expect(csv).toContain('"Internet bill ""fiber"""');
 
@@ -209,7 +209,66 @@ describe('expense & savings utilities', () => {
     const withdrawalRow = parsed.expenses.find((e) => e.id === '5');
     expect(withdrawalRow.entry_type).toBe('withdrawal');
     expect(withdrawalRow.savings_goal_name).toBe('Emergency Fund');
+    expect(withdrawalRow.savings_source).toBe('monthly');
     expect(withdrawalRow.converted_amount).toBeCloseTo(-10, 4);
+  });
+
+  it('keeps extra savings separate from monthly savings totals while counting them in total & pot balances', () => {
+    const mixedSavings = [
+      ...sampleExpenses,
+      {
+        id: '7',
+        amount: 100,
+        currency: 'USD',
+        category: 'Savings',
+        expense_date: '2026-12-03',
+        note: 'Pocket money gift',
+        savings_goal_id: 'goal-1',
+        savings_type: 'deposit',
+        savings_source: 'extra',
+        created_at: '2026-12-03T11:00:00Z',
+      },
+      {
+        id: '8',
+        amount: 20,
+        currency: 'USD',
+        category: 'Savings',
+        expense_date: '2026-12-03',
+        note: 'Spent some pocket money savings',
+        savings_goal_id: 'goal-1',
+        savings_type: 'withdrawal',
+        savings_source: 'extra',
+        created_at: '2026-12-03T12:00:00Z',
+      },
+    ];
+
+    const stats = calculateDashboardStats(
+      mixedSavings,
+      filterExpenses(mixedSavings, { month: '2026-12' }),
+      'USD',
+      sampleRates,
+      '2026-12',
+      [],
+      '2026-12-03'
+    );
+
+    // Monthly saving remains 40 USD (50 deposit - 10 withdrawal)
+    expect(stats.thisMonthMonthlyNetSaved).toBeCloseTo(40, 6);
+    // Extra saving is +80 USD (100 deposit - 20 withdrawal)
+    expect(stats.thisMonthExtraNetSaved).toBeCloseTo(80, 6);
+    // Total net saved this month includes both: 40 + 80 = 120 USD
+    expect(stats.thisMonthNetSaved).toBeCloseTo(120, 6);
+    // Monthly savings rate only reflects disciplined monthly saving: 40 / (12 + 40)
+    expect(stats.thisMonthMonthlySavingsRate).toBeCloseTo((40 / 52) * 100, 4);
+
+    // Emergency Fund pot includes both monthly (40) + extra (80) = 120 USD
+    const goalsSummary = calculateSavingsGoalsSummary(
+      sampleGoals,
+      mixedSavings,
+      'USD',
+      sampleRates
+    );
+    expect(goalsSummary.goals[0].netSaved).toBeCloseTo(120, 6);
   });
 
   it('sanitizes expense and savings payloads properly', () => {
@@ -222,6 +281,7 @@ describe('expense & savings utilities', () => {
         note: '  Coffee  ',
         savings_goal_id: 'goal-1',
         savings_type: 'withdrawal',
+        savings_source: 'extra',
       })
     ).toEqual({
       amount: 15.5,
@@ -231,6 +291,7 @@ describe('expense & savings utilities', () => {
       note: 'Coffee',
       savings_goal_id: null,
       savings_type: 'deposit',
+      savings_source: 'monthly',
     });
 
     expect(
@@ -241,11 +302,13 @@ describe('expense & savings utilities', () => {
         expense_date: '2026-12-03',
         savings_goal_id: 'goal-1',
         savings_type: 'withdrawal',
+        savings_source: 'extra',
       })
     ).toMatchObject({
       category: 'Savings',
       savings_goal_id: 'goal-1',
       savings_type: 'withdrawal',
+      savings_source: 'extra',
     });
 
     expect(

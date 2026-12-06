@@ -131,6 +131,7 @@ describe('expenseService Supabase layer', () => {
         note: 'Taxi',
         savings_goal_id: null,
         savings_type: 'deposit',
+        savings_source: 'monthly',
         user_id: 'user-1',
       },
     ]);
@@ -161,6 +162,77 @@ describe('expenseService Supabase layer', () => {
     await deleteExpense('user-1', 'exp-2', mockDeleteClient);
     expect(deleteChain.eq).toHaveBeenCalledWith('id', 'exp-2');
     expect(deleteChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+
+    // Persists extra savings_source and falls back cleanly if column is missing
+    const extraRow = {
+      id: 'exp-3',
+      user_id: 'user-1',
+      amount: '100.0000',
+      currency: 'USD',
+      category: 'Savings',
+      expense_date: '2026-12-03',
+      note: 'Pocket money',
+      savings_goal_id: null,
+      savings_type: 'deposit',
+      savings_source: 'extra',
+    };
+    const extraChain = createQueryChain({ data: extraRow, error: null });
+    const extraCreated = await createExpense(
+      'user-1',
+      {
+        amount: 100,
+        currency: 'USD',
+        category: 'Savings',
+        expense_date: '2026-12-03',
+        note: 'Pocket money',
+        savings_type: 'deposit',
+        savings_source: 'extra',
+      },
+      { from: vi.fn(() => extraChain) }
+    );
+    expect(extraCreated.savings_source).toBe('extra');
+    expect(extraChain.insert).toHaveBeenCalledWith([
+      expect.objectContaining({ savings_source: 'extra' }),
+    ]);
+
+    const missingColChain = createQueryChain({
+      data: null,
+      error: { code: '42703', message: 'column expenses.savings_source does not exist' },
+    });
+    const legacySuccessChain = createQueryChain({
+      data: {
+        id: 'exp-4',
+        user_id: 'user-1',
+        amount: '50',
+        currency: 'USD',
+        category: 'Savings',
+        expense_date: '2026-12-03',
+        note: 'Gift',
+        savings_goal_id: null,
+        savings_type: 'deposit',
+      },
+      error: null,
+    });
+    let fallbackCall = 0;
+    const fallbackResult = await createExpense(
+      'user-1',
+      {
+        amount: 50,
+        currency: 'USD',
+        category: 'Savings',
+        expense_date: '2026-12-03',
+        note: 'Gift',
+        savings_type: 'deposit',
+        savings_source: 'extra',
+      },
+      {
+        from: vi.fn(() => {
+          fallbackCall += 1;
+          return fallbackCall === 1 ? missingColChain : legacySuccessChain;
+        }),
+      }
+    );
+    expect(fallbackResult.savings_source).toBe('extra');
   });
 
   it('auto-provisions default user_settings and saves monthly savings goals & rates', async () => {

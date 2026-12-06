@@ -80,6 +80,10 @@ export function isSavingsEntry(expense) {
   return expense?.category === 'Savings';
 }
 
+export function getSavingsSource(expense) {
+  return expense?.savings_source === 'extra' ? 'extra' : 'monthly';
+}
+
 export function getSignedSavingsAmount(expense, displayCurrency, exchangeRates) {
   const converted = convertAmount(
     expense.amount,
@@ -151,10 +155,18 @@ export function calculateDashboardStats(
   let todaySpentCount = 0;
 
   let allTimeNetSaved = 0;
+  let allTimeMonthlyNetSaved = 0;
+  let allTimeExtraNetSaved = 0;
   let allTimeSavingsCount = 0;
   let thisMonthNetSaved = 0;
   let thisMonthDeposits = 0;
   let thisMonthWithdrawals = 0;
+  let thisMonthMonthlyNetSaved = 0;
+  let thisMonthMonthlyDeposits = 0;
+  let thisMonthMonthlyWithdrawals = 0;
+  let thisMonthExtraNetSaved = 0;
+  let thisMonthExtraDeposits = 0;
+  let thisMonthExtraWithdrawals = 0;
   let thisMonthSavingsCount = 0;
 
   for (const exp of allExpenses) {
@@ -170,8 +182,14 @@ export function calculateDashboardStats(
 
     if (isSavingsEntry(exp)) {
       const isWithdrawal = exp.savings_type === 'withdrawal';
+      const isExtra = getSavingsSource(exp) === 'extra';
       const signed = isWithdrawal ? -converted : converted;
       allTimeNetSaved += signed;
+      if (isExtra) {
+        allTimeExtraNetSaved += signed;
+      } else {
+        allTimeMonthlyNetSaved += signed;
+      }
       allTimeSavingsCount += 1;
 
       if (isThisMonth) {
@@ -179,8 +197,22 @@ export function calculateDashboardStats(
         thisMonthSavingsCount += 1;
         if (isWithdrawal) {
           thisMonthWithdrawals += converted;
+          if (isExtra) {
+            thisMonthExtraWithdrawals += converted;
+            thisMonthExtraNetSaved += signed;
+          } else {
+            thisMonthMonthlyWithdrawals += converted;
+            thisMonthMonthlyNetSaved += signed;
+          }
         } else {
           thisMonthDeposits += converted;
+          if (isExtra) {
+            thisMonthExtraDeposits += converted;
+            thisMonthExtraNetSaved += signed;
+          } else {
+            thisMonthMonthlyDeposits += converted;
+            thisMonthMonthlyNetSaved += signed;
+          }
         }
       }
     } else {
@@ -256,6 +288,12 @@ export function calculateDashboardStats(
     thisMonthNetSaved > 0 && totalOutflowThisMonth > 0
       ? (thisMonthNetSaved / totalOutflowThisMonth) * 100
       : 0;
+  const totalMonthlyOutflowThisMonth =
+    thisMonthSpentTotal + Math.max(0, thisMonthMonthlyNetSaved);
+  const thisMonthMonthlySavingsRate =
+    thisMonthMonthlyNetSaved > 0 && totalMonthlyOutflowThisMonth > 0
+      ? (thisMonthMonthlyNetSaved / totalMonthlyOutflowThisMonth) * 100
+      : 0;
 
   return {
     filteredSpentTotal,
@@ -267,14 +305,23 @@ export function calculateDashboardStats(
     todaySpentTotal,
     todaySpentCount,
     allTimeNetSaved,
+    allTimeMonthlyNetSaved,
+    allTimeExtraNetSaved,
     allTimeSavingsCount,
     filteredNetSaved,
     filteredSavingsCount,
     thisMonthNetSaved,
     thisMonthDeposits,
     thisMonthWithdrawals,
+    thisMonthMonthlyNetSaved,
+    thisMonthMonthlyDeposits,
+    thisMonthMonthlyWithdrawals,
+    thisMonthExtraNetSaved,
+    thisMonthExtraDeposits,
+    thisMonthExtraWithdrawals,
     thisMonthSavingsCount,
     thisMonthSavingsRate,
+    thisMonthMonthlySavingsRate,
     categoryBreakdown,
     topCategory,
   };
@@ -1008,6 +1055,7 @@ export function buildExpensesCSV(
     'category',
     'entry_type',
     'savings_goal',
+    'savings_source',
     'original_amount',
     'original_currency',
     'converted_amount',
@@ -1033,6 +1081,7 @@ export function buildExpensesCSV(
     const goalName = exp.savings_goal_id
       ? goalNames.get(exp.savings_goal_id) || ''
       : '';
+    const savingsSource = isSavingsEntry(exp) ? getSavingsSource(exp) : '';
 
     return [
       exp.id,
@@ -1040,6 +1089,7 @@ export function buildExpensesCSV(
       exp.category,
       entryType,
       goalName,
+      savingsSource,
       Number(exp.amount),
       exp.currency,
       Number(signedConverted.toFixed(4)),
@@ -1093,6 +1143,7 @@ export function buildExpensesJSON(
         savings_goal_name: exp.savings_goal_id
           ? goalNames.get(exp.savings_goal_id) || null
           : null,
+        savings_source: isSavingsEntry(exp) ? getSavingsSource(exp) : null,
         original_amount: Number(exp.amount),
         original_currency: exp.currency,
         converted_amount: Number(signedConverted.toFixed(4)),

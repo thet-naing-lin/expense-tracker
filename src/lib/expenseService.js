@@ -31,6 +31,7 @@ export function isMissingSavingsSchemaError(error) {
     message.includes('savings_goals') ||
     message.includes('savings_goal_id') ||
     message.includes('savings_type') ||
+    message.includes('savings_source') ||
     message.includes('monthly_savings_goal') ||
     message.includes('monthly_spending_budget') ||
     message.includes('spending_budget_config') ||
@@ -218,6 +219,8 @@ export function sanitizeExpensePayload(payload) {
     isSavings && payload?.savings_type === 'withdrawal'
       ? 'withdrawal'
       : 'deposit';
+  const savings_source =
+    isSavings && payload?.savings_source === 'extra' ? 'extra' : 'monthly';
   const savings_goal_id =
     isSavings && payload?.savings_goal_id ? payload.savings_goal_id : null;
 
@@ -229,6 +232,7 @@ export function sanitizeExpensePayload(payload) {
     note,
     savings_goal_id,
     savings_type,
+    savings_source,
   };
 }
 
@@ -267,6 +271,7 @@ function normalizeExpenseRow(row) {
     savings_goal_id: row.savings_goal_id || null,
     savings_type:
       row.savings_type === 'withdrawal' ? 'withdrawal' : 'deposit',
+    savings_source: row.savings_source === 'extra' ? 'extra' : 'monthly',
   };
 }
 
@@ -300,6 +305,13 @@ async function fetchPagedExpenses(buildQuery) {
   return allRows;
 }
 
+const EXPENSE_COLUMNS_WITH_SOURCE =
+  'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, savings_source, created_at, updated_at';
+const EXPENSE_COLUMNS_WITH_SAVINGS =
+  'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, created_at, updated_at';
+const EXPENSE_COLUMNS_BASE =
+  'id, user_id, amount, currency, category, expense_date, note, created_at, updated_at';
+
 export async function fetchExpenses(userId, client = supabase) {
   assertClient(client);
 
@@ -314,9 +326,7 @@ export async function fetchExpenses(userId, client = supabase) {
 
   try {
     const rows = await fetchPagedExpenses(() =>
-      buildScopedQuery(
-        'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, created_at, updated_at'
-      )
+      buildScopedQuery(EXPENSE_COLUMNS_WITH_SOURCE)
     );
     return {
       rows: rows.map(normalizeExpenseRow),
@@ -324,15 +334,26 @@ export async function fetchExpenses(userId, client = supabase) {
     };
   } catch (error) {
     if (isMissingSavingsSchemaError(error)) {
-      const fallbackRows = await fetchPagedExpenses(() =>
-        buildScopedQuery(
-          'id, user_id, amount, currency, category, expense_date, note, created_at, updated_at'
-        )
-      );
-      return {
-        rows: fallbackRows.map(normalizeExpenseRow),
-        schemaNeedsUpdate: true,
-      };
+      try {
+        const legacySavingsRows = await fetchPagedExpenses(() =>
+          buildScopedQuery(EXPENSE_COLUMNS_WITH_SAVINGS)
+        );
+        return {
+          rows: legacySavingsRows.map(normalizeExpenseRow),
+          schemaNeedsUpdate: true,
+        };
+      } catch (legacyError) {
+        if (!isMissingSavingsSchemaError(legacyError)) {
+          throw legacyError;
+        }
+        const fallbackRows = await fetchPagedExpenses(() =>
+          buildScopedQuery(EXPENSE_COLUMNS_BASE)
+        );
+        return {
+          rows: fallbackRows.map(normalizeExpenseRow),
+          schemaNeedsUpdate: true,
+        };
+      }
     }
     throw error;
   }
@@ -344,12 +365,25 @@ export async function createExpense(userId, payload, client = supabase) {
   const { data, error } = await client
     .from('expenses')
     .insert([{ ...clean, user_id: userId }])
-    .select(
-      'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, created_at, updated_at'
-    )
+    .select(EXPENSE_COLUMNS_WITH_SOURCE)
     .single();
 
-  if (error) throw wrapCategoryConstraintError(error);
+  if (error) {
+    if (isMissingSavingsSchemaError(error)) {
+      const { savings_source: _omit, ...legacyClean } = clean;
+      const fallback = await client
+        .from('expenses')
+        .insert([{ ...legacyClean, user_id: userId }])
+        .select(EXPENSE_COLUMNS_WITH_SAVINGS)
+        .single();
+      if (fallback.error) throw wrapCategoryConstraintError(fallback.error);
+      return normalizeExpenseRow({
+        ...fallback.data,
+        savings_source: clean.savings_source,
+      });
+    }
+    throw wrapCategoryConstraintError(error);
+  }
   return normalizeExpenseRow(data);
 }
 
@@ -361,12 +395,27 @@ export async function updateExpense(userId, expenseId, payload, client = supabas
     .update(clean)
     .eq('id', expenseId)
     .eq('user_id', userId)
-    .select(
-      'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, created_at, updated_at'
-    )
+    .select(EXPENSE_COLUMNS_WITH_SOURCE)
     .single();
 
-  if (error) throw wrapCategoryConstraintError(error);
+  if (error) {
+    if (isMissingSavingsSchemaError(error)) {
+      const { savings_source: _omit, ...legacyClean } = clean;
+      const fallback = await client
+        .from('expenses')
+        .update(legacyClean)
+        .eq('id', expenseId)
+        .eq('user_id', userId)
+        .select(EXPENSE_COLUMNS_WITH_SAVINGS)
+        .single();
+      if (fallback.error) throw wrapCategoryConstraintError(fallback.error);
+      return normalizeExpenseRow({
+        ...fallback.data,
+        savings_source: clean.savings_source,
+      });
+    }
+    throw wrapCategoryConstraintError(error);
+  }
   return normalizeExpenseRow(data);
 }
 

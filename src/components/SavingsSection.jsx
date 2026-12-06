@@ -43,13 +43,19 @@ export function SavingsSection({
         )
       : 0;
 
+  const monthlySavedForGoal =
+    stats.thisMonthMonthlyNetSaved ?? stats.thisMonthNetSaved ?? 0;
+  const extraSavedThisMonth = stats.thisMonthExtraNetSaved ?? 0;
+  const monthlySavingsRate =
+    stats.thisMonthMonthlySavingsRate ?? stats.thisMonthSavingsRate ?? 0;
+
   const monthlyProgressRaw =
     monthlyGoalInDisplay > 0
-      ? (stats.thisMonthNetSaved / monthlyGoalInDisplay) * 100
+      ? (monthlySavedForGoal / monthlyGoalInDisplay) * 100
       : 0;
   const monthlyProgressClamped = Math.max(0, Math.min(100, monthlyProgressRaw));
   const monthlyReached =
-    monthlyGoalInDisplay > 0 && stats.thisMonthNetSaved >= monthlyGoalInDisplay;
+    monthlyGoalInDisplay > 0 && monthlySavedForGoal >= monthlyGoalInDisplay;
 
   const { goals, unassignedNetSaved, unassignedCount } = goalsSummary;
   const monthName = formatMonthLabel(currentMonth, { locale });
@@ -68,10 +74,10 @@ export function SavingsSection({
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
               {t('savingsHub')}
             </h2>
-            {stats.thisMonthSavingsRate > 0 && (
+            {monthlySavingsRate > 0 && (
               <span className="tabular-nums rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                 {t('savingsRateBadge', {
-                  rate: stats.thisMonthSavingsRate.toFixed(1),
+                  rate: monthlySavingsRate.toFixed(1),
                 })}
               </span>
             )}
@@ -84,6 +90,14 @@ export function SavingsSection({
               withdrawals: formatMoney(stats.thisMonthWithdrawals, displayCurrency),
             })}
           </p>
+          {extraSavedThisMonth !== 0 && (
+            <p className="tabular-nums text-xs font-medium text-violet-700 dark:text-violet-300">
+              {t('savingsSourceSplitLine', {
+                monthly: formatMoney(monthlySavedForGoal, displayCurrency),
+                extra: formatMoney(extraSavedThisMonth, displayCurrency),
+              })}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +148,7 @@ export function SavingsSection({
                 : t('goalProgressToGo', {
                     pct: monthlyProgressRaw.toFixed(1),
                     remaining: formatMoney(
-                      Math.max(0, monthlyGoalInDisplay - stats.thisMonthNetSaved),
+                      Math.max(0, monthlyGoalInDisplay - monthlySavedForGoal),
                       displayCurrency
                     ),
                   })}
@@ -150,6 +164,13 @@ export function SavingsSection({
               style={{ width: `${monthlyProgressClamped}%` }}
             />
           </div>
+          {extraSavedThisMonth !== 0 && (
+            <p className="tabular-nums mt-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+              {t('monthlyGoalTrackedAmount', {
+                amount: formatMoney(monthlySavedForGoal, displayCurrency),
+              })}
+            </p>
+          )}
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">

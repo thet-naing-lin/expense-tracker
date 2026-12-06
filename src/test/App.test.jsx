@@ -892,4 +892,53 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       screen.getByRole('dialog', { name: /spending budget/i })
     ).toBeInTheDocument();
   });
+
+  it('tracks monthly savings separately from other/extra savings in monthly goal progress', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    const savingsSection = screen.getByRole('region', {
+      name: /savings goals and monthly progress/i,
+    });
+
+    // Demo starts with $220 monthly saved ($120 Emergency + $100 Trip) + $75 extra saved ($295 total)
+    expect(
+      within(savingsSection).getByText(/Monthly saved: \$220\.00/i)
+    ).toBeInTheDocument();
+    expect(
+      within(savingsSection).getByText(/\$80\.00 to go/i)
+    ).toBeInTheDocument();
+
+    // Deposit $50 as Other / Extra into Emergency Fund
+    const emergencyHeading = within(savingsSection).getByText('Emergency Fund');
+    const emergencyCard = emergencyHeading.closest('article');
+    await user.click(within(emergencyCard).getByRole('button', { name: /deposit/i }));
+
+    const depositDialog = screen.getByRole('dialog');
+    await user.type(within(depositDialog).getByLabelText(/amount/i), '50');
+    await user.click(
+      within(depositDialog).getByRole('radio', { name: /other \/ extra/i })
+    );
+    await user.type(within(depositDialog).getByLabelText(/note/i), 'Uncle gift');
+    await user.click(
+      within(depositDialog).getByRole('button', { name: /save expense/i })
+    );
+
+    // Monthly goal still needs $80.00 (monthly saved unchanged at $220), while extra increases to $125
+    expect(
+      within(savingsSection).getByText(/Monthly saved: \$220\.00/i)
+    ).toBeInTheDocument();
+    expect(
+      within(savingsSection).getByText(/\$80\.00 to go/i)
+    ).toBeInTheDocument();
+    expect(
+      within(savingsSection).getByText(/Other \/ Extra: \$125\.00/i)
+    ).toBeInTheDocument();
+    // Transaction list displays the Extra badge
+    expect(screen.getAllByText(/^Extra$/i).length).toBeGreaterThan(0);
+  });
 });

@@ -88,6 +88,8 @@ export function SummaryCards({
     filteredSavingsCount,
     allTimeNetSaved,
     thisMonthNetSaved,
+    thisMonthMonthlyNetSaved = thisMonthNetSaved,
+    thisMonthExtraNetSaved = 0,
   } = stats;
 
   const periodType = budgetBreakdown?.periodType || 'monthly';
@@ -403,12 +405,21 @@ export function SummaryCards({
                     count: filteredSavingsCount,
                     allTime: formatMoney(allTimeNetSaved, displayCurrency),
                   })
-                : t('thisMonthSavedSummary', {
-                    amount: `${thisMonthNetSaved >= 0 ? '+' : ''}${formatMoney(
-                      thisMonthNetSaved,
-                      displayCurrency
-                    )}`,
-                  })}
+                : thisMonthExtraNetSaved !== 0
+                  ? t('thisMonthSavedSplitSummary', {
+                      total: `${thisMonthNetSaved >= 0 ? '+' : ''}${formatMoney(
+                        thisMonthNetSaved,
+                        displayCurrency
+                      )}`,
+                      monthly: formatMoney(thisMonthMonthlyNetSaved, displayCurrency),
+                      extra: formatMoney(thisMonthExtraNetSaved, displayCurrency),
+                    })
+                  : t('thisMonthSavedSummary', {
+                      amount: `${thisMonthNetSaved >= 0 ? '+' : ''}${formatMoney(
+                        thisMonthNetSaved,
+                        displayCurrency
+                      )}`,
+                    })}
             </p>
           </div>
 

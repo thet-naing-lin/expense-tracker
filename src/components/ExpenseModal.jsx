@@ -32,6 +32,7 @@ export function ExpenseModal({
   const [currency, setCurrency] = useState(defaultCurrency || 'USD');
   const [category, setCategory] = useState('Food');
   const [savingsType, setSavingsType] = useState('deposit');
+  const [savingsSource, setSavingsSource] = useState('monthly');
   const [savingsGoalId, setSavingsGoalId] = useState('');
   const [expenseDate, setExpenseDate] = useState(getTodayLocalDate());
   const [note, setNote] = useState('');
@@ -58,6 +59,9 @@ export function ExpenseModal({
       setSavingsType(
         editingExpense.savings_type === 'withdrawal' ? 'withdrawal' : 'deposit'
       );
+      setSavingsSource(
+        editingExpense.savings_source === 'extra' ? 'extra' : 'monthly'
+      );
       setSavingsGoalId(editingExpense.savings_goal_id || '');
       setExpenseDate(editingExpense.expense_date);
       setNote(editingExpense.note || '');
@@ -68,6 +72,9 @@ export function ExpenseModal({
       setSavingsType(
         presetDraft.savings_type === 'withdrawal' ? 'withdrawal' : 'deposit'
       );
+      setSavingsSource(
+        presetDraft.savings_source === 'extra' ? 'extra' : 'monthly'
+      );
       setSavingsGoalId(presetDraft.savings_goal_id || '');
       setExpenseDate(getTodayLocalDate());
       setNote('');
@@ -76,6 +83,7 @@ export function ExpenseModal({
       setCurrency(defaultCurrency || 'USD');
       setCategory('Food');
       setSavingsType('deposit');
+      setSavingsSource('monthly');
       setSavingsGoalId('');
       setExpenseDate(getTodayLocalDate());
       setNote('');
@@ -135,6 +143,7 @@ export function ExpenseModal({
         expense_date: expenseDate,
         note: note.trim(),
         savings_type: isSavingsSelected ? savingsType : 'deposit',
+        savings_source: isSavingsSelected ? savingsSource : 'monthly',
         savings_goal_id: isSavingsSelected && savingsGoalId ? savingsGoalId : null,
       });
     } catch (err) {
@@ -372,6 +381,49 @@ export function ExpenseModal({
                     <span>{t('withdrawMinus')}</span>
                   </button>
                 </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900 dark:text-cyan-300">
+                  {t('savingsSourceLabel')}
+                </span>
+                <div
+                  className="grid grid-cols-2 gap-2"
+                  role="radiogroup"
+                  aria-label={t('savingsSourceLabel')}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={savingsSource === 'monthly'}
+                    onClick={() => setSavingsSource('monthly')}
+                    className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
+                      savingsSource === 'monthly'
+                        ? 'border-cyan-700 bg-cyan-700 text-white shadow-xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="truncate">{t('monthlySavingSource')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={savingsSource === 'extra'}
+                    onClick={() => setSavingsSource('extra')}
+                    className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
+                      savingsSource === 'extra'
+                        ? 'border-violet-600 bg-violet-600 text-white shadow-xs dark:border-violet-500 dark:bg-violet-500 dark:text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="truncate">{t('extraSavingSource')}</span>
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] text-cyan-900/80 dark:text-cyan-200/80">
+                  {savingsSource === 'extra'
+                    ? t('extraSavingSourceHint')
+                    : t('monthlySavingSourceHint')}
+                </p>
               </div>
 
               <div>

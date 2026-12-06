@@ -190,6 +190,8 @@ export const TRANSLATIONS = {
     filteredSavingsSummary: ({ count, allTime }) =>
       `${count} savings • All-time ${allTime}`,
     thisMonthSavedSummary: ({ amount }) => `This month: ${amount}`,
+    thisMonthSavedSplitSummary: ({ total, monthly, extra }) =>
+      `This month: ${total} (${monthly} monthly • ${extra} extra)`,
     monthEntriesSummary: ({ month, count }) =>
       `${month} • ${count} ${count === 1 ? 'entry' : 'entries'}`,
     itemCount: ({ count }) => `${count} ${count === 1 ? 'item' : 'items'}`,
@@ -206,6 +208,9 @@ export const TRANSLATIONS = {
     savingsRateBadge: ({ rate }) => `${rate}% savings rate this month`,
     netSavedMonthLine: ({ month, net, deposits, withdrawals }) =>
       `${month}: Net saved ${net} (Deposits ${deposits} • Withdrawals ${withdrawals})`,
+    savingsSourceSplitLine: ({ monthly, extra }) =>
+      `Monthly saving: ${monthly} • Other / Extra: ${extra}`,
+    monthlyGoalTrackedAmount: ({ amount }) => `Monthly saved: ${amount}`,
     editMonthlyGoal: 'Edit Monthly Goal',
     setMonthlyGoal: 'Set Monthly Goal',
     newSavingsGoal: 'New Savings Goal',
@@ -216,7 +221,7 @@ export const TRANSLATIONS = {
       'No monthly savings target set yet. Set one to track your monthly progress.',
     setGoalLink: 'Set goal',
     savingsPotsTitle: ({ count }) => `Savings Goals / Pots (${count})`,
-    generalUnassigned: 'General unassigned:',
+    generalUnassigned: 'General savings:',
     createFirstSavingsGoal: 'Create your first Savings Goal',
     createFirstSavingsGoalHint:
       'Organize deposits and withdrawals into dedicated pots like Emergency Fund, Travel, or New Gear.',
@@ -282,6 +287,7 @@ export const TRANSLATIONS = {
     savedInCurrency: ({ currency }) => `Saved in ${currency}`,
     depositBadge: 'Deposit',
     withdrawalBadge: 'Withdrawal',
+    extraSavingBadge: 'Extra',
 
     // Expense Modal
     editExpenseTitle: 'Edit Expense',
@@ -298,8 +304,15 @@ export const TRANSLATIONS = {
     savingsActionLabel: 'Savings Action',
     depositPlus: 'Deposit (+)',
     withdrawMinus: 'Withdraw (-)',
+    savingsSourceLabel: 'Saving Source',
+    monthlySavingSource: 'Monthly Saving',
+    extraSavingSource: 'Other / Extra',
+    monthlySavingSourceHint:
+      'Counts toward your monthly savings goal & savings rate.',
+    extraSavingSourceHint:
+      "Added to your pot & total savings, excluded from this month's goal progress.",
     savingsGoalPotLabel: 'Savings Goal / Pot',
-    generalSavingsUnassigned: 'General Savings (Unassigned)',
+    generalSavingsUnassigned: 'General Savings',
     noteLabel: 'Note',
     optionalLabel: '(optional)',
     notePlaceholderSavings: 'e.g., Monthly transfer, emergency buffer...',
@@ -607,6 +620,8 @@ export const TRANSLATIONS = {
     filteredSavingsSummary: ({ count, allTime }) =>
       `စုငွေ ${count} ခု • စုစုပေါင်း ${allTime}`,
     thisMonthSavedSummary: ({ amount }) => `ယခုလ: ${amount}`,
+    thisMonthSavedSplitSummary: ({ total, monthly, extra }) =>
+      `ယခုလ: ${total} (လစဉ် ${monthly} • အခြား ${extra})`,
     monthEntriesSummary: ({ month, count }) => `${month} • မှတ်တမ်း ${count} ခု`,
     itemCount: ({ count }) => `(${count} ခု)`,
     entryCount: ({ count }) => `${count} ခု`,
@@ -621,6 +636,9 @@ export const TRANSLATIONS = {
     savingsRateBadge: ({ rate }) => `ယခုလ စုငွေနှုန်း ${rate}%`,
     netSavedMonthLine: ({ month, net, deposits, withdrawals }) =>
       `${month}: အသားတင်စုငွေ ${net} (သွင်းငွေ ${deposits} • ထုတ်ငွေ ${withdrawals})`,
+    savingsSourceSplitLine: ({ monthly, extra }) =>
+      `လစဉ်ခြွေတာစုငွေ: ${monthly} • အခြားစုငွေ: ${extra}`,
+    monthlyGoalTrackedAmount: ({ amount }) => `လစဉ်စုငွေ: ${amount}`,
     editMonthlyGoal: 'လစဉ်ပန်းတိုင် ပြင်ရန်',
     setMonthlyGoal: 'လစဉ်ပန်းတိုင် သတ်မှတ်ရန်',
     newSavingsGoal: 'စုငွေပန်းတိုင်အသစ်',
@@ -692,6 +710,7 @@ export const TRANSLATIONS = {
     savedInCurrency: ({ currency }) => `${currency} ဖြင့် သိမ်းထားသည်`,
     depositBadge: 'ငွေသွင်း',
     withdrawalBadge: 'ငွေထုတ်',
+    extraSavingBadge: 'အခြားစုငွေ',
 
     editExpenseTitle: 'မှတ်တမ်း ပြင်ဆင်ရန်',
     addSavingsDepositTitle: 'စုငွေ ထည့်သွင်းရန်',
@@ -707,8 +726,15 @@ export const TRANSLATIONS = {
     savingsActionLabel: 'စုငွေ လုပ်ဆောင်ချက်',
     depositPlus: 'ငွေသွင်း (+)',
     withdrawMinus: 'ငွေထုတ် (-)',
+    savingsSourceLabel: 'စုငွေ အမျိုးအစား',
+    monthlySavingSource: 'လစဉ် ခြွေတာစုငွေ',
+    extraSavingSource: 'အခြား / မုန့်ဖိုးစုငွေ',
+    monthlySavingSourceHint:
+      'လစဉ် စုငွေပန်းတိုင်နှင့် စုငွေနှုန်းထဲတွင် ထည့်တွက်ပါမည်။',
+    extraSavingSourceHint:
+      'စုစုပေါင်း စုငွေနှင့် ပန်းတိုင်အိုးထဲ ထည့်သော်လည်း လစဉ်ပန်းတိုင်တွင် မတွက်ပါ။',
     savingsGoalPotLabel: 'စုငွေပန်းတိုင်',
-    generalSavingsUnassigned: 'အထွေထွေ စုငွေ (ပန်းတိုင်မရွေး)',
+    generalSavingsUnassigned: 'အထွေထွေ စုငွေ',
     noteLabel: 'မှတ်ချက်',
     optionalLabel: '(မထည့်လည်းရ)',
     notePlaceholderSavings: 'ဥပမာ - လစဉ်စုငွေ၊ အရေးပေါ်ရန်ပုံငွေ...',
@@ -1000,6 +1026,8 @@ export const TRANSLATIONS = {
     filteredSavingsSummary: ({ count, allTime }) =>
       `筛选 ${count} 笔 • 累计 ${allTime}`,
     thisMonthSavedSummary: ({ amount }) => `本月: ${amount}`,
+    thisMonthSavedSplitSummary: ({ total, monthly, extra }) =>
+      `本月: ${total}（月度 ${monthly} • 额外 ${extra}）`,
     monthEntriesSummary: ({ month, count }) => `${month} • ${count} 笔`,
     itemCount: ({ count }) => `${count} 笔`,
     entryCount: ({ count }) => `${count} 笔`,
@@ -1014,6 +1042,9 @@ export const TRANSLATIONS = {
     savingsRateBadge: ({ rate }) => `本月储蓄率 ${rate}%`,
     netSavedMonthLine: ({ month, net, deposits, withdrawals }) =>
       `${month}：净储蓄 ${net}（存入 ${deposits} • 取出 ${withdrawals}）`,
+    savingsSourceSplitLine: ({ monthly, extra }) =>
+      `月度储蓄: ${monthly} • 其他/额外: ${extra}`,
+    monthlyGoalTrackedAmount: ({ amount }) => `本月定存: ${amount}`,
     editMonthlyGoal: '编辑月度目标',
     setMonthlyGoal: '设置月度目标',
     newSavingsGoal: '新建储蓄目标',
@@ -1023,7 +1054,7 @@ export const TRANSLATIONS = {
     noMonthlyGoalPrompt: '尚未设置月度储蓄目标，设置后可跟踪每月储蓄进度。',
     setGoalLink: '设置目标',
     savingsPotsTitle: ({ count }) => `储蓄目标 / 存钱罐 (${count})`,
-    generalUnassigned: '未分配通用储蓄：',
+    generalUnassigned: '通用储蓄：',
     createFirstSavingsGoal: '创建您的第一个储蓄目标',
     createFirstSavingsGoalHint:
       '将存入与取出记录按用途分类管理，如应急基金、旅行基金或数码设备。',
@@ -1082,6 +1113,7 @@ export const TRANSLATIONS = {
     savedInCurrency: ({ currency }) => `原币种 ${currency}`,
     depositBadge: '存入',
     withdrawalBadge: '取出',
+    extraSavingBadge: '额外',
 
     editExpenseTitle: '编辑记录',
     addSavingsDepositTitle: '添加储蓄存入',
@@ -1097,8 +1129,13 @@ export const TRANSLATIONS = {
     savingsActionLabel: '储蓄操作',
     depositPlus: '存入 (+)',
     withdrawMinus: '取出 (-)',
+    savingsSourceLabel: '储蓄来源',
+    monthlySavingSource: '月度定存',
+    extraSavingSource: '其他 / 额外储蓄',
+    monthlySavingSourceHint: '计入您的月度储蓄目标与月度储蓄率。',
+    extraSavingSourceHint: '计入存钱罐与累计储蓄，但不计入本月目标进度。',
     savingsGoalPotLabel: '关联储蓄目标',
-    generalSavingsUnassigned: '通用储蓄（未指定目标）',
+    generalSavingsUnassigned: '通用储蓄',
     noteLabel: '备注',
     optionalLabel: '（选填）',
     notePlaceholderSavings: '例如：每月定存、应急储备...',

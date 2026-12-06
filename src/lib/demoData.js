@@ -78,6 +78,20 @@ export function createInitialDemoExpenses() {
       note: 'December emergency savings deposit',
       savings_goal_id: 'goal-emergency',
       savings_type: 'deposit',
+      savings_source: 'monthly',
+      created_at: new Date().toISOString(),
+    },
+    {
+      id: 'demo-9',
+      user_id: 'demo-user',
+      amount: 75,
+      currency: 'USD',
+      category: 'Savings',
+      expense_date: daysAgoDate(1),
+      note: 'Pocket money gift (extra saving)',
+      savings_goal_id: 'goal-emergency',
+      savings_type: 'deposit',
+      savings_source: 'extra',
       created_at: new Date().toISOString(),
     },
     {
@@ -90,6 +104,7 @@ export function createInitialDemoExpenses() {
       note: 'Trip fund allocation',
       savings_goal_id: 'goal-travel',
       savings_type: 'deposit',
+      savings_source: 'monthly',
       created_at: new Date().toISOString(),
     },
     {
@@ -126,6 +141,7 @@ export function createInitialDemoExpenses() {
       note: 'Initial emergency reserve',
       savings_goal_id: 'goal-emergency',
       savings_type: 'deposit',
+      savings_source: 'monthly',
       created_at: new Date().toISOString(),
     },
   ];

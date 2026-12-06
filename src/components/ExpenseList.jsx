@@ -136,6 +136,7 @@ export function ExpenseList({
   function renderSavingsMeta(expense) {
     if (!isSavingsEntry(expense)) return null;
     const isWithdrawal = expense.savings_type === 'withdrawal';
+    const isExtra = expense.savings_source === 'extra';
     const goalName = expense.savings_goal_id
       ? goalNamesById.get(expense.savings_goal_id)
       : null;
@@ -151,6 +152,11 @@ export function ExpenseList({
         >
           {isWithdrawal ? t('withdrawalBadge') : t('depositBadge')}
         </span>
+        {isExtra && (
+          <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 dark:bg-violet-950/70 dark:text-violet-300">
+            {t('extraSavingBadge')}
+          </span>
+        )}
         {goalName && (
           <span className="inline-flex items-center rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60">
             → {goalName}
