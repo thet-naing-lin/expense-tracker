@@ -32,6 +32,9 @@ export function isMissingSavingsSchemaError(error) {
     message.includes('savings_goal_id') ||
     message.includes('savings_type') ||
     message.includes('monthly_savings_goal') ||
+    message.includes('monthly_spending_budget') ||
+    message.includes('spending_budget_config') ||
+    message.includes('spending_budget_entries') ||
     message.includes('custom_categories')
   );
 }
@@ -47,6 +50,81 @@ function wrapCategoryConstraintError(error) {
     );
   }
   return error;
+}
+
+const VALID_BUDGET_PERIOD_TYPES = new Set([
+  'monthly',
+  'weekly',
+  'ongoing',
+  'custom',
+]);
+
+export const DEFAULT_BUDGET_CONFIG = {
+  period_type: 'monthly',
+  start_date: null,
+  end_date: null,
+};
+
+export function normalizeBudgetConfig(raw) {
+  let periodType = VALID_BUDGET_PERIOD_TYPES.has(raw?.period_type)
+    ? raw.period_type
+    : 'monthly';
+  if (raw?.period_type === 'biweekly') {
+    periodType = raw?.start_date ? 'custom' : 'monthly';
+  }
+  const startDate =
+    typeof raw?.start_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.start_date)
+      ? raw.start_date
+      : null;
+  const endDate =
+    typeof raw?.end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.end_date)
+      ? raw.end_date
+      : null;
+  return {
+    period_type: periodType,
+    start_date: startDate,
+    end_date: endDate,
+  };
+}
+
+export function normalizeBudgetEntries(raw) {
+  if (!Array.isArray(raw)) return [];
+  const result = [];
+  const seenIds = new Set();
+
+  for (const item of raw) {
+    if (result.length >= 200) break;
+    const amount = Number(item?.amount);
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const currency = CURRENCY_CODES.includes(item?.currency)
+      ? item.currency
+      : DEFAULT_DISPLAY_CURRENCY;
+    const entryDate =
+      typeof item?.entry_date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(item.entry_date)
+        ? item.entry_date
+        : null;
+    if (!entryDate) continue;
+
+    const rawId = String(item?.id ?? '').trim();
+    const id = rawId && !seenIds.has(rawId) ? rawId : `budget-${result.length + 1}`;
+    seenIds.add(id);
+
+    result.push({
+      id,
+      amount: Number(amount.toFixed(4)),
+      currency,
+      entry_date: entryDate,
+      note: String(item?.note ?? '').trim().slice(0, 200),
+      created_at: item?.created_at || null,
+    });
+  }
+
+  return result.sort((a, b) => {
+    const dCmp = a.entry_date.localeCompare(b.entry_date);
+    if (dCmp !== 0) return dCmp;
+    return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+  });
 }
 
 export function normalizeCustomCategories(raw) {
@@ -394,12 +472,24 @@ function normalizeSettingsRow(data) {
     ? data.monthly_savings_goal_currency
     : displayCurrency;
 
+  const monthlyBudget = Number(data?.monthly_spending_budget ?? 0);
+  const budgetCurrency = CURRENCY_CODES.includes(
+    data?.monthly_spending_budget_currency
+  )
+    ? data.monthly_spending_budget_currency
+    : displayCurrency;
+
   return {
     display_currency: displayCurrency,
     exchange_rates: normalizeExchangeRates(data?.exchange_rates),
     monthly_savings_goal:
       Number.isFinite(monthlyGoal) && monthlyGoal >= 0 ? monthlyGoal : 0,
     monthly_savings_goal_currency: goalCurrency,
+    monthly_spending_budget:
+      Number.isFinite(monthlyBudget) && monthlyBudget >= 0 ? monthlyBudget : 0,
+    monthly_spending_budget_currency: budgetCurrency,
+    spending_budget_config: normalizeBudgetConfig(data?.spending_budget_config),
+    spending_budget_entries: normalizeBudgetEntries(data?.spending_budget_entries),
     custom_categories: normalizeCustomCategories(data?.custom_categories),
     updated_at: data?.updated_at || null,
   };
@@ -410,13 +500,43 @@ export async function fetchUserSettings(userId, client = supabase) {
   const { data, error } = await client
     .from('user_settings')
     .select(
-      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, custom_categories, updated_at'
+      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, updated_at'
     )
     .eq('user_id', userId)
     .maybeSingle();
 
   if (error) {
     if (isMissingSavingsSchemaError(error)) {
+      const withLegacyBudgetFallback = await client
+        .from('user_settings')
+        .select(
+          'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, custom_categories, updated_at'
+        )
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (!withLegacyBudgetFallback.error) {
+        return {
+          ...normalizeSettingsRow(withLegacyBudgetFallback.data),
+          schemaNeedsUpdate: true,
+        };
+      }
+
+      const preBudgetFallback = await client
+        .from('user_settings')
+        .select(
+          'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, custom_categories, updated_at'
+        )
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (!preBudgetFallback.error) {
+        return {
+          ...normalizeSettingsRow(preBudgetFallback.data),
+          schemaNeedsUpdate: true,
+        };
+      }
+
       const midFallback = await client
         .from('user_settings')
         .select(
@@ -454,6 +574,10 @@ export async function fetchUserSettings(userId, client = supabase) {
         exchange_rates: DEFAULT_EXCHANGE_RATES,
         monthly_savings_goal: 0,
         monthly_savings_goal_currency: DEFAULT_DISPLAY_CURRENCY,
+        monthly_spending_budget: 0,
+        monthly_spending_budget_currency: DEFAULT_DISPLAY_CURRENCY,
+        spending_budget_config: DEFAULT_BUDGET_CONFIG,
+        spending_budget_entries: [],
         custom_categories: [],
       },
       client
@@ -470,6 +594,10 @@ export async function saveUserSettings(
     exchange_rates,
     monthly_savings_goal = 0,
     monthly_savings_goal_currency,
+    monthly_spending_budget = 0,
+    monthly_spending_budget_currency,
+    spending_budget_config = DEFAULT_BUDGET_CONFIG,
+    spending_budget_entries = [],
     custom_categories = [],
   },
   client = supabase
@@ -487,6 +615,18 @@ export async function saveUserSettings(
   const safeGoalCurrency = CURRENCY_CODES.includes(monthly_savings_goal_currency)
     ? monthly_savings_goal_currency
     : safeCurrency;
+  const numericBudget = Number(monthly_spending_budget);
+  const safeBudget =
+    Number.isFinite(numericBudget) && numericBudget >= 0
+      ? Number(numericBudget.toFixed(4))
+      : 0;
+  const safeBudgetCurrency = CURRENCY_CODES.includes(
+    monthly_spending_budget_currency
+  )
+    ? monthly_spending_budget_currency
+    : safeCurrency;
+  const safeBudgetConfig = normalizeBudgetConfig(spending_budget_config);
+  const safeBudgetEntries = normalizeBudgetEntries(spending_budget_entries);
   const safeCustomCategories = normalizeCustomCategories(custom_categories);
 
   const { data, error } = await client
@@ -498,17 +638,79 @@ export async function saveUserSettings(
         exchange_rates: safeRates,
         monthly_savings_goal: safeGoal,
         monthly_savings_goal_currency: safeGoalCurrency,
+        monthly_spending_budget: safeBudget,
+        monthly_spending_budget_currency: safeBudgetCurrency,
+        spending_budget_config: safeBudgetConfig,
+        spending_budget_entries: safeBudgetEntries,
         custom_categories: safeCustomCategories,
       },
       { onConflict: 'user_id' }
     )
     .select(
-      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, custom_categories, updated_at'
+      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, updated_at'
     )
     .single();
 
   if (error) {
     if (isMissingSavingsSchemaError(error)) {
+      const withLegacyBudgetFallback = await client
+        .from('user_settings')
+        .upsert(
+          {
+            user_id: userId,
+            display_currency: safeCurrency,
+            exchange_rates: safeRates,
+            monthly_savings_goal: safeGoal,
+            monthly_savings_goal_currency: safeGoalCurrency,
+            monthly_spending_budget: safeBudget,
+            monthly_spending_budget_currency: safeBudgetCurrency,
+            custom_categories: safeCustomCategories,
+          },
+          { onConflict: 'user_id' }
+        )
+        .select(
+          'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, custom_categories, updated_at'
+        )
+        .single();
+
+      if (!withLegacyBudgetFallback.error) {
+        return {
+          ...normalizeSettingsRow(withLegacyBudgetFallback.data),
+          spending_budget_config: safeBudgetConfig,
+          spending_budget_entries: safeBudgetEntries,
+          schemaNeedsUpdate: true,
+        };
+      }
+
+      const preBudgetFallback = await client
+        .from('user_settings')
+        .upsert(
+          {
+            user_id: userId,
+            display_currency: safeCurrency,
+            exchange_rates: safeRates,
+            monthly_savings_goal: safeGoal,
+            monthly_savings_goal_currency: safeGoalCurrency,
+            custom_categories: safeCustomCategories,
+          },
+          { onConflict: 'user_id' }
+        )
+        .select(
+          'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, custom_categories, updated_at'
+        )
+        .single();
+
+      if (!preBudgetFallback.error) {
+        return {
+          ...normalizeSettingsRow(preBudgetFallback.data),
+          monthly_spending_budget: safeBudget,
+          monthly_spending_budget_currency: safeBudgetCurrency,
+          spending_budget_config: safeBudgetConfig,
+          spending_budget_entries: safeBudgetEntries,
+          schemaNeedsUpdate: true,
+        };
+      }
+
       const midFallback = await client
         .from('user_settings')
         .upsert(
@@ -529,6 +731,10 @@ export async function saveUserSettings(
       if (!midFallback.error) {
         return {
           ...normalizeSettingsRow(midFallback.data),
+          monthly_spending_budget: safeBudget,
+          monthly_spending_budget_currency: safeBudgetCurrency,
+          spending_budget_config: safeBudgetConfig,
+          spending_budget_entries: safeBudgetEntries,
           custom_categories: safeCustomCategories,
           schemaNeedsUpdate: true,
         };
@@ -549,6 +755,10 @@ export async function saveUserSettings(
       if (baseFallback.error) throw baseFallback.error;
       return {
         ...normalizeSettingsRow(baseFallback.data),
+        monthly_spending_budget: safeBudget,
+        monthly_spending_budget_currency: safeBudgetCurrency,
+        spending_budget_config: safeBudgetConfig,
+        spending_budget_entries: safeBudgetEntries,
         custom_categories: safeCustomCategories,
         schemaNeedsUpdate: true,
       };

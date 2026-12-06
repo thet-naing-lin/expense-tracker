@@ -1,5 +1,5 @@
 import { DEFAULT_DISPLAY_CURRENCY, DEFAULT_EXCHANGE_RATES } from './constants.js';
-import { getTodayLocalDate } from './expenses.js';
+import { getCurrentYearMonth, getTodayLocalDate } from './expenses.js';
 
 function daysAgoDate(daysAgo) {
   const d = new Date();
@@ -132,11 +132,29 @@ export function createInitialDemoExpenses() {
 }
 
 export function createInitialDemoSettings() {
+  const firstOfMonth = `${getCurrentYearMonth()}-01`;
   return {
     display_currency: DEFAULT_DISPLAY_CURRENCY,
     exchange_rates: { ...DEFAULT_EXCHANGE_RATES },
     monthly_savings_goal: 300,
     monthly_savings_goal_currency: DEFAULT_DISPLAY_CURRENCY,
+    monthly_spending_budget: 500,
+    monthly_spending_budget_currency: DEFAULT_DISPLAY_CURRENCY,
+    spending_budget_config: {
+      period_type: 'monthly',
+      start_date: null,
+      end_date: null,
+    },
+    spending_budget_entries: [
+      {
+        id: 'demo-budget-1',
+        amount: 500,
+        currency: DEFAULT_DISPLAY_CURRENCY,
+        entry_date: firstOfMonth,
+        note: 'Initial budget',
+        created_at: new Date().toISOString(),
+      },
+    ],
     custom_categories: [
       { name: 'Coffee', color: '#ec4899', icon: 'Coffee' },
     ],

@@ -140,12 +140,15 @@ export function calculateDashboardStats(
   displayCurrency,
   exchangeRates,
   currentMonth = getCurrentYearMonth(),
-  customCategories = []
+  customCategories = [],
+  today = getTodayLocalDate()
 ) {
   let allTimeSpentTotal = 0;
   let allTimeSpentCount = 0;
   let thisMonthSpentTotal = 0;
   let thisMonthSpentCount = 0;
+  let todaySpentTotal = 0;
+  let todaySpentCount = 0;
 
   let allTimeNetSaved = 0;
   let allTimeSavingsCount = 0;
@@ -187,6 +190,11 @@ export function calculateDashboardStats(
       if (isThisMonth) {
         thisMonthSpentTotal += converted;
         thisMonthSpentCount += 1;
+      }
+
+      if (exp.expense_date === today) {
+        todaySpentTotal += converted;
+        todaySpentCount += 1;
       }
     }
   }
@@ -256,6 +264,8 @@ export function calculateDashboardStats(
     allTimeSpentCount,
     thisMonthSpentTotal,
     thisMonthSpentCount,
+    todaySpentTotal,
+    todaySpentCount,
     allTimeNetSaved,
     allTimeSavingsCount,
     filteredNetSaved,
@@ -267,6 +277,415 @@ export function calculateDashboardStats(
     thisMonthSavingsRate,
     categoryBreakdown,
     topCategory,
+  };
+}
+
+/**
+ * Computes monthly spending budget progress in the active display currency.
+ */
+export function calculateMonthlyBudgetStatus(
+  spentInDisplay,
+  monthlyBudget,
+  monthlyBudgetCurrency,
+  displayCurrency,
+  exchangeRates
+) {
+  const numericBudget = Number(monthlyBudget);
+  const safeSpent = Math.max(0, Number(spentInDisplay) || 0);
+
+  if (!Number.isFinite(numericBudget) || numericBudget <= 0) {
+    return {
+      hasBudget: false,
+      budgetInDisplay: 0,
+      spentInDisplay: safeSpent,
+      remaining: 0,
+      overAmount: 0,
+      percentUsed: 0,
+      clampedPercent: 0,
+      isOverBudget: false,
+      isNearLimit: false,
+    };
+  }
+
+  const budgetInDisplay = convertAmount(
+    numericBudget,
+    monthlyBudgetCurrency || displayCurrency,
+    displayCurrency,
+    exchangeRates
+  );
+  const percentUsed =
+    budgetInDisplay > 0 ? (safeSpent / budgetInDisplay) * 100 : 0;
+  const isOverBudget = budgetInDisplay > 0 && safeSpent > budgetInDisplay;
+  const remaining = Math.max(0, budgetInDisplay - safeSpent);
+  const overAmount = isOverBudget ? safeSpent - budgetInDisplay : 0;
+
+  return {
+    hasBudget: budgetInDisplay > 0,
+    budgetInDisplay,
+    spentInDisplay: safeSpent,
+    remaining,
+    overAmount,
+    percentUsed,
+    clampedPercent: Math.max(0, Math.min(100, percentUsed)),
+    isOverBudget,
+    isNearLimit: !isOverBudget && percentUsed >= 80,
+  };
+}
+
+/**
+ * Adds (or subtracts) calendar days from a YYYY-MM-DD date string in local time.
+ */
+export function addDaysToLocalDate(dateStr, deltaDays) {
+  const [y, m, d] = String(dateStr || '').split('-').map(Number);
+  if (!y || !m || !d) return getTodayLocalDate();
+  return getTodayLocalDate(new Date(y, m - 1, d + deltaDays));
+}
+
+/**
+ * Returns whole calendar day difference (endStr - startStr) safe across DST.
+ */
+export function diffLocalDays(startStr, endStr) {
+  const [sy, sm, sd] = String(startStr || '').split('-').map(Number);
+  const [ey, em, ed] = String(endStr || '').split('-').map(Number);
+  if (!sy || !sm || !sd || !ey || !em || !ed) return 0;
+  const startUtc = Date.UTC(sy, sm - 1, sd);
+  const endUtc = Date.UTC(ey, em - 1, ed);
+  return Math.round((endUtc - startUtc) / 86400000);
+}
+
+/**
+ * Formats a short date range such as "Dec 1 – Dec 14".
+ */
+export function formatDateRangeLabel(startStr, endStr, locale = 'en-US') {
+  const fmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
+  const parse = (s) => {
+    const [y, m, d] = String(s || '').split('-').map(Number);
+    return y && m && d ? new Date(y, m - 1, d) : null;
+  };
+  const sObj = parse(startStr);
+  const eObj = parse(endStr);
+  if (!sObj || !eObj) return `${startStr} – ${endStr}`;
+  return `${fmt.format(sObj)} – ${fmt.format(eObj)}`;
+}
+
+/**
+ * Resolves the active budget window { periodType, startDate, endDate, totalDays }
+ * for monthly, weekly, ongoing, or custom date-range budgets.
+ */
+export function resolveActiveBudgetPeriod(
+  config,
+  today = getTodayLocalDate(),
+  extraDates = []
+) {
+  const periodType = config?.period_type || 'monthly';
+
+  if (periodType === 'ongoing') {
+    const startDate =
+      typeof config?.start_date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(config.start_date)
+        ? config.start_date
+        : today;
+    let endDate = today >= startDate ? today : startDate;
+    for (const d of extraDates) {
+      if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d > endDate) {
+        endDate = d;
+      }
+    }
+    const totalDays = Math.max(1, diffLocalDays(startDate, endDate) + 1);
+    return {
+      periodType: 'ongoing',
+      isOpenEnded: true,
+      startDate,
+      endDate,
+      totalDays,
+    };
+  }
+
+  if (periodType === 'weekly') {
+    const cycleLength = 7;
+    const anchor =
+      typeof config?.start_date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(config.start_date)
+        ? config.start_date
+        : today;
+    const elapsed = diffLocalDays(anchor, today);
+    const cycleIndex = elapsed >= 0 ? Math.floor(elapsed / cycleLength) : 0;
+    const startDate = addDaysToLocalDate(anchor, cycleIndex * cycleLength);
+    const endDate = addDaysToLocalDate(startDate, cycleLength - 1);
+    return {
+      periodType,
+      startDate,
+      endDate,
+      totalDays: cycleLength,
+    };
+  }
+
+  if (periodType === 'custom') {
+    const startDate =
+      typeof config?.start_date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(config.start_date)
+        ? config.start_date
+        : today;
+    const rawEnd =
+      typeof config?.end_date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(config.end_date)
+        ? config.end_date
+        : null;
+    const endDate =
+      rawEnd && rawEnd >= startDate ? rawEnd : addDaysToLocalDate(startDate, 13);
+    const totalDays = Math.max(1, diffLocalDays(startDate, endDate) + 1);
+    return {
+      periodType: 'custom',
+      startDate,
+      endDate,
+      totalDays,
+    };
+  }
+
+  // Monthly (default): 1st through last day of today's month
+  const [y, m] = today.split('-').map(Number);
+  const startDate = `${today.slice(0, 7)}-01`;
+  const lastDay = y && m ? new Date(y, m, 0).getDate() : 30;
+  const endDate = `${today.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`;
+  return {
+    periodType: 'monthly',
+    startDate,
+    endDate,
+    totalDays: lastDay,
+  };
+}
+
+/**
+ * Sums budget entries whose entry_date falls inside [startDate, endDate] in displayCurrency.
+ */
+export function sumBudgetEntriesInPeriod(
+  entries,
+  startDate,
+  endDate,
+  displayCurrency,
+  exchangeRates
+) {
+  return (Array.isArray(entries) ? entries : []).reduce((acc, item) => {
+    if (
+      !item?.entry_date ||
+      item.entry_date < startDate ||
+      item.entry_date > endDate
+    ) {
+      return acc;
+    }
+    return (
+      acc +
+      convertAmount(item.amount, item.currency, displayCurrency, exchangeRates)
+    );
+  }, 0);
+}
+
+/**
+ * Computes period spending, cumulative budget increases, week-by-week buckets,
+ * and day-by-day ledger balances for the active budget cycle.
+ */
+export function calculatePeriodBudgetBreakdown({
+  allExpenses = [],
+  budgetConfig,
+  budgetEntries = [],
+  legacyMonthlyBudget = 0,
+  legacyMonthlyBudgetCurrency,
+  displayCurrency,
+  exchangeRates,
+  today = getTodayLocalDate(),
+  locale = 'en-US',
+} = {}) {
+  const entryDates = (Array.isArray(budgetEntries) ? budgetEntries : [])
+    .map((e) => e?.entry_date)
+    .filter(Boolean);
+  const period = resolveActiveBudgetPeriod(budgetConfig, today, entryDates);
+  const { startDate, endDate, totalDays, periodType, isOpenEnded = false } =
+    period;
+
+  const entriesInPeriod = (Array.isArray(budgetEntries) ? budgetEntries : []).filter(
+    (entry) =>
+      entry?.entry_date &&
+      entry.entry_date >= startDate &&
+      entry.entry_date <= endDate
+  );
+
+  // Backward compatibility: if no entries array exists yet, fall back to legacy single amount
+  const hasStoredEntries =
+    Array.isArray(budgetEntries) && budgetEntries.length > 0;
+  const effectiveEntries =
+    !hasStoredEntries && Number(legacyMonthlyBudget) > 0
+      ? [
+          {
+            id: 'legacy-budget',
+            amount: Number(legacyMonthlyBudget),
+            currency: legacyMonthlyBudgetCurrency || displayCurrency,
+            entry_date: startDate,
+            note: '',
+          },
+        ]
+      : entriesInPeriod;
+
+  const entriesByDay = new Map();
+  for (const entry of effectiveEntries) {
+    const bucket = entriesByDay.get(entry.entry_date) || [];
+    bucket.push(entry);
+    entriesByDay.set(entry.entry_date, bucket);
+  }
+
+  const spentByDay = new Map();
+  const spentCountByDay = new Map();
+  let totalSpentCount = 0;
+
+  for (const exp of allExpenses) {
+    if (isSavingsEntry(exp)) continue;
+    const dateStr = exp?.expense_date;
+    if (!dateStr || dateStr < startDate || dateStr > endDate) continue;
+    const converted = convertAmount(
+      exp.amount,
+      exp.currency,
+      displayCurrency,
+      exchangeRates
+    );
+    spentByDay.set(dateStr, (spentByDay.get(dateStr) || 0) + converted);
+    spentCountByDay.set(dateStr, (spentCountByDay.get(dateStr) || 0) + 1);
+    totalSpentCount += 1;
+  }
+
+  const shortFormatter = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const days = [];
+  let runningBudget = 0;
+  let runningSpent = 0;
+
+  for (let i = 0; i < totalDays; i += 1) {
+    const date = addDaysToLocalDate(startDate, i);
+    const dayEntries = entriesByDay.get(date) || [];
+    let addedBudget = 0;
+    for (const entry of dayEntries) {
+      addedBudget += convertAmount(
+        entry.amount,
+        entry.currency,
+        displayCurrency,
+        exchangeRates
+      );
+    }
+    const spent = spentByDay.get(date) || 0;
+    const spentCount = spentCountByDay.get(date) || 0;
+
+    runningBudget += addedBudget;
+    runningSpent += spent;
+
+    const [yy, mm, dd] = date.split('-').map(Number);
+    const dObj = yy && mm && dd ? new Date(yy, mm - 1, dd) : null;
+
+    days.push({
+      date,
+      dayIndex: i + 1,
+      shortLabel: dObj ? shortFormatter.format(dObj) : date,
+      addedBudget,
+      entriesAdded: dayEntries,
+      cumulativeBudget: runningBudget,
+      spent,
+      spentCount,
+      cumulativeSpent: runningSpent,
+      remainingBalance: runningBudget - runningSpent,
+      isToday: date === today,
+      isFuture: date > today,
+    });
+  }
+
+  const weeks = [];
+  for (let startIdx = 0; startIdx < days.length; startIdx += 7) {
+    const slice = days.slice(startIdx, startIdx + 7);
+    const firstDay = slice[0];
+    const lastDay = slice[slice.length - 1];
+    const addedBudget = slice.reduce((acc, d) => acc + d.addedBudget, 0);
+    const spent = slice.reduce((acc, d) => acc + d.spent, 0);
+    const spentCount = slice.reduce((acc, d) => acc + d.spentCount, 0);
+    const cumulativeBudget = lastDay.cumulativeBudget;
+    const cumulativeSpent = lastDay.cumulativeSpent;
+    const remainingBalance = cumulativeBudget - cumulativeSpent;
+    const percentUsed =
+      cumulativeBudget > 0 ? (cumulativeSpent / cumulativeBudget) * 100 : 0;
+
+    weeks.push({
+      weekNumber: weeks.length + 1,
+      startDate: firstDay.date,
+      endDate: lastDay.date,
+      rangeLabel: formatDateRangeLabel(firstDay.date, lastDay.date, locale),
+      addedBudget,
+      cumulativeBudget,
+      spent,
+      spentCount,
+      cumulativeSpent,
+      remainingBalance,
+      percentUsed,
+      clampedPercent: Math.max(0, Math.min(100, percentUsed)),
+      isCurrentWeek: today >= firstDay.date && today <= lastDay.date,
+      isFuture: firstDay.date > today,
+    });
+  }
+
+  const totalBudget = runningBudget;
+  const totalSpent = runningSpent;
+  const hasBudget = totalBudget > 0;
+  const isOverBudget = hasBudget && totalSpent > totalBudget;
+  const isNearLimit =
+    hasBudget && !isOverBudget && totalSpent / totalBudget >= 0.8;
+  const remaining = Math.max(0, totalBudget - totalSpent);
+  const overAmount = isOverBudget ? totalSpent - totalBudget : 0;
+  const percentUsed = hasBudget ? (totalSpent / totalBudget) * 100 : 0;
+
+  let daysRemaining = 0;
+  if (!isOpenEnded && today <= endDate) {
+    const effectiveStart = today >= startDate ? today : startDate;
+    daysRemaining = Math.max(1, diffLocalDays(effectiveStart, endDate) + 1);
+  }
+  const dailyAllowance =
+    !isOpenEnded && remaining > 0 && daysRemaining > 0
+      ? remaining / daysRemaining
+      : 0;
+
+  const daysElapsed =
+    today >= startDate ? Math.max(1, diffLocalDays(startDate, today) + 1) : 0;
+  const avgDailySpend =
+    daysElapsed > 0 && totalSpent > 0 ? totalSpent / daysElapsed : 0;
+  const estimatedDaysLeft =
+    isOpenEnded && avgDailySpend > 0 && remaining > 0
+      ? Math.floor(remaining / avgDailySpend)
+      : null;
+  const estimatedRunOutDate =
+    estimatedDaysLeft !== null
+      ? addDaysToLocalDate(today, estimatedDaysLeft)
+      : null;
+
+  return {
+    period,
+    periodType,
+    isOpenEnded,
+    rangeLabel: formatDateRangeLabel(startDate, endDate, locale),
+    entriesInPeriod: effectiveEntries,
+    hasBudget,
+    totalBudget,
+    totalSpent,
+    totalSpentCount,
+    remaining,
+    overAmount,
+    percentUsed,
+    clampedPercent: Math.max(0, Math.min(100, percentUsed)),
+    isOverBudget,
+    isNearLimit,
+    daysRemaining,
+    dailyAllowance,
+    daysElapsed,
+    avgDailySpend,
+    estimatedDaysLeft,
+    estimatedRunOutDate,
+    weeks,
+    days,
   };
 }
 

@@ -4,11 +4,14 @@ import {
   buildExpensesJSON,
   calculateDailySpendingSummary,
   calculateDashboardStats,
+  calculateMonthlyBudgetStatus,
   calculateMonthlyComparison,
+  calculatePeriodBudgetBreakdown,
   calculateSavingsGoalsSummary,
   filterExpenses,
   getAvailableMonths,
   groupExpensesByDate,
+  resolveActiveBudgetPeriod,
 } from '../lib/expenses.js';
 import { sanitizeExpensePayload } from '../lib/expenseService.js';
 
@@ -114,12 +117,17 @@ describe('expense & savings utilities', () => {
       filtered,
       'USD',
       sampleRates,
-      '2026-12'
+      '2026-12',
+      [],
+      '2026-12-03'
     );
 
     // Spending in Dec: 9000 MMK (2 USD) + 350 THB (10 USD) = 12 USD
     expect(stats.filteredSpentTotal).toBeCloseTo(12, 6);
     expect(stats.thisMonthSpentTotal).toBeCloseTo(12, 6);
+    // Today (2026-12-03): 9000 MMK (2 USD), excluding the 45000 MMK Savings withdrawal on 2026-12-03
+    expect(stats.todaySpentTotal).toBeCloseTo(2, 6);
+    expect(stats.todaySpentCount).toBe(1);
     // All-time spending adds Nov Bills 20 USD = 32 USD
     expect(stats.allTimeSpentTotal).toBeCloseTo(32, 6);
     expect(stats.topCategory.category).toBe('Transport');
@@ -334,5 +342,222 @@ describe('expense & savings utilities', () => {
     expect(grouped[0].spentTotal).toBeCloseTo(2, 6);
     expect(grouped[0].netSaved).toBeCloseTo(-10, 6);
     expect(grouped[0].items).toHaveLength(2);
+  });
+
+  it('calculates monthly spending budget status across currencies, near-limit, and over-budget states', () => {
+    // No budget set
+    expect(
+      calculateMonthlyBudgetStatus(150, 0, 'USD', 'USD', sampleRates)
+    ).toMatchObject({
+      hasBudget: false,
+      budgetInDisplay: 0,
+      remaining: 0,
+      overAmount: 0,
+      isOverBudget: false,
+    });
+
+    // 600,000 MMK budget displayed in MMK with 150,000 MMK spent -> 25% used, 450,000 MMK left
+    const underBudget = calculateMonthlyBudgetStatus(
+      150000,
+      600000,
+      'MMK',
+      'MMK',
+      sampleRates
+    );
+    expect(underBudget.hasBudget).toBe(true);
+    expect(underBudget.budgetInDisplay).toBe(600000);
+    expect(underBudget.remaining).toBe(450000);
+    expect(underBudget.percentUsed).toBeCloseTo(25, 6);
+    expect(underBudget.isNearLimit).toBe(false);
+    expect(underBudget.isOverBudget).toBe(false);
+
+    // Near limit (>= 80%): 450,000 MMK budget (100 USD) vs 85 USD spent -> 85%
+    const nearLimit = calculateMonthlyBudgetStatus(
+      85,
+      450000,
+      'MMK',
+      'USD',
+      sampleRates
+    );
+    expect(nearLimit.budgetInDisplay).toBeCloseTo(100, 6);
+    expect(nearLimit.remaining).toBeCloseTo(15, 6);
+    expect(nearLimit.percentUsed).toBeCloseTo(85, 6);
+    expect(nearLimit.isNearLimit).toBe(true);
+    expect(nearLimit.isOverBudget).toBe(false);
+
+    // Over budget: 600,000 MMK budget vs 650,000 MMK spent -> over by 50,000 MMK
+    const overBudget = calculateMonthlyBudgetStatus(
+      650000,
+      600000,
+      'MMK',
+      'MMK',
+      sampleRates
+    );
+    expect(overBudget.isOverBudget).toBe(true);
+    expect(overBudget.overAmount).toBe(50000);
+    expect(overBudget.remaining).toBe(0);
+    expect(overBudget.clampedPercent).toBe(100);
+  });
+
+  it('resolves weekly, monthly, and custom cycles and tracks week/day budget increases', () => {
+    const weeklyPeriod = resolveActiveBudgetPeriod(
+      { period_type: 'weekly', start_date: '2026-12-01' },
+      '2026-12-10'
+    );
+    expect(weeklyPeriod).toEqual({
+      periodType: 'weekly',
+      startDate: '2026-12-08',
+      endDate: '2026-12-14',
+      totalDays: 7,
+    });
+
+    const customPeriod = resolveActiveBudgetPeriod(
+      {
+        period_type: 'custom',
+        start_date: '2026-12-01',
+        end_date: '2026-12-14',
+      },
+      '2026-12-08'
+    );
+    expect(customPeriod).toEqual({
+      periodType: 'custom',
+      startDate: '2026-12-01',
+      endDate: '2026-12-14',
+      totalDays: 14,
+    });
+
+    // Custom 2-week breakdown with Week 1 initial budget + Week 2 top-up (all in MMK)
+    const periodExpenses = [
+      {
+        id: 'p1',
+        amount: 50000,
+        currency: 'MMK',
+        category: 'Food',
+        expense_date: '2026-12-02',
+      },
+      {
+        id: 'p2',
+        amount: 100000,
+        currency: 'MMK',
+        category: 'Shopping',
+        expense_date: '2026-12-08',
+      },
+      {
+        id: 'p3',
+        amount: 200000,
+        currency: 'MMK',
+        category: 'Savings',
+        expense_date: '2026-12-08',
+        savings_type: 'deposit',
+      },
+    ];
+    const budgetEntries = [
+      {
+        id: 'b1',
+        amount: 300000,
+        currency: 'MMK',
+        entry_date: '2026-12-01',
+        note: 'Week 1 start',
+      },
+      {
+        id: 'b2',
+        amount: 300000,
+        currency: 'MMK',
+        entry_date: '2026-12-08',
+        note: 'Week 2 top-up',
+      },
+    ];
+
+    const breakdown = calculatePeriodBudgetBreakdown({
+      allExpenses: periodExpenses,
+      budgetConfig: {
+        period_type: 'custom',
+        start_date: '2026-12-01',
+        end_date: '2026-12-14',
+      },
+      budgetEntries,
+      displayCurrency: 'MMK',
+      exchangeRates: sampleRates,
+      today: '2026-12-08',
+    });
+
+    expect(breakdown.hasBudget).toBe(true);
+    expect(breakdown.totalBudget).toBe(600000);
+    expect(breakdown.totalSpent).toBe(150000); // excludes Savings entry p3
+    expect(breakdown.remaining).toBe(450000);
+    expect(breakdown.daysRemaining).toBe(7); // Dec 8..14 inclusive
+    expect(breakdown.dailyAllowance).toBeCloseTo(450000 / 7, 4);
+
+    // Week by Week shows Week 1 (300k) -> Week 2 (+300k added = 600k cumulative)
+    expect(breakdown.weeks).toHaveLength(2);
+    expect(breakdown.weeks[0].addedBudget).toBe(300000);
+    expect(breakdown.weeks[0].cumulativeBudget).toBe(300000);
+    expect(breakdown.weeks[0].spent).toBe(50000);
+    expect(breakdown.weeks[0].remainingBalance).toBe(250000);
+
+    expect(breakdown.weeks[1].isCurrentWeek).toBe(true);
+    expect(breakdown.weeks[1].addedBudget).toBe(300000);
+    expect(breakdown.weeks[1].cumulativeBudget).toBe(600000);
+    expect(breakdown.weeks[1].spent).toBe(100000);
+    expect(breakdown.weeks[1].remainingBalance).toBe(450000);
+
+    // Day by Day shows Dec 1 (300k), Dec 2 (-50k spent -> 250k left), Dec 8 (+300k -> 600k budget, -100k spent -> 450k left)
+    expect(breakdown.days).toHaveLength(14);
+    expect(breakdown.days[0].addedBudget).toBe(300000);
+    expect(breakdown.days[1].remainingBalance).toBe(250000);
+    const dec8 = breakdown.days.find((d) => d.date === '2026-12-08');
+    expect(dec8.addedBudget).toBe(300000);
+    expect(dec8.cumulativeBudget).toBe(600000);
+    expect(dec8.spent).toBe(100000);
+    expect(dec8.remainingBalance).toBe(450000);
+  });
+
+  it('tracks open-ended ongoing budget with no end date and estimates run-out date', () => {
+    const ongoingPeriod = resolveActiveBudgetPeriod(
+      { period_type: 'ongoing', start_date: '2026-12-01' },
+      '2026-12-05'
+    );
+    expect(ongoingPeriod).toEqual({
+      periodType: 'ongoing',
+      isOpenEnded: true,
+      startDate: '2026-12-01',
+      endDate: '2026-12-05',
+      totalDays: 5,
+    });
+
+    const ongoingBreakdown = calculatePeriodBudgetBreakdown({
+      allExpenses: [
+        {
+          id: 'o1',
+          amount: 150000,
+          currency: 'MMK',
+          category: 'Food',
+          expense_date: '2026-12-03',
+        },
+      ],
+      budgetConfig: { period_type: 'ongoing', start_date: '2026-12-01' },
+      budgetEntries: [
+        {
+          id: 'ob1',
+          amount: 600000,
+          currency: 'MMK',
+          entry_date: '2026-12-01',
+          note: 'Allowance',
+        },
+      ],
+      displayCurrency: 'MMK',
+      exchangeRates: sampleRates,
+      today: '2026-12-05',
+    });
+
+    expect(ongoingBreakdown.isOpenEnded).toBe(true);
+    expect(ongoingBreakdown.totalBudget).toBe(600000);
+    expect(ongoingBreakdown.totalSpent).toBe(150000);
+    expect(ongoingBreakdown.remaining).toBe(450000);
+    expect(ongoingBreakdown.daysElapsed).toBe(5);
+    // Avg spend = 150,000 / 5 = 30,000/day; 450,000 / 30,000 = 15 days left -> 2026-12-20
+    expect(ongoingBreakdown.avgDailySpend).toBeCloseTo(30000, 4);
+    expect(ongoingBreakdown.estimatedDaysLeft).toBe(15);
+    expect(ongoingBreakdown.estimatedRunOutDate).toBe('2026-12-20');
   });
 });

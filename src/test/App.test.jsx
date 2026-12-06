@@ -88,9 +88,28 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(demoButton);
 
     expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
-    expect(screen.getByText(/Total Spent/i)).toBeInTheDocument();
-    expect(screen.getByText(/Total Saved/i)).toBeInTheDocument();
-    expect(screen.getByText(/This Month's Spending/i)).toBeInTheDocument();
+    const summarySection = screen.getByRole('region', {
+      name: /spending and savings summary/i,
+    });
+    expect(
+      within(summarySection).getByTestId('summary-scroll-container')
+    ).toHaveClass('overflow-x-auto');
+    expect(
+      within(summarySection).getByText(/swipe or scroll for more/i)
+    ).toBeInTheDocument();
+    expect(
+      within(summarySection).getByRole('button', {
+        name: /scroll summary right/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(summarySection).getByText(/Today's Spending/i)
+    ).toBeInTheDocument();
+    expect(within(summarySection).getByText(/Total Spent/i)).toBeInTheDocument();
+    expect(within(summarySection).getByText(/Total Saved/i)).toBeInTheDocument();
+    expect(
+      within(summarySection).getByText(/This Month's Spending/i)
+    ).toBeInTheDocument();
     expect(screen.getByText('Savings Hub')).toBeInTheDocument();
 
     // Create a new Savings Goal
@@ -645,5 +664,194 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     // Mobile dock Add button opens Add Expense modal
     await user.click(within(mobileNav).getByRole('button', { name: /add expense/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('records, updates, edits inline from the budget table, uses Weekly and Ongoing cycles without 2-week option, and clears budget', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Demo starts with $500.00 monthly budget shown on This Month's Spending & Budget Breakdown
+    expect(screen.getAllByText('$500.00').length).toBeGreaterThan(0);
+
+    // Edit Spending Budget to 600,000 MMK and confirm 2 Weeks option is removed
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const budgetDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    expect(
+      within(budgetDialog).queryByRole('radio', { name: /2 weeks/i })
+    ).not.toBeInTheDocument();
+
+    const amountInput = within(budgetDialog).getByLabelText(/planned budget/i);
+    await user.clear(amountInput);
+    await user.type(amountInput, '600000');
+
+    const currencyCombobox = within(budgetDialog).getByRole('combobox', {
+      name: /currency/i,
+    });
+    await selectDropdownOption(user, currencyCombobox, /^MMK\b/i);
+
+    await user.click(
+      within(budgetDialog).getByRole('button', { name: /save budget/i })
+    );
+
+    // Switch display currency to MMK and confirm 600,000 MMK budget shows
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/display currency/i),
+      /^MMK\b/i
+    );
+    expect(screen.getAllByText('600,000 MMK').length).toBeGreaterThan(0);
+
+    // Reopen and switch to Weekly cycle + Add Top-Up (+150,000 MMK -> 750,000 MMK)
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const cycleDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    await user.click(within(cycleDialog).getByRole('radio', { name: /weekly/i }));
+    await user.click(
+      within(cycleDialog).getByRole('button', { name: /add top-up/i })
+    );
+    const topUpInput = within(cycleDialog).getByLabelText(/add amount/i);
+    await user.type(topUpInput, '150000');
+    await user.type(
+      within(cycleDialog).getByLabelText(/note/i),
+      'Week boost'
+    );
+    await user.click(
+      within(cycleDialog).getByRole('button', { name: /add to budget/i })
+    );
+
+    expect(screen.getByText(/This Week's Spending/i)).toBeInTheDocument();
+    expect(screen.getAllByText('750,000 MMK').length).toBeGreaterThan(0);
+
+    // Switch breakdown view to Day by Day and edit budget directly inside the budget table
+    const breakdownSection = screen.getByRole('region', {
+      name: /week & day budget breakdown/i,
+    });
+    await user.click(
+      within(breakdownSection).getByRole('button', { name: /day by day/i })
+    );
+    const budgetTable = within(breakdownSection).getByRole('table');
+    expect(budgetTable).toBeInTheDocument();
+
+    const editDayButtons = within(budgetTable).getAllByRole('button', {
+      name: /edit budget for/i,
+    });
+    await user.click(editDayButtons[0]);
+
+    const inlineAmount = within(budgetTable).getByLabelText(/^amount$/i);
+    await user.clear(inlineAmount);
+    await user.type(inlineAmount, '700000');
+    await user.click(
+      within(budgetTable).getByRole('button', { name: /^save$/i })
+    );
+
+    expect(screen.getAllByText('850,000 MMK').length).toBeGreaterThan(0);
+
+    await user.click(
+      within(breakdownSection).getByRole('button', { name: /week by week/i })
+    );
+    expect(within(breakdownSection).getByText(/Week 1/i)).toBeInTheDocument();
+
+    // Switch to Ongoing (open-ended, no end date) cycle
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const ongoingDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    await user.click(
+      within(ongoingDialog).getByRole('radio', { name: /ongoing/i })
+    );
+    expect(
+      within(ongoingDialog).queryByLabelText(/cycle end/i)
+    ).not.toBeInTheDocument();
+    expect(
+      within(ongoingDialog).getByText(/open-ended from/i)
+    ).toBeInTheDocument();
+    await user.click(
+      within(ongoingDialog).getByRole('button', { name: /save budget/i })
+    );
+    expect(screen.getByText(/Ongoing Spending/i)).toBeInTheDocument();
+
+    // Add a future-dated Week 2 entry (e.g. 100,000 MMK) and click Week 2's Edit button
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const week2AddDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    await user.click(
+      within(week2AddDialog).getByRole('button', { name: /add top-up/i })
+    );
+    await user.type(
+      within(week2AddDialog).getByLabelText(/add amount/i),
+      '100000'
+    );
+    const dateBtn = within(week2AddDialog).getByRole('button', {
+      name: /^date$/i,
+    });
+    await user.click(dateBtn);
+    const calDialog = await screen.findByRole('dialog', {
+      name: /select date/i,
+    });
+    const day25 = within(calDialog).getAllByRole('gridcell', {
+      name: /\b25\b/,
+    })[0];
+    await user.click(day25);
+    await user.click(
+      within(week2AddDialog).getByRole('button', { name: /add to budget/i })
+    );
+
+    const updatedBreakdown = screen.getByRole('region', {
+      name: /week & day budget breakdown/i,
+    });
+    const addedBadge = within(updatedBreakdown).getByText(/\+100,000 MMK added/i);
+    const targetWeekRow = addedBadge.closest('div[class*="px-3.5 py-3"]');
+    const week2EditBtn = within(targetWeekRow).getByRole('button', {
+      name: /add budget for week/i,
+    });
+    await user.click(week2EditBtn);
+    const weekEditDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    expect(
+      within(weekEditDialog).getByLabelText(/add amount/i)
+    ).toHaveValue(100000);
+    expect(
+      within(weekEditDialog).getByText(/\+100,000 MMK/)
+    ).toBeInTheDocument();
+    await user.click(
+      within(weekEditDialog).getByRole('button', { name: /^cancel$/i })
+    );
+
+    // Clear the cycle budget and verify header button still opens Spending Budget dialog
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const reopenDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    await user.click(within(reopenDialog).getByRole('button', { name: /^clear$/i }));
+
+    expect(
+      screen.getAllByRole('button', { name: /set monthly budget/i }).length
+    ).toBeGreaterThan(0);
+
+    await user.click(
+      screen.getByRole('button', { name: /^spending budget$/i })
+    );
+    expect(
+      screen.getByRole('dialog', { name: /spending budget/i })
+    ).toBeInTheDocument();
   });
 });

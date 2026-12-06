@@ -9,6 +9,7 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Tag,
+  Target,
   Wallet,
   X,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ export function Header({
   displayCurrency,
   currencyDisabled,
   onChangeDisplayCurrency,
+  onOpenMonthlyBudget,
   onOpenCategories,
   onOpenCurrencySettings,
   onOpenExport,
@@ -86,6 +88,17 @@ export function Header({
             aria-label={t('toolsSection')}
             className="hidden items-center gap-0.5 xl:flex"
           >
+            <button
+              type="button"
+              onClick={onOpenMonthlyBudget}
+              aria-label={t('monthlySpendingBudgetTitle')}
+              title={t('monthlySpendingBudgetTitle')}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              <Target className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <span>{t('budgetBtn')}</span>
+            </button>
+
             <button
               type="button"
               onClick={onOpenCategories}
@@ -262,6 +275,19 @@ export function Header({
             </div>
 
             <div className="space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runAndClose(onOpenMonthlyBudget)}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Target className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <span>{t('monthlySpendingBudgetTitle')}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              </button>
+
               <button
                 type="button"
                 role="menuitem"

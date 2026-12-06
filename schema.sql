@@ -56,6 +56,90 @@ begin
 end;
 $$;
 
+-- Validate that spending_budget_config JSONB has a supported period_type and optional YYYY-MM-DD dates
+create or replace function public.is_valid_spending_budget_config(cfg jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+begin
+  if cfg is null or jsonb_typeof(cfg) <> 'object' then
+    return false;
+  end if;
+
+  if not (cfg ? 'period_type')
+     or jsonb_typeof(cfg -> 'period_type') <> 'string'
+     or (cfg ->> 'period_type') not in ('monthly', 'weekly', 'ongoing', 'custom') then
+    return false;
+  end if;
+
+  if (cfg ? 'start_date')
+     and jsonb_typeof(cfg -> 'start_date') <> 'null'
+     and (jsonb_typeof(cfg -> 'start_date') <> 'string'
+          or (cfg ->> 'start_date') !~ '^\d{4}-\d{2}-\d{2}$') then
+    return false;
+  end if;
+
+  if (cfg ? 'end_date')
+     and jsonb_typeof(cfg -> 'end_date') <> 'null'
+     and (jsonb_typeof(cfg -> 'end_date') <> 'string'
+          or (cfg ->> 'end_date') !~ '^\d{4}-\d{2}-\d{2}$') then
+    return false;
+  end if;
+
+  return true;
+end;
+$$;
+
+-- Validate that spending_budget_entries JSONB is an array of { id, amount, currency, entry_date, note }
+create or replace function public.is_valid_spending_budget_entries(entries jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  item jsonb;
+begin
+  if entries is null or jsonb_typeof(entries) <> 'array' then
+    return false;
+  end if;
+
+  if jsonb_array_length(entries) > 200 then
+    return false;
+  end if;
+
+  for item in select * from jsonb_array_elements(entries) loop
+    if jsonb_typeof(item) <> 'object' then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'id') <> 'string'
+       or char_length(trim(item ->> 'id')) < 1 then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'amount') <> 'number'
+       or (item ->> 'amount')::numeric <= 0 then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'currency') <> 'string'
+       or (item ->> 'currency') not in ('MMK', 'USD', 'THB', 'SGD', 'TWD') then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'entry_date') <> 'string'
+       or (item ->> 'entry_date') !~ '^\d{4}-\d{2}-\d{2}$' then
+      return false;
+    end if;
+    if (item ? 'note')
+       and jsonb_typeof(item -> 'note') <> 'null'
+       and (jsonb_typeof(item -> 'note') <> 'string'
+            or char_length(item ->> 'note') > 200) then
+      return false;
+    end if;
+  end loop;
+
+  return true;
+end;
+$$;
+
 -- Validate that custom_categories JSONB is an array of { name, color } objects
 create or replace function public.is_valid_custom_categories(cats jsonb)
 returns boolean
@@ -85,6 +169,90 @@ begin
     if jsonb_typeof(item -> 'color') <> 'string'
        or char_length(trim(item ->> 'color')) < 1
        or char_length(trim(item ->> 'color')) > 20 then
+      return false;
+    end if;
+  end loop;
+
+  return true;
+end;
+$$;
+
+-- Validate that spending_budget_config JSONB has a supported period_type and optional YYYY-MM-DD dates
+create or replace function public.is_valid_spending_budget_config(cfg jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+begin
+  if cfg is null or jsonb_typeof(cfg) <> 'object' then
+    return false;
+  end if;
+
+  if not (cfg ? 'period_type')
+     or jsonb_typeof(cfg -> 'period_type') <> 'string'
+     or (cfg ->> 'period_type') not in ('monthly', 'weekly', 'ongoing', 'custom') then
+    return false;
+  end if;
+
+  if (cfg ? 'start_date')
+     and jsonb_typeof(cfg -> 'start_date') <> 'null'
+     and (jsonb_typeof(cfg -> 'start_date') <> 'string'
+          or (cfg ->> 'start_date') !~ '^\d{4}-\d{2}-\d{2}$') then
+    return false;
+  end if;
+
+  if (cfg ? 'end_date')
+     and jsonb_typeof(cfg -> 'end_date') <> 'null'
+     and (jsonb_typeof(cfg -> 'end_date') <> 'string'
+          or (cfg ->> 'end_date') !~ '^\d{4}-\d{2}-\d{2}$') then
+    return false;
+  end if;
+
+  return true;
+end;
+$$;
+
+-- Validate that spending_budget_entries JSONB is an array of { id, amount, currency, entry_date, note }
+create or replace function public.is_valid_spending_budget_entries(entries jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  item jsonb;
+begin
+  if entries is null or jsonb_typeof(entries) <> 'array' then
+    return false;
+  end if;
+
+  if jsonb_array_length(entries) > 200 then
+    return false;
+  end if;
+
+  for item in select * from jsonb_array_elements(entries) loop
+    if jsonb_typeof(item) <> 'object' then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'id') <> 'string'
+       or char_length(trim(item ->> 'id')) < 1 then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'amount') <> 'number'
+       or (item ->> 'amount')::numeric <= 0 then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'currency') <> 'string'
+       or (item ->> 'currency') not in ('MMK', 'USD', 'THB', 'SGD', 'TWD') then
+      return false;
+    end if;
+    if jsonb_typeof(item -> 'entry_date') <> 'string'
+       or (item ->> 'entry_date') !~ '^\d{4}-\d{2}-\d{2}$' then
+      return false;
+    end if;
+    if (item ? 'note')
+       and jsonb_typeof(item -> 'note') <> 'null'
+       and (jsonb_typeof(item -> 'note') <> 'string'
+            or char_length(item ->> 'note') > 200) then
       return false;
     end if;
   end loop;
@@ -207,6 +375,16 @@ create table if not exists public.user_settings (
   monthly_savings_goal_currency text not null default 'USD' check (
     monthly_savings_goal_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')
   ),
+  monthly_spending_budget numeric(18, 4) not null default 0 check (monthly_spending_budget >= 0),
+  monthly_spending_budget_currency text not null default 'USD' check (
+    monthly_spending_budget_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')
+  ),
+  spending_budget_config jsonb not null default '{"period_type":"monthly","start_date":null,"end_date":null}'::jsonb check (
+    public.is_valid_spending_budget_config(spending_budget_config)
+  ),
+  spending_budget_entries jsonb not null default '[]'::jsonb check (
+    public.is_valid_spending_budget_entries(spending_budget_entries)
+  ),
   custom_categories jsonb not null default '[]'::jsonb check (
     public.is_valid_custom_categories(custom_categories)
   ),
@@ -214,12 +392,24 @@ create table if not exists public.user_settings (
   updated_at timestamptz not null default now()
 );
 
--- Safe upgrade if public.user_settings existed before Monthly Savings Goal / Custom Categories were added
+-- Safe upgrade if public.user_settings existed before Monthly Goals / Budget / Custom Categories were added
 alter table public.user_settings
   add column if not exists monthly_savings_goal numeric(18, 4) not null default 0;
 
 alter table public.user_settings
   add column if not exists monthly_savings_goal_currency text not null default 'USD';
+
+alter table public.user_settings
+  add column if not exists monthly_spending_budget numeric(18, 4) not null default 0;
+
+alter table public.user_settings
+  add column if not exists monthly_spending_budget_currency text not null default 'USD';
+
+alter table public.user_settings
+  add column if not exists spending_budget_config jsonb not null default '{"period_type":"monthly","start_date":null,"end_date":null}'::jsonb;
+
+alter table public.user_settings
+  add column if not exists spending_budget_entries jsonb not null default '[]'::jsonb;
 
 alter table public.user_settings
   add column if not exists custom_categories jsonb not null default '[]'::jsonb;
@@ -246,6 +436,50 @@ begin
     alter table public.user_settings
       add constraint user_settings_monthly_goal_currency_check
       check (monthly_savings_goal_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD'));
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_monthly_budget_nonneg_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_monthly_budget_nonneg_check
+      check (monthly_spending_budget >= 0);
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_monthly_budget_currency_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_monthly_budget_currency_check
+      check (monthly_spending_budget_currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD'));
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_spending_budget_config_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_spending_budget_config_check
+      check (public.is_valid_spending_budget_config(spending_budget_config));
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_spending_budget_entries_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_spending_budget_entries_check
+      check (public.is_valid_spending_budget_entries(spending_budget_entries));
   end if;
 
   if not exists (

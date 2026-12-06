@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Loader2, Sparkles } from 'lucide-react';
 import { AuthView } from './components/AuthView.jsx';
+import { BudgetBreakdownSection } from './components/BudgetBreakdownSection.jsx';
 import { CategoriesModal } from './components/CategoriesModal.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
 import { CurrencySettingsModal } from './components/CurrencySettingsModal.jsx';
@@ -10,6 +11,7 @@ import { ExpenseModal } from './components/ExpenseModal.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
 import { Header } from './components/Header.jsx';
+import { MonthlyBudgetModal } from './components/MonthlyBudgetModal.jsx';
 import { MonthlyGoalModal } from './components/MonthlyGoalModal.jsx';
 import {
   MobileBottomBar,
@@ -32,6 +34,7 @@ import {
 import {
   createExpense,
   createSavingsGoal,
+  DEFAULT_BUDGET_CONFIG,
   deleteExpense,
   deleteSavingsGoal,
   fetchExpenses,
@@ -46,6 +49,7 @@ import {
   calculateDailySpendingSummary,
   calculateDashboardStats,
   calculateMonthlyComparison,
+  calculatePeriodBudgetBreakdown,
   calculateSavingsGoalsSummary,
   filterExpenses,
   getAvailableMonths,
@@ -80,6 +84,13 @@ function AppContent() {
   const [monthlySavingsGoalCurrency, setMonthlySavingsGoalCurrency] = useState(
     DEFAULT_DISPLAY_CURRENCY
   );
+  const [monthlySpendingBudget, setMonthlySpendingBudget] = useState(0);
+  const [monthlySpendingBudgetCurrency, setMonthlySpendingBudgetCurrency] =
+    useState(DEFAULT_DISPLAY_CURRENCY);
+  const [spendingBudgetConfig, setSpendingBudgetConfig] = useState(
+    DEFAULT_BUDGET_CONFIG
+  );
+  const [spendingBudgetEntries, setSpendingBudgetEntries] = useState([]);
   const [schemaNeedsUpdate, setSchemaNeedsUpdate] = useState(false);
 
   const [dataLoading, setDataLoading] = useState(false);
@@ -111,6 +122,12 @@ function AppContent() {
 
   const [monthlyGoalModalOpen, setMonthlyGoalModalOpen] = useState(false);
   const [savingMonthlyGoal, setSavingMonthlyGoal] = useState(false);
+
+  const [monthlyBudgetModalOpen, setMonthlyBudgetModalOpen] = useState(false);
+  const [monthlyBudgetInitialMode, setMonthlyBudgetInitialMode] = useState('set');
+  const [monthlyBudgetPresetDate, setMonthlyBudgetPresetDate] = useState(null);
+  const [monthlyBudgetWeekRange, setMonthlyBudgetWeekRange] = useState(null);
+  const [savingMonthlyBudget, setSavingMonthlyBudget] = useState(false);
 
   const [currencyModalOpen, setCurrencyModalOpen] = useState(false);
   const [savingRates, setSavingRates] = useState(false);
@@ -173,6 +190,10 @@ function AppContent() {
           setExchangeRates(DEFAULT_EXCHANGE_RATES);
           setMonthlySavingsGoal(0);
           setMonthlySavingsGoalCurrency(DEFAULT_DISPLAY_CURRENCY);
+          setMonthlySpendingBudget(0);
+          setMonthlySpendingBudgetCurrency(DEFAULT_DISPLAY_CURRENCY);
+          setSpendingBudgetConfig(DEFAULT_BUDGET_CONFIG);
+          setSpendingBudgetEntries([]);
           setSchemaNeedsUpdate(false);
         }
       }
@@ -210,6 +231,15 @@ function AppContent() {
           fetchedSettings.monthly_savings_goal_currency ||
             fetchedSettings.display_currency
         );
+        setMonthlySpendingBudget(fetchedSettings.monthly_spending_budget ?? 0);
+        setMonthlySpendingBudgetCurrency(
+          fetchedSettings.monthly_spending_budget_currency ||
+            fetchedSettings.display_currency
+        );
+        setSpendingBudgetConfig(
+          fetchedSettings.spending_budget_config || DEFAULT_BUDGET_CONFIG
+        );
+        setSpendingBudgetEntries(fetchedSettings.spending_budget_entries || []);
         setSchemaNeedsUpdate(
           Boolean(
             fetchedExpenses.schemaNeedsUpdate ||
@@ -259,6 +289,15 @@ function AppContent() {
     setExchangeRates(demoSettings.exchange_rates);
     setMonthlySavingsGoal(demoSettings.monthly_savings_goal);
     setMonthlySavingsGoalCurrency(demoSettings.monthly_savings_goal_currency);
+    setMonthlySpendingBudget(demoSettings.monthly_spending_budget ?? 0);
+    setMonthlySpendingBudgetCurrency(
+      demoSettings.monthly_spending_budget_currency ||
+        demoSettings.display_currency
+    );
+    setSpendingBudgetConfig(
+      demoSettings.spending_budget_config || DEFAULT_BUDGET_CONFIG
+    );
+    setSpendingBudgetEntries(demoSettings.spending_budget_entries || []);
     setSelectedDate('ALL');
     setDailyMonth(getCurrentYearMonth());
     setSchemaNeedsUpdate(false);
@@ -275,6 +314,10 @@ function AppContent() {
       setExchangeRates(DEFAULT_EXCHANGE_RATES);
       setMonthlySavingsGoal(0);
       setMonthlySavingsGoalCurrency(DEFAULT_DISPLAY_CURRENCY);
+      setMonthlySpendingBudget(0);
+      setMonthlySpendingBudgetCurrency(DEFAULT_DISPLAY_CURRENCY);
+      setSpendingBudgetConfig(DEFAULT_BUDGET_CONFIG);
+      setSpendingBudgetEntries([]);
       setSelectedMonth('ALL');
       setSelectedDate('ALL');
       setDailyMonth(getCurrentYearMonth());
@@ -297,6 +340,10 @@ function AppContent() {
       exchange_rates: exchangeRates,
       monthly_savings_goal: monthlySavingsGoal,
       monthly_savings_goal_currency: monthlySavingsGoalCurrency,
+      monthly_spending_budget: monthlySpendingBudget,
+      monthly_spending_budget_currency: monthlySpendingBudgetCurrency,
+      spending_budget_config: spendingBudgetConfig,
+      spending_budget_entries: spendingBudgetEntries,
       custom_categories: customCategories,
       ...overrides,
     };
@@ -321,6 +368,12 @@ function AppContent() {
       setExchangeRates(saved.exchange_rates);
       setMonthlySavingsGoal(saved.monthly_savings_goal);
       setMonthlySavingsGoalCurrency(saved.monthly_savings_goal_currency);
+      setMonthlySpendingBudget(saved.monthly_spending_budget);
+      setMonthlySpendingBudgetCurrency(saved.monthly_spending_budget_currency);
+      setSpendingBudgetConfig(
+        saved.spending_budget_config || DEFAULT_BUDGET_CONFIG
+      );
+      setSpendingBudgetEntries(saved.spending_budget_entries || []);
       showToast(t('toastCurrencySaved', { currency: saved.display_currency }));
     } catch (err) {
       setDisplayCurrency(previousCurrency);
@@ -382,6 +435,66 @@ function AppContent() {
       );
     } finally {
       setSavingMonthlyGoal(false);
+    }
+  }
+
+  async function handleSaveMonthlyBudget({
+    spending_budget_config,
+    spending_budget_entries,
+    monthly_spending_budget,
+    monthly_spending_budget_currency,
+    actionType = 'set',
+    keepOpen = false,
+  }) {
+    setSavingMonthlyBudget(true);
+    try {
+      const nextConfig = spending_budget_config || DEFAULT_BUDGET_CONFIG;
+      const nextEntries = Array.isArray(spending_budget_entries)
+        ? spending_budget_entries
+        : [];
+
+      const toastKey =
+        actionType === 'add'
+          ? 'toastBudgetTopUpAdded'
+          : actionType === 'updateEntry'
+            ? 'toastBudgetEntryUpdated'
+            : actionType === 'deleteEntry'
+              ? 'toastBudgetEntryDeleted'
+              : actionType === 'clear' || monthly_spending_budget <= 0
+                ? 'toastMonthlyBudgetCleared'
+                : isDemoMode
+                  ? 'toastMonthlyBudgetUpdated'
+                  : 'toastMonthlyBudgetSynced';
+
+      if (isDemoMode) {
+        setSpendingBudgetConfig(nextConfig);
+        setSpendingBudgetEntries(nextEntries);
+        setMonthlySpendingBudget(monthly_spending_budget);
+        setMonthlySpendingBudgetCurrency(monthly_spending_budget_currency);
+        if (!keepOpen) setMonthlyBudgetModalOpen(false);
+        showToast(t(toastKey));
+        return;
+      }
+
+      const saved = await persistSettings({
+        spending_budget_config: nextConfig,
+        spending_budget_entries: nextEntries,
+        monthly_spending_budget,
+        monthly_spending_budget_currency,
+      });
+      setSpendingBudgetConfig(
+        saved.spending_budget_config || DEFAULT_BUDGET_CONFIG
+      );
+      setSpendingBudgetEntries(saved.spending_budget_entries || []);
+      setMonthlySpendingBudget(saved.monthly_spending_budget);
+      setMonthlySpendingBudgetCurrency(saved.monthly_spending_budget_currency);
+      if (saved.schemaNeedsUpdate) {
+        setSchemaNeedsUpdate(true);
+      }
+      if (!keepOpen) setMonthlyBudgetModalOpen(false);
+      showToast(t(toastKey));
+    } finally {
+      setSavingMonthlyBudget(false);
     }
   }
 
@@ -651,7 +764,8 @@ function AppContent() {
         displayCurrency,
         exchangeRates,
         currentMonth,
-        customCategories
+        customCategories,
+        todayDate
       ),
     [
       expenses,
@@ -660,6 +774,7 @@ function AppContent() {
       exchangeRates,
       currentMonth,
       customCategories,
+      todayDate,
     ]
   );
 
@@ -689,6 +804,43 @@ function AppContent() {
       ),
     [savingsGoals, expenses, displayCurrency, exchangeRates]
   );
+
+  const budgetBreakdown = useMemo(
+    () =>
+      calculatePeriodBudgetBreakdown({
+        allExpenses: expenses,
+        budgetConfig: spendingBudgetConfig,
+        budgetEntries: spendingBudgetEntries,
+        legacyMonthlyBudget: monthlySpendingBudget,
+        legacyMonthlyBudgetCurrency: monthlySpendingBudgetCurrency,
+        displayCurrency,
+        exchangeRates,
+        today: todayDate,
+        locale,
+      }),
+    [
+      expenses,
+      spendingBudgetConfig,
+      spendingBudgetEntries,
+      monthlySpendingBudget,
+      monthlySpendingBudgetCurrency,
+      displayCurrency,
+      exchangeRates,
+      todayDate,
+      locale,
+    ]
+  );
+
+  function handleOpenBudgetModal(
+    initialMode = 'set',
+    presetDate = null,
+    weekRange = null
+  ) {
+    setMonthlyBudgetInitialMode(initialMode);
+    setMonthlyBudgetPresetDate(presetDate);
+    setMonthlyBudgetWeekRange(weekRange);
+    setMonthlyBudgetModalOpen(true);
+  }
 
   function handleClearFilters() {
     setSelectedMonth('ALL');
@@ -754,6 +906,7 @@ function AppContent() {
         displayCurrency={displayCurrency}
         currencyDisabled={dataLoading}
         onChangeDisplayCurrency={handleChangeDisplayCurrency}
+        onOpenMonthlyBudget={() => handleOpenBudgetModal('set')}
         onOpenCategories={() => {
           setCategoriesOpenedFromExpense(false);
           setCategoriesModalOpen(true);
@@ -811,14 +964,12 @@ function AppContent() {
 
             <div
               aria-hidden="true"
-              className="grid grid-cols-2 gap-2.5 md:grid-cols-2 lg:grid-cols-4 sm:gap-4"
+              className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0"
             >
-              {[0, 1, 2, 3].map((idx) => (
+              {[0, 1, 2, 3, 4].map((idx) => (
                 <div
                   key={idx}
-                  className={`rounded-2xl border border-slate-200/70 bg-white p-3.5 sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70 ${
-                    idx === 0 || idx === 3 ? 'hidden md:block' : ''
-                  }`}
+                  className="w-[76%] min-w-[232px] max-w-[290px] shrink-0 rounded-2xl border border-slate-200/70 bg-white p-4 sm:w-[260px] sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70"
                 >
                   <div className="h-3 w-20 animate-pulse rounded-md bg-slate-200/80 dark:bg-slate-800" />
                   <div className="mt-3 h-6 w-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
@@ -852,9 +1003,33 @@ function AppContent() {
                 stats={stats}
                 customCategories={customCategories}
                 displayCurrency={displayCurrency}
+                budgetBreakdown={budgetBreakdown}
+                onEditMonthlyBudget={() => handleOpenBudgetModal('set')}
                 currentMonth={currentMonth}
+                todayDate={todayDate}
                 hasActiveFilters={hasActiveFilters}
                 compactMobile={activeTab !== 'analytics'}
+              />
+            </div>
+
+            <div
+              className={
+                activeTab === 'expenses' ||
+                activeTab === 'analytics' ||
+                activeTab === 'all'
+                  ? 'block'
+                  : 'hidden xl:block'
+              }
+            >
+              <BudgetBreakdownSection
+                budgetBreakdown={budgetBreakdown}
+                budgetConfig={spendingBudgetConfig}
+                budgetEntries={spendingBudgetEntries}
+                displayCurrency={displayCurrency}
+                exchangeRates={exchangeRates}
+                savingBudget={savingMonthlyBudget}
+                onOpenBudgetModal={handleOpenBudgetModal}
+                onSaveBudgetChange={handleSaveMonthlyBudget}
               />
             </div>
 
@@ -1083,6 +1258,27 @@ function AppContent() {
         }}
         onSave={handleSaveMonthlyGoal}
         saving={savingMonthlyGoal}
+      />
+
+      <MonthlyBudgetModal
+        isOpen={monthlyBudgetModalOpen}
+        initialMode={monthlyBudgetInitialMode}
+        initialPresetDate={monthlyBudgetPresetDate}
+        initialWeekRange={monthlyBudgetWeekRange}
+        budgetConfig={spendingBudgetConfig}
+        budgetEntries={spendingBudgetEntries}
+        budgetBreakdown={budgetBreakdown}
+        displayCurrency={displayCurrency}
+        exchangeRates={exchangeRates}
+        onClose={() => {
+          if (!savingMonthlyBudget) {
+            setMonthlyBudgetModalOpen(false);
+            setMonthlyBudgetPresetDate(null);
+            setMonthlyBudgetWeekRange(null);
+          }
+        }}
+        onSave={handleSaveMonthlyBudget}
+        saving={savingMonthlyBudget}
       />
 
       <CurrencySettingsModal

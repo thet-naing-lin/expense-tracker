@@ -7,6 +7,8 @@ import {
   fetchExpenses,
   fetchSavingsGoals,
   fetchUserSettings,
+  normalizeBudgetConfig,
+  normalizeBudgetEntries,
   normalizeCustomCategories,
   renameCategoryInExpenses,
   saveUserSettings,
@@ -170,6 +172,22 @@ describe('expenseService Supabase layer', () => {
         exchange_rates: { USD: 1, MMK: 4800, THB: 34.5, SGD: 1.34, TWD: 32.5 },
         monthly_savings_goal: '500000.0000',
         monthly_savings_goal_currency: 'MMK',
+        monthly_spending_budget: '600000.0000',
+        monthly_spending_budget_currency: 'MMK',
+        spending_budget_config: {
+          period_type: 'weekly',
+          start_date: '2026-12-01',
+          end_date: null,
+        },
+        spending_budget_entries: [
+          {
+            id: 'b1',
+            amount: 300000,
+            currency: 'MMK',
+            entry_date: '2026-12-01',
+            note: 'Week 1-2',
+          },
+        ],
         updated_at: '2026-12-03T10:00:00Z',
       },
       error: null,
@@ -188,6 +206,33 @@ describe('expenseService Supabase layer', () => {
     expect(settings.exchange_rates.MMK).toBe(4800);
     expect(settings.monthly_savings_goal).toBe(500000);
     expect(settings.monthly_savings_goal_currency).toBe('MMK');
+    expect(settings.monthly_spending_budget).toBe(600000);
+    expect(settings.monthly_spending_budget_currency).toBe('MMK');
+    expect(settings.spending_budget_config.period_type).toBe('weekly');
+    expect(settings.spending_budget_entries).toHaveLength(1);
+
+    expect(
+      normalizeBudgetConfig({ period_type: 'biweekly', start_date: '2026-12-01' })
+    ).toEqual({ period_type: 'custom', start_date: '2026-12-01', end_date: null });
+
+    expect(
+      normalizeBudgetConfig({ period_type: 'invalid', start_date: 'bad' })
+    ).toEqual({ period_type: 'monthly', start_date: null, end_date: null });
+    expect(
+      normalizeBudgetEntries([
+        { id: 'b2', amount: -5, currency: 'MMK', entry_date: '2026-12-01' },
+        { id: 'b1', amount: '300000', currency: 'MMK', entry_date: '2026-12-01', note: ' Start ' },
+      ])
+    ).toEqual([
+      {
+        id: 'b1',
+        amount: 300000,
+        currency: 'MMK',
+        entry_date: '2026-12-01',
+        note: 'Start',
+        created_at: null,
+      },
+    ]);
 
     const saved = await saveUserSettings(
       'user-1',
@@ -196,6 +241,8 @@ describe('expenseService Supabase layer', () => {
         exchange_rates: { USD: 5, MMK: 5000, THB: 35, SGD: 1.35, TWD: 32 },
         monthly_savings_goal: 300,
         monthly_savings_goal_currency: 'USD',
+        monthly_spending_budget: 600000,
+        monthly_spending_budget_currency: 'MMK',
       },
       { from: vi.fn(() => upsertChain) }
     );
@@ -206,6 +253,8 @@ describe('expenseService Supabase layer', () => {
         exchange_rates: { USD: 1, MMK: 5000, THB: 35, SGD: 1.35, TWD: 32 },
         monthly_savings_goal: 300,
         monthly_savings_goal_currency: 'USD',
+        monthly_spending_budget: 600000,
+        monthly_spending_budget_currency: 'MMK',
       }),
       { onConflict: 'user_id' }
     );
