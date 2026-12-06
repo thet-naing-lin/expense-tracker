@@ -655,6 +655,8 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       'summary-scroll-container'
     );
     expect(scrollContainer).toHaveClass('overflow-x-auto');
+    expect(scrollContainer).not.toHaveClass('snap-mandatory');
+    expect(scrollContainer).not.toHaveClass('scroll-smooth');
     expect(scrollContainer.firstElementChild).toHaveClass('p-3');
     expect(
       within(summarySection).getByText(/swipe or scroll for more/i)

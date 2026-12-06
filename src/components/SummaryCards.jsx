@@ -15,7 +15,7 @@ import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 
 const CARD_COMPACT_SCROLL_CLASS =
-  'rounded-2xl border p-3 shadow-xs sm:p-3.5 lg:p-5 w-[72%] min-w-[210px] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
+  'rounded-2xl border p-3 shadow-xs sm:p-3.5 lg:p-5 w-[72%] min-w-[210px] max-w-[260px] shrink-0 sm:w-[240px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
 const CARD_EXPANDED_CLASS = 'rounded-2xl border p-4 shadow-xs sm:p-5';
 
 export function SummaryCards({
@@ -183,7 +183,7 @@ export function SummaryCards({
           data-testid="summary-scroll-container"
           className={
             horizontalMobile
-              ? '-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth px-4 pb-1.5 sm:mx-0 sm:gap-3 sm:px-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:pb-0'
+              ? '-mx-4 flex touch-pan-x gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1.5 sm:mx-0 sm:gap-3 sm:px-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:pb-0'
               : 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4'
           }
         >
