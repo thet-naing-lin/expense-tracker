@@ -292,8 +292,8 @@ describe('expense & savings utilities', () => {
     expect(goalsSummary.goals[0].netSaved).toBeCloseTo(120, 6);
     expect(goalsSummary.goals[0].monthlyNetSaved).toBeCloseTo(40, 6);
     expect(goalsSummary.goals[0].extraNetSaved).toBeCloseTo(80, 6);
-    expect(goalsSummary.goals[0].monthlyPercent).toBeCloseTo(40, 6);
-    expect(goalsSummary.goals[0].extraPercent).toBeCloseTo(60, 6);
+    expect(goalsSummary.goals[0].monthlyPercent).toBeCloseTo((40 / 120) * 100, 4);
+    expect(goalsSummary.goals[0].extraPercent).toBeCloseTo((80 / 120) * 100, 4);
 
     const comparison = calculateMonthlyComparison(
       mixedSavings,

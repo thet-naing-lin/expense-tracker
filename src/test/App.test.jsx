@@ -166,7 +166,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(
       within(monthlyDialog).getByRole('button', { name: /save monthly goal/i })
     );
-    expect(screen.getByText(/\$400\.00/)).toBeInTheDocument();
+    expect(screen.getAllByText(/\$400\.00/).length).toBeGreaterThan(0);
 
     // Switch chart to Savings vs. Spending comparison view
     await user.click(
@@ -949,9 +949,34 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(emergencyCard).getByText(/Extra:\s*\$125\b/i)
     ).toBeInTheDocument();
 
-    // Monthly Goal History renders across months when >1 month of activity exists
+    // Monthly Goal History renders across months with active progress format ($220 / $300)
     expect(
       within(savingsSection).getByText(/monthly goal history/i)
+    ).toBeInTheDocument();
+    expect(
+      within(savingsSection).getByText(
+        (_content, node) =>
+          node?.tagName === 'P' &&
+          /\$220\.00\s*\/\s*\$300\.00/i.test(node.textContent || '')
+      )
+    ).toBeInTheDocument();
+
+    // Lowering Monthly Goal to $200 turns both Nov ($250) and Dec ($220) into a 2-month streak
+    await user.click(
+      within(savingsSection).getByRole('button', { name: /edit monthly goal/i })
+    );
+    const goalDialog = screen.getByRole('dialog');
+    const targetInput = within(goalDialog).getByLabelText(/monthly target/i);
+    await user.clear(targetInput);
+    await user.type(targetInput, '200');
+    await user.click(
+      within(goalDialog).getByRole('button', { name: /save monthly goal/i })
+    );
+    expect(
+      within(savingsSection).getByText(/2-month streak/i)
+    ).toBeInTheDocument();
+    expect(
+      within(savingsSection).getByText(/2\/2 months hit/i)
     ).toBeInTheDocument();
 
     // Comparison chart shows Monthly Saved & Extra Saved stacked legend

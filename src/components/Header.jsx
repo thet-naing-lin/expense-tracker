@@ -58,15 +58,15 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-1.5 px-3 sm:h-16 sm:gap-3 sm:px-6">
         {/* Brand */}
-        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-500/30">
-            <Wallet className="h-4.5 w-4.5 text-emerald-400" aria-hidden="true" />
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs sm:h-9 sm:w-9 dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-500/30">
+            <Wallet className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-[15px] font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
+              <span className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
                 {t('appName')}
               </span>
               {isDemoMode && (

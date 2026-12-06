@@ -1053,23 +1053,21 @@ export function calculateSavingsGoalsSummary(
     );
     const rawPercent =
       targetInDisplay > 0 ? (totals.netSaved / targetInDisplay) * 100 : 0;
-    const monthlyPercent =
-      targetInDisplay > 0
-        ? Math.max(
-            0,
-            Math.min(100, (totals.monthlyNetSaved / targetInDisplay) * 100)
-          )
-        : 0;
-    const extraPercent =
-      targetInDisplay > 0
-        ? Math.max(
-            0,
-            Math.min(
-              100 - monthlyPercent,
-              (totals.extraNetSaved / targetInDisplay) * 100
-            )
-          )
-        : 0;
+    const positiveMonthly = Math.max(0, totals.monthlyNetSaved);
+    const positiveExtra = Math.max(0, totals.extraNetSaved);
+    const positiveCombined = positiveMonthly + positiveExtra;
+
+    let monthlyPercent = 0;
+    let extraPercent = 0;
+    if (targetInDisplay > 0 && positiveCombined > 0) {
+      if (positiveCombined > targetInDisplay) {
+        monthlyPercent = (positiveMonthly / positiveCombined) * 100;
+        extraPercent = (positiveExtra / positiveCombined) * 100;
+      } else {
+        monthlyPercent = (positiveMonthly / targetInDisplay) * 100;
+        extraPercent = (positiveExtra / targetInDisplay) * 100;
+      }
+    }
 
     return {
       ...goal,
