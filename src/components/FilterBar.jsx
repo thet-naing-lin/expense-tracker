@@ -103,70 +103,76 @@ export function FilterBar({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-slate-600 dark:text-slate-300">
-            {t('showingResults', { count: resultCount })}
-          </span>
-          {selectedDate && selectedDate !== 'ALL' && onClearDate && (
+        <span className="order-1 font-medium text-slate-600 dark:text-slate-300">
+          {t('showingResults', { count: resultCount })}
+        </span>
+
+        {currentMonth && (
+          <div
+            role="group"
+            aria-label="Quick month filter"
+            className="order-2 ml-auto inline-flex shrink-0 rounded-lg bg-slate-100 p-0.5 sm:order-3 sm:ml-0 dark:bg-slate-800"
+          >
             <button
               type="button"
-              onClick={onClearDate}
-              aria-label={t('clearDayFilterLabel')}
-              className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 ring-1 ring-orange-200 transition hover:bg-orange-100 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800/60 dark:hover:bg-orange-950"
+              onClick={() => onSelectMonth(currentMonth)}
+              aria-pressed={selectedMonth === currentMonth}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                selectedMonth === currentMonth
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
             >
-              <span>
-                {t('dayFilterChip', {
-                  date: formatExpenseDate(selectedDate, locale),
-                })}
-              </span>
-              <X className="h-3 w-3" aria-hidden="true" />
+              {t('thisMonthChip')}
             </button>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {currentMonth && (
-            <div
-              role="group"
-              aria-label="Quick month filter"
-              className="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
-            >
-              <button
-                type="button"
-                onClick={() => onSelectMonth(currentMonth)}
-                aria-pressed={selectedMonth === currentMonth}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  selectedMonth === currentMonth
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                {t('thisMonthChip')}
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectMonth('ALL')}
-                aria-pressed={selectedMonth === 'ALL'}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  selectedMonth === 'ALL'
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                {t('allMonths')}
-              </button>
-            </div>
-          )}
-          {hasActiveFilters && (
             <button
               type="button"
-              onClick={onClearFilters}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              onClick={() => onSelectMonth('ALL')}
+              aria-pressed={selectedMonth === 'ALL'}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                selectedMonth === 'ALL'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('clearFilters')}
+              {t('allMonths')}
             </button>
-          )}
-        </div>
+          </div>
+        )}
+
+        {((selectedDate && selectedDate !== 'ALL' && onClearDate) ||
+          hasActiveFilters) && (
+          <div className="order-3 flex w-full flex-wrap items-center justify-between gap-2 sm:order-2 sm:ml-auto sm:w-auto">
+            {selectedDate && selectedDate !== 'ALL' && onClearDate ? (
+              <button
+                type="button"
+                onClick={onClearDate}
+                aria-label={t('clearDayFilterLabel')}
+                className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 ring-1 ring-orange-200 transition hover:bg-orange-100 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800/60 dark:hover:bg-orange-950"
+              >
+                <span>
+                  {t('dayFilterChip', {
+                    date: formatExpenseDate(selectedDate, locale),
+                  })}
+                </span>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ) : (
+              <span className="sm:hidden" aria-hidden="true" />
+            )}
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('clearFilters')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

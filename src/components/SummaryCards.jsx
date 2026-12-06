@@ -166,14 +166,14 @@ export function SummaryCards({
         {horizontalMobile && canScrollLeft && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -left-4 z-10 w-8 bg-gradient-to-r from-slate-50 to-transparent sm:left-0 sm:w-10 lg:hidden dark:from-slate-950"
+            className="pointer-events-none absolute inset-y-0 -left-4 z-10 w-4 bg-gradient-to-r from-slate-50 to-transparent sm:left-0 sm:w-5 lg:hidden dark:from-slate-950"
           />
         )}
 
         {horizontalMobile && canScrollRight && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -right-4 z-10 w-10 bg-gradient-to-l from-slate-50 via-slate-50/75 to-transparent sm:right-0 sm:w-12 lg:hidden dark:from-slate-950 dark:via-slate-950/75"
+            className="pointer-events-none absolute inset-y-0 -right-4 z-10 w-6 bg-gradient-to-l from-slate-50/90 to-transparent sm:right-0 sm:w-8 lg:hidden dark:from-slate-950/90"
           />
         )}
 
