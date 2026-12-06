@@ -1,38 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
-  Award,
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Layers,
   Pencil,
   PiggyBank,
   Plus,
+  Target,
 } from 'lucide-react';
 import { formatMoney } from '../lib/currency.js';
-import {
-  formatExpenseDate,
-  formatMonthLabel,
-  getTodayLocalDate,
-} from '../lib/expenses.js';
+import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
-import { CategoryBadge } from './CategoryIcon.jsx';
 
 const CARD_BASE_CLASS =
-  'w-[76%] min-w-[232px] max-w-[290px] shrink-0 snap-start rounded-2xl border shadow-xs sm:w-[260px]';
+  'w-[78%] min-w-[240px] max-w-[300px] shrink-0 snap-start rounded-2xl border p-4 shadow-xs sm:w-[270px] sm:p-5 lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
 
 export function SummaryCards({
   stats,
-  customCategories = [],
   displayCurrency,
   budgetBreakdown,
   onEditMonthlyBudget,
   currentMonth,
-  todayDate = getTodayLocalDate(),
   hasActiveFilters,
-  compactMobile = false,
 }) {
   const { t, locale } = useI18n();
   const scrollRef = useRef(null);
@@ -70,7 +61,7 @@ export function SummaryCards({
   function handleScrollBy(direction) {
     const el = scrollRef.current;
     if (!el) return;
-    const step = Math.max(240, Math.round((el.clientWidth || 260) * 0.75));
+    const step = Math.max(240, Math.round((el.clientWidth || 270) * 0.75));
     if (typeof el.scrollBy === 'function') {
       el.scrollBy({ left: direction * step, behavior: 'smooth' });
     } else {
@@ -84,13 +75,10 @@ export function SummaryCards({
     allTimeSpentTotal,
     thisMonthSpentTotal,
     thisMonthSpentCount,
-    todaySpentTotal = 0,
-    todaySpentCount = 0,
     filteredNetSaved,
     filteredSavingsCount,
     allTimeNetSaved,
     thisMonthNetSaved,
-    topCategory,
   } = stats;
 
   const periodType = budgetBreakdown?.periodType || 'monthly';
@@ -109,9 +97,8 @@ export function SummaryCards({
         ? t('ongoingSpending')
         : periodType === 'custom'
           ? t('periodSpending')
-          : t('thisMonthSpending');
+          : t('monthlyBudgetCardTitle');
 
-  const cardPadding = compactMobile ? 'p-4 sm:p-5' : 'p-4 sm:p-5';
   const showScrollControls = canScrollLeft || canScrollRight;
 
   return (
@@ -120,7 +107,7 @@ export function SummaryCards({
       className="space-y-2 overflow-x-clip"
     >
       {showScrollControls && (
-        <div className="flex items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center justify-between gap-2 px-0.5 lg:hidden">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             <ArrowLeftRight
               className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
@@ -158,14 +145,14 @@ export function SummaryCards({
         {canScrollLeft && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -left-4 z-10 w-8 bg-gradient-to-r from-slate-50 to-transparent sm:left-0 sm:w-10 dark:from-slate-950"
+            className="pointer-events-none absolute inset-y-0 -left-4 z-10 w-8 bg-gradient-to-r from-slate-50 to-transparent sm:left-0 sm:w-10 lg:hidden dark:from-slate-950"
           />
         )}
 
         {canScrollRight && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -right-4 z-10 w-10 bg-gradient-to-l from-slate-50 via-slate-50/75 to-transparent sm:right-0 sm:w-12 dark:from-slate-950 dark:via-slate-950/75"
+            className="pointer-events-none absolute inset-y-0 -right-4 z-10 w-10 bg-gradient-to-l from-slate-50 via-slate-50/75 to-transparent sm:right-0 sm:w-12 lg:hidden dark:from-slate-950 dark:via-slate-950/75"
           />
         )}
 
@@ -173,41 +160,41 @@ export function SummaryCards({
           ref={scrollRef}
           onScroll={updateScrollState}
           data-testid="summary-scroll-container"
-          className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0"
+          className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0"
         >
-          {/* 1. Today's Spending */}
+          {/* 1. This Month's Spending */}
           <div
-            className={`${CARD_BASE_CLASS} ${cardPadding} border-orange-200/80 bg-gradient-to-br from-white to-orange-50/40 dark:border-orange-900/50 dark:from-slate-900 dark:to-orange-950/25`}
+            className={`${CARD_BASE_CLASS} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold uppercase tracking-wider text-orange-800 dark:text-orange-300">
-                {t('todaySpendingTitle')}
+              <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {t('thisMonthSpending')}
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300">
-                <Clock className="h-4 w-4" aria-hidden="true" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+                <Calendar className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
             <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {formatMoney(todaySpentTotal, displayCurrency)}
+              {formatMoney(thisMonthSpentTotal, displayCurrency)}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {t('todayEntriesSummary', {
-                date: formatExpenseDate(todayDate, locale),
-                count: todaySpentCount,
+              {t('monthEntriesSummary', {
+                month: formatMonthLabel(currentMonth, { locale }),
+                count: thisMonthSpentCount,
               })}
             </p>
           </div>
 
           {/* 2. Active Period Spending & Budget */}
           <div
-            className={`${CARD_BASE_CLASS} ${cardPadding} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
+            className={`${CARD_BASE_CLASS} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {periodTitle}
               </span>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-                <Calendar className="h-4 w-4" aria-hidden="true" />
+                <Target className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
             <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
@@ -316,7 +303,7 @@ export function SummaryCards({
 
           {/* 3. Total / Filtered Saved */}
           <div
-            className={`${CARD_BASE_CLASS} ${cardPadding} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
+            className={`${CARD_BASE_CLASS} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-xs font-semibold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">
@@ -349,7 +336,7 @@ export function SummaryCards({
 
           {/* 4. Total / Filtered Spent */}
           <div
-            className={`${CARD_BASE_CLASS} ${cardPadding} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
+            className={`${CARD_BASE_CLASS} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -370,48 +357,6 @@ export function SummaryCards({
                   })
                 : t('acrossExpensesExclSavings', { count: filteredSpentCount })}
             </p>
-          </div>
-
-          {/* 5. Top Category */}
-          <div
-            className={`${CARD_BASE_CLASS} ${cardPadding} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t('topCategory')}
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">
-                <Award className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </div>
-            {topCategory ? (
-              <>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <CategoryBadge
-                    category={topCategory.category}
-                    customCategories={customCategories}
-                  />
-                  <span className="tabular-nums text-sm font-bold text-slate-900 dark:text-slate-100">
-                    {topCategory.percentage.toFixed(1)}%
-                  </span>
-                </div>
-                <p className="tabular-nums mt-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  {formatMoney(topCategory.total, displayCurrency)}
-                  <span className="ml-1.5 text-xs font-normal text-slate-500 dark:text-slate-400">
-                    ({t('itemCount', { count: topCategory.count })})
-                  </span>
-                </p>
-              </>
-            ) : (
-              <div className="mt-2.5">
-                <p className="text-base font-semibold text-slate-400 dark:text-slate-500">
-                  {t('noSpendingYet')}
-                </p>
-                <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                  {t('addSpendingHint')}
-                </p>
-              </div>
-            )}
           </div>
         </div>
       </div>
