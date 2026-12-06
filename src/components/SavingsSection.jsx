@@ -17,6 +17,7 @@ import { useI18n } from '../lib/I18nContext.jsx';
 export function SavingsSection({
   stats,
   goalsSummary,
+  monthlyComparison = [],
   monthlyGoal,
   monthlyGoalCurrency,
   displayCurrency,
@@ -59,6 +60,21 @@ export function SavingsSection({
 
   const { goals, unassignedNetSaved, unassignedCount } = goalsSummary;
   const monthName = formatMonthLabel(currentMonth, { locale });
+
+  const recentGoalHistory =
+    monthlyGoalInDisplay > 0
+      ? monthlyComparison
+          .filter(
+            (m) =>
+              m.month === currentMonth ||
+              (m.monthlySaved ?? 0) !== 0 ||
+              (m.extraSaved ?? 0) !== 0
+          )
+          .slice(-5)
+      : [];
+  const completedHistoryMonths = recentGoalHistory.filter(
+    (m) => (m.monthlySaved ?? 0) >= monthlyGoalInDisplay
+  ).length;
 
   return (
     <section
@@ -170,6 +186,65 @@ export function SavingsSection({
                 amount: formatMoney(monthlySavedForGoal, displayCurrency),
               })}
             </p>
+          )}
+          {recentGoalHistory.length > 1 && (
+            <div className="mt-3 border-t border-cyan-200/70 pt-2.5 dark:border-cyan-900/50">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                <span className="font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  {t('monthlyGoalHistoryTitle')}
+                </span>
+                <span className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-300">
+                  {t('goalStreakHitCount', {
+                    hit: completedHistoryMonths,
+                    total: recentGoalHistory.length,
+                  })}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                {recentGoalHistory.map((m) => {
+                  const mSaved = m.monthlySaved ?? 0;
+                  const mExtra = m.extraSaved ?? 0;
+                  const hit = mSaved >= monthlyGoalInDisplay;
+                  const isCurrent = m.month === currentMonth;
+                  return (
+                    <div
+                      key={m.month}
+                      className="rounded-lg border border-cyan-100 bg-white/85 px-2.5 py-1.5 dark:border-cyan-900/60 dark:bg-slate-900/70"
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[11px]">
+                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                          {m.label}
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            hit
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : isCurrent
+                                ? 'text-cyan-700 dark:text-cyan-300'
+                                : 'text-slate-400 dark:text-slate-500'
+                          }`}
+                        >
+                          {hit
+                            ? t('goalHitShort')
+                            : isCurrent
+                              ? t('goalInProgressShort')
+                              : t('goalMissedShort')}
+                        </span>
+                      </div>
+                      <p className="tabular-nums mt-0.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        {formatMoney(mSaved, displayCurrency, { compact: true })}
+                      </p>
+                      {mExtra !== 0 && (
+                        <p className="tabular-nums text-[11px] font-medium text-violet-700 dark:text-violet-300">
+                          +{formatMoney(mExtra, displayCurrency, { compact: true })}{' '}
+                          {t('extraSourcePill')}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
       ) : (
@@ -311,17 +386,48 @@ export function SavingsSection({
                       </p>
                     )}
 
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${clampedPct}%`,
-                          backgroundColor: isComplete
-                            ? '#10b981'
-                            : goal.color || '#06b6d4',
-                        }}
-                      />
-                    </div>
+                    {(goal.extraNetSaved ?? 0) > 0 ? (
+                      <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
+                        <div
+                          className="h-full transition-all duration-300"
+                          style={{
+                            width: `${goal.monthlyPercent ?? 0}%`,
+                            backgroundColor: goal.color || '#06b6d4',
+                          }}
+                        />
+                        <div
+                          className="h-full bg-violet-500 transition-all duration-300"
+                          style={{
+                            width: `${goal.extraPercent ?? 0}%`,
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${clampedPct}%`,
+                            backgroundColor: isComplete
+                              ? '#10b981'
+                              : goal.color || '#06b6d4',
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {(goal.extraNetSaved ?? 0) !== 0 && (
+                      <p className="tabular-nums mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {t('potSourceBreakdown', {
+                          monthly: formatMoney(goal.monthlyNetSaved ?? 0, displayCurrency, {
+                            compact: true,
+                          }),
+                          extra: formatMoney(goal.extraNetSaved ?? 0, displayCurrency, {
+                            compact: true,
+                          }),
+                        })}
+                      </p>
+                    )}
 
                     <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                       <span className="tabular-nums font-medium">

@@ -940,5 +940,42 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     ).toBeInTheDocument();
     // Transaction list displays the Extra badge
     expect(screen.getAllByText(/^Extra$/i).length).toBeGreaterThan(0);
+
+    // Dual-color pot breakdown renders on Emergency Fund card
+    expect(
+      within(emergencyCard).getByText(/Monthly:\s*\$370\b/i)
+    ).toBeInTheDocument();
+    expect(
+      within(emergencyCard).getByText(/Extra:\s*\$125\b/i)
+    ).toBeInTheDocument();
+
+    // Monthly Goal History renders across months when >1 month of activity exists
+    expect(
+      within(savingsSection).getByText(/monthly goal history/i)
+    ).toBeInTheDocument();
+
+    // Comparison chart shows Monthly Saved & Extra Saved stacked legend
+    await user.click(
+      screen.getByRole('button', { name: /savings vs spending chart/i })
+    );
+    const chartSection = screen.getByRole('region', {
+      name: /spending breakdown and savings comparison/i,
+    });
+    expect(within(chartSection).getByText(/monthly saved/i)).toBeInTheDocument();
+    expect(within(chartSection).getByText(/extra saved/i)).toBeInTheDocument();
+
+    // Contextual All / Monthly / Extra filter pills appear when Savings category is selected
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/filter by category/i),
+      /^Savings$/i
+    );
+    const sourceFilterGroup = screen.getByRole('group', {
+      name: /filter by saving source/i,
+    });
+    await user.click(within(sourceFilterGroup).getByRole('button', { name: /^extra$/i }));
+    expect(screen.getByText(/Showing/i)).toHaveTextContent('Showing 2 expenses');
+    expect(screen.getAllByText('Uncle gift').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Trip fund allocation')).not.toBeInTheDocument();
   });
 });

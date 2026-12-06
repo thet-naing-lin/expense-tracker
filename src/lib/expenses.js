@@ -100,7 +100,13 @@ export function getSignedSavingsAmount(expense, displayCurrency, exchangeRates) 
  */
 export function filterExpenses(
   expenses,
-  { month = 'ALL', date = 'ALL', category = 'ALL', search = '' } = {}
+  {
+    month = 'ALL',
+    date = 'ALL',
+    category = 'ALL',
+    savingsSource = 'ALL',
+    search = '',
+  } = {}
 ) {
   const normalizedSearch = search.trim().toLowerCase();
 
@@ -119,6 +125,12 @@ export function filterExpenses(
 
     if (category && category !== 'ALL') {
       if (expense.category !== category) {
+        return false;
+      }
+    }
+
+    if (savingsSource && savingsSource !== 'ALL') {
+      if (!isSavingsEntry(expense) || getSavingsSource(expense) !== savingsSource) {
         return false;
       }
     }
@@ -756,6 +768,8 @@ export function calculateMonthlyComparison(
         label: formatMonthLabel(month, { short: true, locale }),
         spent: 0,
         saved: 0,
+        monthlySaved: 0,
+        extraSaved: 0,
         deposits: 0,
         withdrawals: 0,
       });
@@ -770,21 +784,30 @@ export function calculateMonthlyComparison(
     );
 
     if (isSavingsEntry(exp)) {
+      const signed = exp.savings_type === 'withdrawal' ? -converted : converted;
       if (exp.savings_type === 'withdrawal') {
         bucket.withdrawals += converted;
-        bucket.saved -= converted;
       } else {
         bucket.deposits += converted;
-        bucket.saved += converted;
+      }
+      bucket.saved += signed;
+      if (getSavingsSource(exp) === 'extra') {
+        bucket.extraSaved += signed;
+      } else {
+        bucket.monthlySaved += signed;
       }
     } else {
       bucket.spent += converted;
     }
   }
 
-  return Array.from(buckets.values()).sort((a, b) =>
-    a.month.localeCompare(b.month)
-  );
+  return Array.from(buckets.values())
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .map((bucket) => ({
+      ...bucket,
+      chartMonthlySaved: Math.max(0, bucket.monthlySaved),
+      chartExtraSaved: Math.max(0, bucket.extraSaved),
+    }));
 }
 
 /**
@@ -965,11 +988,15 @@ export function calculateSavingsGoalsSummary(
       depositsTotal: 0,
       withdrawalsTotal: 0,
       netSaved: 0,
+      monthlyNetSaved: 0,
+      extraNetSaved: 0,
       transactionCount: 0,
     });
   }
 
   let unassignedNetSaved = 0;
+  let unassignedMonthlyNetSaved = 0;
+  let unassignedExtraNetSaved = 0;
   let unassignedCount = 0;
 
   for (const exp of allExpenses) {
@@ -981,20 +1008,31 @@ export function calculateSavingsGoalsSummary(
       exchangeRates
     );
     const isWithdrawal = exp.savings_type === 'withdrawal';
+    const signed = isWithdrawal ? -converted : converted;
+    const isExtra = getSavingsSource(exp) === 'extra';
 
     if (exp.savings_goal_id && goalTotals.has(exp.savings_goal_id)) {
       const bucket = goalTotals.get(exp.savings_goal_id);
       bucket.transactionCount += 1;
       if (isWithdrawal) {
         bucket.withdrawalsTotal += converted;
-        bucket.netSaved -= converted;
       } else {
         bucket.depositsTotal += converted;
-        bucket.netSaved += converted;
+      }
+      bucket.netSaved += signed;
+      if (isExtra) {
+        bucket.extraNetSaved += signed;
+      } else {
+        bucket.monthlyNetSaved += signed;
       }
     } else {
       unassignedCount += 1;
-      unassignedNetSaved += isWithdrawal ? -converted : converted;
+      unassignedNetSaved += signed;
+      if (isExtra) {
+        unassignedExtraNetSaved += signed;
+      } else {
+        unassignedMonthlyNetSaved += signed;
+      }
     }
   }
 
@@ -1003,6 +1041,8 @@ export function calculateSavingsGoalsSummary(
       depositsTotal: 0,
       withdrawalsTotal: 0,
       netSaved: 0,
+      monthlyNetSaved: 0,
+      extraNetSaved: 0,
       transactionCount: 0,
     };
     const targetInDisplay = convertAmount(
@@ -1013,12 +1053,31 @@ export function calculateSavingsGoalsSummary(
     );
     const rawPercent =
       targetInDisplay > 0 ? (totals.netSaved / targetInDisplay) * 100 : 0;
+    const monthlyPercent =
+      targetInDisplay > 0
+        ? Math.max(
+            0,
+            Math.min(100, (totals.monthlyNetSaved / targetInDisplay) * 100)
+          )
+        : 0;
+    const extraPercent =
+      targetInDisplay > 0
+        ? Math.max(
+            0,
+            Math.min(
+              100 - monthlyPercent,
+              (totals.extraNetSaved / targetInDisplay) * 100
+            )
+          )
+        : 0;
 
     return {
       ...goal,
       ...totals,
       targetInDisplay,
       progressPercent: Math.max(0, rawPercent),
+      monthlyPercent,
+      extraPercent,
       remaining: Math.max(0, targetInDisplay - totals.netSaved),
     };
   });
@@ -1026,6 +1085,8 @@ export function calculateSavingsGoalsSummary(
   return {
     goals: enrichedGoals,
     unassignedNetSaved,
+    unassignedMonthlyNetSaved,
+    unassignedExtraNetSaved,
     unassignedCount,
   };
 }

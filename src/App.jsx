@@ -100,6 +100,7 @@ function AppContent() {
   const [selectedDate, setSelectedDate] = useState('ALL');
   const [dailyMonth, setDailyMonth] = useState(() => getCurrentYearMonth());
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [selectedSavingsSource, setSelectedSavingsSource] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('expenses');
 
@@ -322,6 +323,7 @@ function AppContent() {
       setSelectedDate('ALL');
       setDailyMonth(getCurrentYearMonth());
       setSelectedCategory('ALL');
+      setSelectedSavingsSource('ALL');
       setSearchQuery('');
       return;
     }
@@ -711,13 +713,17 @@ function AppContent() {
   const effectiveDailyMonth =
     selectedMonth !== 'ALL' ? selectedMonth : dailyMonth;
 
+  const effectiveSavingsSource =
+    selectedCategory === 'Savings' ? selectedSavingsSource : 'ALL';
+
   const dailyScopedExpenses = useMemo(
     () =>
       filterExpenses(expenses, {
         category: selectedCategory,
+        savingsSource: effectiveSavingsSource,
         search: searchQuery,
       }),
-    [expenses, selectedCategory, searchQuery]
+    [expenses, selectedCategory, effectiveSavingsSource, searchQuery]
   );
 
   const dailySummary = useMemo(
@@ -745,15 +751,24 @@ function AppContent() {
         month: selectedMonth,
         date: selectedDate,
         category: selectedCategory,
+        savingsSource: effectiveSavingsSource,
         search: searchQuery,
       }),
-    [expenses, selectedMonth, selectedDate, selectedCategory, searchQuery]
+    [
+      expenses,
+      selectedMonth,
+      selectedDate,
+      selectedCategory,
+      effectiveSavingsSource,
+      searchQuery,
+    ]
   );
 
   const hasActiveFilters =
     selectedMonth !== 'ALL' ||
     selectedDate !== 'ALL' ||
     selectedCategory !== 'ALL' ||
+    effectiveSavingsSource !== 'ALL' ||
     searchQuery.trim() !== '';
 
   const stats = useMemo(
@@ -846,6 +861,7 @@ function AppContent() {
     setSelectedMonth('ALL');
     setSelectedDate('ALL');
     setSelectedCategory('ALL');
+    setSelectedSavingsSource('ALL');
     setSearchQuery('');
   }
 
@@ -1043,6 +1059,7 @@ function AppContent() {
               <SavingsSection
                 stats={stats}
                 goalsSummary={goalsSummary}
+                monthlyComparison={monthlyComparison}
                 monthlyGoal={monthlySavingsGoal}
                 monthlyGoalCurrency={monthlySavingsGoalCurrency}
                 displayCurrency={displayCurrency}
@@ -1144,7 +1161,14 @@ function AppContent() {
                 selectedDate={selectedDate}
                 onClearDate={() => setSelectedDate('ALL')}
                 selectedCategory={selectedCategory}
-                onSelectCategory={setSelectedCategory}
+                onSelectCategory={(nextCategory) => {
+                  setSelectedCategory(nextCategory);
+                  if (nextCategory !== 'Savings') {
+                    setSelectedSavingsSource('ALL');
+                  }
+                }}
+                selectedSavingsSource={selectedSavingsSource}
+                onSelectSavingsSource={setSelectedSavingsSource}
                 searchQuery={searchQuery}
                 onChangeSearch={setSearchQuery}
                 hasActiveFilters={hasActiveFilters}
@@ -1155,7 +1179,7 @@ function AppContent() {
               <ExpenseList
                 expenses={filteredExpenses}
                 allExpensesCount={expenses.length}
-                filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${searchQuery}`}
+                filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${effectiveSavingsSource}|${searchQuery}`}
                 savingsGoals={savingsGoals}
                 customCategories={customCategories}
                 displayCurrency={displayCurrency}

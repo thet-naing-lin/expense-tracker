@@ -14,6 +14,8 @@ export function FilterBar({
   onClearDate,
   selectedCategory,
   onSelectCategory,
+  selectedSavingsSource = 'ALL',
+  onSelectSavingsSource,
   searchQuery,
   onChangeSearch,
   hasActiveFilters,
@@ -103,9 +105,44 @@ export function FilterBar({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        <span className="order-1 font-medium text-slate-600 dark:text-slate-300">
-          {t('showingResults', { count: resultCount })}
-        </span>
+        <div className="order-1 flex flex-wrap items-center gap-2">
+          <span className="font-medium text-slate-600 dark:text-slate-300">
+            {t('showingResults', { count: resultCount })}
+          </span>
+
+          {selectedCategory === 'Savings' && onSelectSavingsSource && (
+            <div
+              role="group"
+              aria-label={t('filterBySavingsSourceLabel')}
+              className="inline-flex rounded-lg bg-cyan-50/90 p-0.5 ring-1 ring-cyan-200/80 dark:bg-cyan-950/50 dark:ring-cyan-800/60"
+            >
+              {[
+                { value: 'ALL', label: t('allSavingsSource') },
+                { value: 'monthly', label: t('monthlySourcePill') },
+                { value: 'extra', label: t('extraSourcePill') },
+              ].map((opt) => {
+                const active = selectedSavingsSource === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onSelectSavingsSource(opt.value)}
+                    aria-pressed={active}
+                    className={`rounded-md px-2 py-0.5 text-xs font-semibold transition ${
+                      active
+                        ? opt.value === 'extra'
+                          ? 'bg-violet-600 text-white shadow-xs'
+                          : 'bg-white text-cyan-900 shadow-xs dark:bg-slate-900 dark:text-cyan-200'
+                        : 'text-cyan-800/80 hover:text-cyan-950 dark:text-cyan-300/80 dark:hover:text-cyan-100'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {currentMonth && (
           <div

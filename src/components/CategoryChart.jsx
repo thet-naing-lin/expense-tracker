@@ -50,9 +50,11 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
   const item = payload[0]?.payload;
   if (!item) return null;
 
-  const totalOutflow = item.spent + Math.max(0, item.saved);
+  const monthlySaved = item.monthlySaved ?? item.saved ?? 0;
+  const extraSaved = item.extraSaved ?? 0;
+  const totalOutflow = item.spent + Math.max(0, monthlySaved);
   const rate =
-    item.saved > 0 && totalOutflow > 0 ? (item.saved / totalOutflow) * 100 : 0;
+    monthlySaved > 0 && totalOutflow > 0 ? (monthlySaved / totalOutflow) * 100 : 0;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
@@ -72,12 +74,33 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
             <span className="h-2 w-2 rounded-full bg-cyan-500" />
-            {t('netSavedLegend')}
+            {t('monthlySavedLegend')}
           </span>
           <span className="font-semibold text-cyan-800 dark:text-cyan-300">
-            {formatMoney(item.saved, displayCurrency)}
+            {formatMoney(monthlySaved, displayCurrency)}
           </span>
         </div>
+        {extraSaved !== 0 && (
+          <>
+            <div className="tabular-nums flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <span className="h-2 w-2 rounded-full bg-violet-500" />
+                {t('extraSavedLegend')}
+              </span>
+              <span className="font-semibold text-violet-700 dark:text-violet-300">
+                {formatMoney(extraSaved, displayCurrency)}
+              </span>
+            </div>
+            <div className="tabular-nums flex items-center justify-between gap-4 border-t border-slate-100 pt-1 text-[11px] dark:border-slate-800">
+              <span className="font-medium text-slate-500 dark:text-slate-400">
+                {t('netSavedLegend')}
+              </span>
+              <span className="font-bold text-slate-900 dark:text-slate-100">
+                {formatMoney(item.saved, displayCurrency)}
+              </span>
+            </div>
+          </>
+        )}
         {rate > 0 && (
           <p className="tabular-nums border-t border-slate-100 pt-1 text-[11px] font-medium text-emerald-700 dark:border-slate-800 dark:text-emerald-400">
             {t('savingsRateTooltip', { rate: rate.toFixed(1) })}
@@ -101,12 +124,21 @@ export function CategoryChart({
   const [comparisonRange, setComparisonRange] = useState('12M');
 
   const isComparison = chartType === 'compare';
-  const visibleComparison =
+  const rawComparison =
     comparisonRange === '6M'
       ? monthlyComparison.slice(-6)
       : comparisonRange === '12M'
         ? monthlyComparison.slice(-12)
         : monthlyComparison;
+  const visibleComparison = rawComparison.map((item) => ({
+    ...item,
+    chartMonthlySaved:
+      item.chartMonthlySaved ?? Math.max(0, item.monthlySaved ?? item.saved ?? 0),
+    chartExtraSaved: item.chartExtraSaved ?? Math.max(0, item.extraSaved ?? 0),
+  }));
+  const hasAnyExtraSeries = visibleComparison.some(
+    (item) => item.chartExtraSaved > 0 || (item.extraSaved ?? 0) !== 0
+  );
   const gridStroke = isDark ? '#1e293b' : '#e2e8f0';
   const tickColor = isDark ? '#94a3b8' : '#64748b';
 
@@ -203,8 +235,14 @@ export function CategoryChart({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
-                  {t('netSavedLegend')}
+                  {t('monthlySavedLegend')}
                 </span>
+                {hasAnyExtraSeries && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+                    {t('extraSavedLegend')}
+                  </span>
+                )}
               </div>
               {monthlyComparison.length > 6 && (
                 <div
@@ -290,12 +328,23 @@ export function CategoryChart({
                     maxBarSize={28}
                   />
                   <Bar
-                    dataKey="saved"
-                    name={t('netSavedLegend')}
+                    dataKey="chartMonthlySaved"
+                    stackId="savings"
+                    name={t('monthlySavedLegend')}
                     fill="#06b6d4"
-                    radius={[6, 6, 0, 0]}
+                    radius={hasAnyExtraSeries ? [0, 0, 0, 0] : [6, 6, 0, 0]}
                     maxBarSize={28}
                   />
+                  {hasAnyExtraSeries && (
+                    <Bar
+                      dataKey="chartExtraSaved"
+                      stackId="savings"
+                      name={t('extraSavedLegend')}
+                      fill="#8b5cf6"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={28}
+                    />
+                  )}
                 </BarChart>
               </ResponsiveContainer>
             </div>

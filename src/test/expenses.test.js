@@ -103,11 +103,32 @@ const sampleExpenses = [
 ];
 
 describe('expense & savings utilities', () => {
-  it('filters by month, category, and case-insensitive note search', () => {
+  it('filters by month, category, savings source, and case-insensitive note search', () => {
     expect(filterExpenses(sampleExpenses, { month: '2026-12' })).toHaveLength(4);
     expect(filterExpenses(sampleExpenses, { category: 'Bills' })).toHaveLength(1);
     expect(filterExpenses(sampleExpenses, { category: 'Savings' })).toHaveLength(3);
     expect(filterExpenses(sampleExpenses, { search: 'MOHINGA' })).toHaveLength(1);
+
+    const mixed = [
+      ...sampleExpenses,
+      {
+        id: '9',
+        amount: 30,
+        currency: 'USD',
+        category: 'Savings',
+        expense_date: '2026-12-03',
+        note: 'Bonus gift',
+        savings_goal_id: 'goal-1',
+        savings_type: 'deposit',
+        savings_source: 'extra',
+      },
+    ];
+    expect(
+      filterExpenses(mixed, { category: 'Savings', savingsSource: 'monthly' })
+    ).toHaveLength(3);
+    expect(
+      filterExpenses(mixed, { category: 'Savings', savingsSource: 'extra' })
+    ).toHaveLength(1);
   });
 
   it('excludes Savings from Total Spent and computes separate Savings metrics', () => {
@@ -269,6 +290,21 @@ describe('expense & savings utilities', () => {
       sampleRates
     );
     expect(goalsSummary.goals[0].netSaved).toBeCloseTo(120, 6);
+    expect(goalsSummary.goals[0].monthlyNetSaved).toBeCloseTo(40, 6);
+    expect(goalsSummary.goals[0].extraNetSaved).toBeCloseTo(80, 6);
+    expect(goalsSummary.goals[0].monthlyPercent).toBeCloseTo(40, 6);
+    expect(goalsSummary.goals[0].extraPercent).toBeCloseTo(60, 6);
+
+    const comparison = calculateMonthlyComparison(
+      mixedSavings,
+      'USD',
+      sampleRates
+    );
+    const decBucket = comparison.find((m) => m.month === '2026-12');
+    expect(decBucket.monthlySaved).toBeCloseTo(40, 6);
+    expect(decBucket.extraSaved).toBeCloseTo(80, 6);
+    expect(decBucket.chartMonthlySaved).toBeCloseTo(40, 6);
+    expect(decBucket.chartExtraSaved).toBeCloseTo(80, 6);
   });
 
   it('sanitizes expense and savings payloads properly', () => {
