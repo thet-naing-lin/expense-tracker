@@ -91,17 +91,14 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     const summarySection = screen.getByRole('region', {
       name: /spending and savings summary/i,
     });
+    expect(summarySection).toHaveClass('lg:grid-cols-4');
+    expect(summarySection).not.toHaveClass('overflow-x-auto');
     expect(
-      within(summarySection).getByTestId('summary-scroll-container')
-    ).toHaveClass('overflow-x-auto');
+      within(summarySection).queryByText(/top category/i)
+    ).not.toBeInTheDocument();
     expect(
-      within(summarySection).getByText(/swipe or scroll for more/i)
-    ).toBeInTheDocument();
-    expect(
-      within(summarySection).getByRole('button', {
-        name: /scroll summary right/i,
-      })
-    ).toBeInTheDocument();
+      within(summarySection).queryByText(/swipe or scroll for more/i)
+    ).not.toBeInTheDocument();
     expect(
       within(summarySection).getByText(/Today's Spending/i)
     ).toBeInTheDocument();
@@ -642,6 +639,15 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(tabletNav).getByRole('button', { name: /expenses/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
+    // Switch to Budget via mobile bottom bar and verify both bars stay in sync
+    await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
+    expect(
+      within(mobileNav).getByRole('button', { name: /budget/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(tabletNav).getByRole('button', { name: /budget/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+
     // Switch to Analytics via mobile bottom bar and verify both bars stay in sync
     await user.click(within(mobileNav).getByRole('button', { name: /analytics/i }));
     expect(
@@ -661,8 +667,11 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(mobileNav).getByRole('button', { name: /expenses/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Mobile dock Add button opens Add Expense modal
-    await user.click(within(mobileNav).getByRole('button', { name: /add expense/i }));
+    // Mobile dock Add button is centered (3rd of 5 buttons) and opens Add Expense modal
+    const mobileButtons = within(mobileNav).getAllByRole('button');
+    expect(mobileButtons).toHaveLength(5);
+    expect(mobileButtons[2]).toHaveAccessibleName(/add expense/i);
+    await user.click(mobileButtons[2]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 

@@ -964,12 +964,12 @@ function AppContent() {
 
             <div
               aria-hidden="true"
-              className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
             >
-              {[0, 1, 2, 3, 4].map((idx) => (
+              {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="w-[76%] min-w-[232px] max-w-[290px] shrink-0 rounded-2xl border border-slate-200/70 bg-white p-4 sm:w-[260px] sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70"
+                  className="rounded-2xl border border-slate-200/70 bg-white p-4 sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70"
                 >
                   <div className="h-3 w-20 animate-pulse rounded-md bg-slate-200/80 dark:bg-slate-800" />
                   <div className="mt-3 h-6 w-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
@@ -1001,7 +1001,6 @@ function AppContent() {
             >
               <SummaryCards
                 stats={stats}
-                customCategories={customCategories}
                 displayCurrency={displayCurrency}
                 budgetBreakdown={budgetBreakdown}
                 onEditMonthlyBudget={() => handleOpenBudgetModal('set')}
@@ -1014,11 +1013,11 @@ function AppContent() {
 
             <div
               className={
-                activeTab === 'expenses' ||
-                activeTab === 'analytics' ||
-                activeTab === 'all'
+                activeTab === 'budget'
                   ? 'block'
-                  : 'hidden xl:block'
+                  : activeTab === 'all'
+                    ? 'hidden md:block'
+                    : 'hidden xl:block'
               }
             >
               <BudgetBreakdownSection
