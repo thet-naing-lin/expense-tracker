@@ -964,15 +964,15 @@ function AppContent() {
 
             <div
               aria-hidden="true"
-              className="-mx-4 flex gap-3 overflow-hidden px-4 sm:mx-0 sm:gap-4 sm:px-0 lg:grid lg:grid-cols-4"
+              className="-mx-4 flex gap-2.5 overflow-hidden px-4 sm:mx-0 sm:gap-3 sm:px-0 lg:grid lg:grid-cols-4 lg:gap-4"
             >
               {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="w-[78%] min-w-[240px] max-w-[300px] shrink-0 rounded-2xl border border-slate-200/70 bg-white p-4 sm:w-[270px] sm:p-5 lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink dark:border-slate-800/80 dark:bg-slate-900/70"
+                  className="w-[72%] min-w-[210px] max-w-[260px] shrink-0 rounded-2xl border border-slate-200/70 bg-white p-3 sm:w-[240px] sm:p-3.5 lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink lg:p-5 dark:border-slate-800/80 dark:bg-slate-900/70"
                 >
                   <div className="h-3 w-20 animate-pulse rounded-md bg-slate-200/80 dark:bg-slate-800" />
-                  <div className="mt-3 h-6 w-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
+                  <div className="mt-2 h-6 w-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
                 </div>
               ))}
             </div>
@@ -1006,6 +1006,7 @@ function AppContent() {
                 onEditMonthlyBudget={() => handleOpenBudgetModal('set')}
                 currentMonth={currentMonth}
                 hasActiveFilters={hasActiveFilters}
+                horizontalMobile={activeTab !== 'analytics'}
               />
             </div>
 

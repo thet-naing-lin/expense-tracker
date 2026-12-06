@@ -647,7 +647,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(tabletNav).getByRole('button', { name: /expenses/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Summary keeps expanded horizontal-scroll cards across mobile Expenses & Analytics tabs
+    // Summary uses compact horizontal scroll on Expenses tab and expanded grid (no scroll) on Analytics tab
     const summarySection = screen.getByRole('region', {
       name: /spending and savings summary/i,
     });
@@ -655,6 +655,10 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       'summary-scroll-container'
     );
     expect(scrollContainer).toHaveClass('overflow-x-auto');
+    expect(scrollContainer.firstElementChild).toHaveClass('p-3');
+    expect(
+      within(summarySection).getByText(/swipe or scroll for more/i)
+    ).toBeInTheDocument();
 
     // Switch to Budget via mobile bottom bar and verify both bars stay in sync
     await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
@@ -665,9 +669,14 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(tabletNav).getByRole('button', { name: /budget/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Switch to Analytics via mobile bottom bar and verify both bars stay in sync
+    // Switch to Analytics via mobile bottom bar and verify horizontal scroll turns off + expanded padding
     await user.click(within(mobileNav).getByRole('button', { name: /analytics/i }));
-    expect(scrollContainer).toHaveClass('overflow-x-auto');
+    expect(scrollContainer).not.toHaveClass('overflow-x-auto');
+    expect(scrollContainer).toHaveClass('grid-cols-1');
+    expect(scrollContainer.firstElementChild).toHaveClass('p-4');
+    expect(
+      within(summarySection).queryByText(/swipe or scroll for more/i)
+    ).not.toBeInTheDocument();
     expect(
       within(mobileNav).getByRole('button', { name: /analytics/i })
     ).toHaveAttribute('aria-pressed', 'true');

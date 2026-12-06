@@ -14,8 +14,9 @@ import { formatMoney } from '../lib/currency.js';
 import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 
-const CARD_BASE_CLASS =
-  'w-[78%] min-w-[240px] max-w-[300px] shrink-0 snap-start rounded-2xl border p-4 shadow-xs sm:w-[270px] sm:p-5 lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
+const CARD_COMPACT_SCROLL_CLASS =
+  'rounded-2xl border p-3 shadow-xs sm:p-3.5 lg:p-5 w-[72%] min-w-[210px] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
+const CARD_EXPANDED_CLASS = 'rounded-2xl border p-4 shadow-xs sm:p-5';
 
 export function SummaryCards({
   stats,
@@ -24,6 +25,7 @@ export function SummaryCards({
   onEditMonthlyBudget,
   currentMonth,
   hasActiveFilters,
+  horizontalMobile = true,
 }) {
   const { t, locale } = useI18n();
   const scrollRef = useRef(null);
@@ -45,6 +47,7 @@ export function SummaryCards({
   }, []);
 
   useEffect(() => {
+    if (!horizontalMobile) return undefined;
     updateScrollState();
     window.addEventListener('resize', updateScrollState);
     let observer = null;
@@ -56,7 +59,13 @@ export function SummaryCards({
       window.removeEventListener('resize', updateScrollState);
       observer?.disconnect();
     };
-  }, [updateScrollState, displayCurrency, budgetBreakdown, stats]);
+  }, [
+    horizontalMobile,
+    updateScrollState,
+    displayCurrency,
+    budgetBreakdown,
+    stats,
+  ]);
 
   function handleScrollBy(direction) {
     const el = scrollRef.current;
@@ -99,12 +108,24 @@ export function SummaryCards({
           ? t('periodSpending')
           : t('monthlyBudgetCardTitle');
 
-  const showScrollControls = canScrollLeft || canScrollRight;
+  const cardClass = horizontalMobile
+    ? CARD_COMPACT_SCROLL_CLASS
+    : CARD_EXPANDED_CLASS;
+  const titleSizeClass = horizontalMobile ? 'text-[11px] lg:text-xs' : 'text-xs';
+  const iconBadgeSizeClass = horizontalMobile
+    ? 'h-6 w-6 rounded-lg lg:h-8 lg:w-8 lg:rounded-xl'
+    : 'h-8 w-8 rounded-xl';
+  const iconSizeClass = horizontalMobile ? 'h-3.5 w-3.5 lg:h-4 lg:w-4' : 'h-4 w-4';
+  const amountSizeClass = horizontalMobile
+    ? 'mt-1.5 text-lg sm:text-xl lg:mt-2.5 lg:text-2xl'
+    : 'mt-2.5 text-2xl';
+  const subtitleVisibilityClass = horizontalMobile ? 'hidden lg:block' : '';
+  const showScrollControls = horizontalMobile && (canScrollLeft || canScrollRight);
 
   return (
     <section
       aria-label="Spending and savings summary"
-      className="space-y-2 overflow-x-clip"
+      className={horizontalMobile ? 'space-y-1.5 overflow-x-clip lg:space-y-2' : undefined}
     >
       {showScrollControls && (
         <div className="flex items-center justify-between gap-2 px-0.5 lg:hidden">
@@ -123,9 +144,9 @@ export function SummaryCards({
               disabled={!canScrollLeft}
               aria-label={t('scrollLeftLabel')}
               title={t('scrollLeftLabel')}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 sm:h-7 sm:w-7 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -133,23 +154,23 @@ export function SummaryCards({
               disabled={!canScrollRight}
               aria-label={t('scrollRightLabel')}
               title={t('scrollRightLabel')}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 sm:h-7 sm:w-7 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
       <div className="relative">
-        {canScrollLeft && (
+        {horizontalMobile && canScrollLeft && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 -left-4 z-10 w-8 bg-gradient-to-r from-slate-50 to-transparent sm:left-0 sm:w-10 lg:hidden dark:from-slate-950"
           />
         )}
 
-        {canScrollRight && (
+        {horizontalMobile && canScrollRight && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 -right-4 z-10 w-10 bg-gradient-to-l from-slate-50 via-slate-50/75 to-transparent sm:right-0 sm:w-12 lg:hidden dark:from-slate-950 dark:via-slate-950/75"
@@ -158,26 +179,38 @@ export function SummaryCards({
 
         <div
           ref={scrollRef}
-          onScroll={updateScrollState}
+          onScroll={horizontalMobile ? updateScrollState : undefined}
           data-testid="summary-scroll-container"
-          className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0"
+          className={
+            horizontalMobile
+              ? '-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth px-4 pb-1.5 sm:mx-0 sm:gap-3 sm:px-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:pb-0'
+              : 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4'
+          }
         >
           {/* 1. This Month's Spending */}
           <div
-            className={`${CARD_BASE_CLASS} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
+            className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span
+                className={`truncate font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 ${titleSizeClass}`}
+              >
                 {t('thisMonthSpending')}
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-                <Calendar className="h-4 w-4" aria-hidden="true" />
+              <span
+                className={`flex shrink-0 items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 ${iconBadgeSizeClass}`}
+              >
+                <Calendar className={iconSizeClass} aria-hidden="true" />
               </span>
             </div>
-            <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <p
+              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+            >
               {formatMoney(thisMonthSpentTotal, displayCurrency)}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p
+              className={`mt-1 text-xs text-slate-500 dark:text-slate-400 ${subtitleVisibilityClass}`}
+            >
               {t('monthEntriesSummary', {
                 month: formatMonthLabel(currentMonth, { locale }),
                 count: thisMonthSpentCount,
@@ -187,20 +220,28 @@ export function SummaryCards({
 
           {/* 2. Active Period Spending & Budget */}
           <div
-            className={`${CARD_BASE_CLASS} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
+            className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span
+                className={`truncate font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 ${titleSizeClass}`}
+              >
                 {periodTitle}
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-                <Target className="h-4 w-4" aria-hidden="true" />
+              <span
+                className={`flex shrink-0 items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 ${iconBadgeSizeClass}`}
+              >
+                <Target className={iconSizeClass} aria-hidden="true" />
               </span>
             </div>
-            <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <p
+              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+            >
               {formatMoney(periodSpentTotal, displayCurrency)}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p
+              className={`mt-1 text-xs text-slate-500 dark:text-slate-400 ${subtitleVisibilityClass}`}
+            >
               {periodType === 'monthly'
                 ? t('monthEntriesSummary', {
                     month: formatMonthLabel(currentMonth, { locale }),
@@ -221,10 +262,18 @@ export function SummaryCards({
             </p>
 
             {budgetBreakdown?.hasBudget ? (
-              <div className="mt-2.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+              <div
+                className={`border-t border-slate-100 dark:border-slate-800 ${
+                  horizontalMobile
+                    ? 'mt-1.5 pt-1.5 lg:mt-2.5 lg:pt-2'
+                    : 'mt-2.5 pt-2'
+                }`}
+              >
                 <div className="flex items-center justify-between gap-1.5 text-[11px]">
                   <span className="min-w-0 truncate font-medium text-slate-600 dark:text-slate-300">
-                    {t('monthlyBudgetLabel')}{' '}
+                    <span className={horizontalMobile ? 'hidden lg:inline' : ''}>
+                      {t('monthlyBudgetLabel')}{' '}
+                    </span>
                     <strong className="tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                       {formatMoney(budgetBreakdown.totalBudget, displayCurrency)}
                     </strong>
@@ -235,15 +284,23 @@ export function SummaryCards({
                       onClick={onEditMonthlyBudget}
                       aria-label={t('editMonthlyBudget')}
                       title={t('editMonthlyBudget')}
-                      className="inline-flex h-6 shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 ${
+                        horizontalMobile ? 'h-5 px-1.5 lg:h-6 lg:px-2' : 'h-6 px-2'
+                      }`}
                     >
                       <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
-                      <span>{t('budgetBtn')}</span>
+                      <span className={horizontalMobile ? 'hidden lg:inline' : ''}>
+                        {t('budgetBtn')}
+                      </span>
                     </button>
                   )}
                 </div>
 
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div
+                  className={`h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 ${
+                    horizontalMobile ? 'mt-1 lg:mt-1.5' : 'mt-1.5'
+                  }`}
+                >
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
                       budgetBreakdown.isOverBudget
@@ -256,7 +313,11 @@ export function SummaryCards({
                   />
                 </div>
 
-                <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
+                <div
+                  className={`flex items-center justify-between gap-1.5 text-[11px] ${
+                    horizontalMobile ? 'mt-0.5 lg:mt-1' : 'mt-1'
+                  }`}
+                >
                   <span
                     className={`tabular-nums truncate font-semibold ${
                       budgetBreakdown.isOverBudget
@@ -292,9 +353,18 @@ export function SummaryCards({
                 <button
                   type="button"
                   onClick={onEditMonthlyBudget}
-                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100/80 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/70"
+                  className={`inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50/70 font-semibold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100/80 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/70 ${
+                    horizontalMobile
+                      ? 'mt-1.5 px-2 py-1 text-[11px] lg:mt-2.5 lg:gap-1.5 lg:px-2.5 lg:py-1.5 lg:text-xs'
+                      : 'mt-2.5 gap-1.5 px-2.5 py-1.5 text-xs'
+                  }`}
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Plus
+                    className={
+                      horizontalMobile ? 'h-3 w-3 lg:h-3.5 lg:w-3.5' : 'h-3.5 w-3.5'
+                    }
+                    aria-hidden="true"
+                  />
                   <span>{t('setMonthlyBudget')}</span>
                 </button>
               )
@@ -303,23 +373,31 @@ export function SummaryCards({
 
           {/* 3. Total / Filtered Saved */}
           <div
-            className={`${CARD_BASE_CLASS} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
+            className={`${cardClass} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">
+              <span
+                className={`truncate font-semibold uppercase tracking-wider text-cyan-800 dark:text-cyan-300 ${titleSizeClass}`}
+              >
                 {hasActiveFilters ? t('filteredSaved') : t('totalSaved')}
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-100 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300">
-                <PiggyBank className="h-4 w-4" aria-hidden="true" />
+              <span
+                className={`flex shrink-0 items-center justify-center bg-cyan-100 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300 ${iconBadgeSizeClass}`}
+              >
+                <PiggyBank className={iconSizeClass} aria-hidden="true" />
               </span>
             </div>
-            <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <p
+              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+            >
               {formatMoney(
                 hasActiveFilters ? filteredNetSaved : allTimeNetSaved,
                 displayCurrency
               )}
             </p>
-            <p className="tabular-nums mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p
+              className={`tabular-nums mt-1 text-xs text-slate-500 dark:text-slate-400 ${subtitleVisibilityClass}`}
+            >
               {hasActiveFilters
                 ? t('filteredSavingsSummary', {
                     count: filteredSavingsCount,
@@ -336,20 +414,28 @@ export function SummaryCards({
 
           {/* 4. Total / Filtered Spent */}
           <div
-            className={`${CARD_BASE_CLASS} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
+            className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span
+                className={`truncate font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 ${titleSizeClass}`}
+              >
                 {hasActiveFilters ? t('filteredSpent') : t('totalSpent')}
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                <Layers className="h-4 w-4" aria-hidden="true" />
+              <span
+                className={`flex shrink-0 items-center justify-center bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 ${iconBadgeSizeClass}`}
+              >
+                <Layers className={iconSizeClass} aria-hidden="true" />
               </span>
             </div>
-            <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <p
+              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+            >
               {formatMoney(filteredSpentTotal, displayCurrency)}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p
+              className={`mt-1 text-xs text-slate-500 dark:text-slate-400 ${subtitleVisibilityClass}`}
+            >
               {hasActiveFilters
                 ? t('filteredSpendingSummary', {
                     count: filteredSpentCount,
