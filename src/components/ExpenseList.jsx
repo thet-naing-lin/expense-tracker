@@ -158,8 +158,11 @@ export function ExpenseList({
           </span>
         )}
         {goalName && (
-          <span className="inline-flex items-center rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60">
-            → {goalName}
+          <span
+            title={goalName}
+            className="inline-flex max-w-full items-center rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60"
+          >
+            <span className="truncate">→ {goalName}</span>
           </span>
         )}
       </div>
@@ -254,32 +257,21 @@ export function ExpenseList({
         className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <CategoryIconBox
               category={expense.category}
               customCategories={customCategories}
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  {tc(expense.category)}
-                </span>
-                <span className="text-xs text-slate-400 dark:text-slate-600">•</span>
-                <time
-                  dateTime={expense.expense_date}
-                  className="text-xs font-medium text-slate-500 dark:text-slate-400"
-                >
-                  {formatExpenseDate(expense.expense_date, locale)}
-                </time>
-              </div>
-              {renderSavingsMeta(expense)}
-              <p className="mt-1 break-words text-sm text-slate-600 dark:text-slate-300">
-                {expense.note || (
-                  <span className="italic text-slate-400 dark:text-slate-500">
-                    {t('noNote')}
-                  </span>
-                )}
+              <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {tc(expense.category)}
               </p>
+              <time
+                dateTime={expense.expense_date}
+                className="block text-xs font-medium text-slate-500 dark:text-slate-400"
+              >
+                {formatExpenseDate(expense.expense_date, locale)}
+              </time>
             </div>
           </div>
 
@@ -309,6 +301,24 @@ export function ExpenseList({
             )}
           </div>
         </div>
+
+        {(isSavings || expense.note) && (
+          <div className="mt-2.5 space-y-1.5">
+            {renderSavingsMeta(expense)}
+            <p className="break-words text-sm text-slate-600 dark:text-slate-300">
+              {expense.note || (
+                <span className="italic text-slate-400 dark:text-slate-500">
+                  {t('noNote')}
+                </span>
+              )}
+            </p>
+          </div>
+        )}
+        {!isSavings && !expense.note && (
+          <p className="mt-2 text-sm italic text-slate-400 dark:text-slate-500">
+            {t('noNote')}
+          </p>
+        )}
 
         <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
