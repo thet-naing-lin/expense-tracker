@@ -386,48 +386,89 @@ export function SavingsSection({
                       </p>
                     )}
 
-                    {(goal.extraNetSaved ?? 0) > 0 ? (
-                      <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
-                        <div
-                          className="h-full transition-all duration-300"
-                          style={{
-                            width: `${goal.monthlyPercent ?? 0}%`,
-                            backgroundColor: goal.color || '#06b6d4',
-                          }}
-                        />
-                        <div
-                          className="h-full bg-violet-500 transition-all duration-300"
-                          style={{
-                            width: `${goal.extraPercent ?? 0}%`,
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
-                        <div
-                          className="h-full rounded-full transition-all duration-300"
-                          style={{
-                            width: `${clampedPct}%`,
-                            backgroundColor: isComplete
-                              ? '#10b981'
-                              : goal.color || '#06b6d4',
-                          }}
-                        />
-                      </div>
-                    )}
+                    {(() => {
+                      const monthlyBarColor = goal.color || '#06b6d4';
+                      const extraBarColor =
+                        monthlyBarColor.toLowerCase() === '#8b5cf6'
+                          ? '#06b6d4'
+                          : '#8b5cf6';
+                      const hasExtra = (goal.extraNetSaved ?? 0) !== 0;
+                      const showDualBar = (goal.extraNetSaved ?? 0) > 0;
+                      const hasMonthlySeg = (goal.monthlyPercent ?? 0) > 0;
+                      const hasExtraSeg = (goal.extraPercent ?? 0) > 0;
 
-                    {(goal.extraNetSaved ?? 0) !== 0 && (
-                      <p className="tabular-nums mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        {t('potSourceBreakdown', {
-                          monthly: formatMoney(goal.monthlyNetSaved ?? 0, displayCurrency, {
-                            compact: true,
-                          }),
-                          extra: formatMoney(goal.extraNetSaved ?? 0, displayCurrency, {
-                            compact: true,
-                          }),
-                        })}
-                      </p>
-                    )}
+                      return (
+                        <>
+                          {showDualBar ? (
+                            <div className="mt-2 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
+                              {hasMonthlySeg && (
+                                <div
+                                  className={`h-full min-w-[6px] transition-all duration-300 ${
+                                    hasExtraSeg ? 'rounded-l-full' : 'rounded-full'
+                                  }`}
+                                  style={{
+                                    width: `${goal.monthlyPercent}%`,
+                                    backgroundColor: monthlyBarColor,
+                                  }}
+                                />
+                              )}
+                              {hasExtraSeg && (
+                                <div
+                                  className={`h-full min-w-[6px] transition-all duration-300 ${
+                                    hasMonthlySeg ? 'rounded-r-full' : 'rounded-full'
+                                  }`}
+                                  style={{
+                                    width: `${goal.extraPercent}%`,
+                                    backgroundColor: extraBarColor,
+                                  }}
+                                />
+                              )}
+                            </div>
+                          ) : (
+                            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
+                              <div
+                                className="h-full rounded-full transition-all duration-300"
+                                style={{
+                                  width: `${clampedPct}%`,
+                                  backgroundColor: isComplete
+                                    ? '#10b981'
+                                    : monthlyBarColor,
+                                }}
+                              />
+                            </div>
+                          )}
+
+                          {hasExtra && (
+                            <div className="tabular-nums mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                              <span className="inline-flex items-center gap-1">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: monthlyBarColor }}
+                                />
+                                <span>
+                                  {t('monthlySourcePill')}:{' '}
+                                  {formatMoney(goal.monthlyNetSaved ?? 0, displayCurrency, {
+                                    compact: true,
+                                  })}
+                                </span>
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: extraBarColor }}
+                                />
+                                <span>
+                                  {t('extraSourcePill')}:{' '}
+                                  {formatMoney(goal.extraNetSaved ?? 0, displayCurrency, {
+                                    compact: true,
+                                  })}
+                                </span>
+                              </span>
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                       <span className="tabular-nums font-medium">
