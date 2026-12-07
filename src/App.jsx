@@ -922,7 +922,6 @@ function AppContent() {
         displayCurrency={displayCurrency}
         currencyDisabled={dataLoading}
         onChangeDisplayCurrency={handleChangeDisplayCurrency}
-        onOpenMonthlyBudget={() => handleOpenBudgetModal('set')}
         onOpenCategories={() => {
           setCategoriesOpenedFromExpense(false);
           setCategoriesModalOpen(true);

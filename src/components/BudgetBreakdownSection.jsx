@@ -232,7 +232,7 @@ export function BudgetBreakdownSection({
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
               {t('budgetBreakdownTitle')}
             </h2>
-            <span className="mt-1 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className="mt-1 inline-block max-w-full break-words rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
               {periodBadgeLabel} • {headerRangeLabel}
             </span>
           </div>
@@ -330,17 +330,17 @@ export function BudgetBreakdownSection({
             </div>
           </div>
 
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex sm:justify-end">
             <div
               role="group"
               aria-label={t('budgetBreakdownTitle')}
-              className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800"
+              className="grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-0.5 sm:inline-flex sm:w-auto dark:border-slate-700 dark:bg-slate-800"
             >
               <button
                 type="button"
                 aria-pressed={viewMode === 'week'}
                 onClick={() => setViewMode('week')}
-                className={`inline-flex h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition sm:h-8 ${
+                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:h-8 ${
                   viewMode === 'week'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -353,7 +353,7 @@ export function BudgetBreakdownSection({
                 type="button"
                 aria-pressed={viewMode === 'day'}
                 onClick={() => setViewMode('day')}
-                className={`inline-flex h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition sm:h-8 ${
+                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:h-8 ${
                   viewMode === 'day'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -369,6 +369,20 @@ export function BudgetBreakdownSection({
             <div className="mt-2.5 divide-y divide-slate-100 rounded-xl border border-slate-200/80 dark:divide-slate-800 dark:border-slate-800">
               {weeks.map((week) => {
                 const weekOver = week.remainingBalance < 0;
+                const weekRemainingLabel = weekOver
+                  ? t('budgetOverBy', {
+                      amount: formatMoney(
+                        Math.abs(week.remainingBalance),
+                        displayCurrency
+                      ),
+                    })
+                  : t('budgetLeft', {
+                      amount: formatMoney(
+                        week.remainingBalance,
+                        displayCurrency
+                      ),
+                    });
+
                 return (
                   <div
                     key={week.weekNumber}
@@ -378,8 +392,8 @@ export function BudgetBreakdownSection({
                         : ''
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                           {t('weekNumberLabel', { num: week.weekNumber })}
                         </span>
@@ -403,27 +417,15 @@ export function BudgetBreakdownSection({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-2.5">
                         <span
-                          className={`tabular-nums text-xs font-bold ${
+                          className={`hidden tabular-nums text-xs font-bold sm:inline ${
                             weekOver
                               ? 'text-rose-600 dark:text-rose-400'
                               : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
-                          {weekOver
-                            ? t('budgetOverBy', {
-                                amount: formatMoney(
-                                  Math.abs(week.remainingBalance),
-                                  displayCurrency
-                                ),
-                              })
-                            : t('budgetLeft', {
-                                amount: formatMoney(
-                                  week.remainingBalance,
-                                  displayCurrency
-                                ),
-                              })}
+                          {weekRemainingLabel}
                         </span>
                         <button
                           type="button"
@@ -436,7 +438,7 @@ export function BudgetBreakdownSection({
                           aria-label={t('addDayBudgetLabel', {
                             date: t('weekNumberLabel', { num: week.weekNumber }),
                           })}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 sm:h-7 sm:text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 sm:h-7 sm:text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                         >
                           <Plus className="h-3 w-3" aria-hidden="true" />
                           <span>{t('editEntryBtn')}</span>
@@ -444,7 +446,24 @@ export function BudgetBreakdownSection({
                       </div>
                     </div>
 
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="mt-2 flex items-center justify-between gap-2 sm:hidden">
+                      <span
+                        className={`tabular-nums text-xs font-bold ${
+                          weekOver
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        {weekRemainingLabel}
+                      </span>
+                      <span className="tabular-nums text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        {t('budgetUsedPct', {
+                          pct: week.percentUsed.toFixed(0),
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:mt-2 dark:bg-slate-800">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           weekOver
@@ -623,20 +642,20 @@ function FragmentRowGroup({
             )}
           </div>
         </td>
-        <td className="tabular-nums order-3 col-span-1 min-w-0 whitespace-nowrap text-xs font-medium text-slate-700 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right dark:text-slate-300">
+        <td className="tabular-nums order-3 col-span-1 min-w-0 whitespace-nowrap text-[11px] font-medium text-slate-700 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right sm:text-xs dark:text-slate-300">
           <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
             {t('availableBudgetCol')}
           </span>
           {formatMoney(day.availableBudget, displayCurrency)}
         </td>
-        <td className="tabular-nums order-4 col-span-1 min-w-0 whitespace-nowrap text-center text-xs text-slate-600 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right dark:text-slate-300">
+        <td className="tabular-nums order-4 col-span-1 min-w-0 whitespace-nowrap text-center text-[11px] text-slate-600 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right sm:text-xs dark:text-slate-300">
           <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
             {t('spentCol')}
           </span>
           {day.spent > 0 ? `-${formatMoney(day.spent, displayCurrency)}` : '—'}
         </td>
         <td
-          className={`tabular-nums order-5 col-span-1 min-w-0 whitespace-nowrap text-right text-xs font-bold sm:order-none sm:table-cell sm:px-3 sm:py-2 ${
+          className={`tabular-nums order-5 col-span-1 min-w-0 whitespace-nowrap text-right text-[11px] font-bold sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-xs ${
             dayOver
               ? 'text-rose-600 dark:text-rose-400'
               : 'text-emerald-700 dark:text-emerald-400'
@@ -663,7 +682,7 @@ function FragmentRowGroup({
                   ? t('editDayBudgetLabel', { date: day.shortLabel })
                   : t('addDayBudgetLabel', { date: day.shortLabel })
               }
-              className={`inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition ${
+              className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition sm:h-7 sm:min-w-7 ${
                 isEditingDay
                   ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950'
                   : hasEntries

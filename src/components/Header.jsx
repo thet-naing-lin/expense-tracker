@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronRight,
   Download,
@@ -9,26 +10,24 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Tag,
-  Target,
   Wallet,
   X,
-} from 'lucide-react';
-import { CURRENCY_LIST } from '../lib/constants.js';
-import { LANGUAGES } from '../lib/i18n.js';
-import { useI18n } from '../lib/I18nContext.jsx';
-import { CustomSelect } from './CustomSelect.jsx';
-import { LanguageSelect } from './LanguageSelect.jsx';
-import { ThemeToggle } from './ThemeToggle.jsx';
+} from "lucide-react";
+import { CURRENCY_LIST } from "../lib/constants.js";
+import { LANGUAGES } from "../lib/i18n.js";
+import { useI18n } from "../lib/I18nContext.jsx";
+import { CustomSelect } from "./CustomSelect.jsx";
+import { LanguageSelect } from "./LanguageSelect.jsx";
+import { ThemeToggle } from "./ThemeToggle.jsx";
 
 export function Header({
   userEmail,
   isDemoMode,
-  theme = 'light',
+  theme = "light",
   onToggleTheme,
   displayCurrency,
   currencyDisabled,
   onChangeDisplayCurrency,
-  onOpenMonthlyBudget,
   onOpenCategories,
   onOpenCurrencySettings,
   onOpenExport,
@@ -39,16 +38,35 @@ export function Header({
 }) {
   const { language, setLanguage, t, tCurrency } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuTriggerRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const mobileBackdropRef = useRef(null);
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
     function handleKeyDown(e) {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         setMobileMenuOpen(false);
       }
     }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    function handlePointerDown(e) {
+      if (
+        typeof Node !== "undefined" &&
+        e?.target instanceof Node &&
+        (menuTriggerRef.current?.contains(e.target) ||
+          mobileMenuRef.current?.contains(e.target) ||
+          mobileBackdropRef.current?.contains(e.target))
+      ) {
+        return;
+      }
+      setMobileMenuOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
   }, [mobileMenuOpen]);
 
   function runAndClose(action) {
@@ -62,16 +80,19 @@ export function Header({
         {/* Brand */}
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs sm:h-9 sm:w-9 dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-500/30">
-            <Wallet className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+            <Wallet
+              className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5"
+              aria-hidden="true"
+            />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
-                {t('appName')}
+                {t("appName")}
               </span>
               {isDemoMode && (
                 <span className="hidden shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 sm:inline-flex dark:bg-amber-950/70 dark:text-amber-300">
-                  {t('demoBadge')}
+                  {t("demoBadge")}
                 </span>
               )}
             </div>
@@ -85,54 +106,49 @@ export function Header({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Desktop tool links (xl+ so tablet & laptop never crowd the brand) */}
           <nav
-            aria-label={t('toolsSection')}
+            aria-label={t("toolsSection")}
             className="hidden items-center gap-0.5 xl:flex"
           >
             <button
               type="button"
-              onClick={onOpenMonthlyBudget}
-              aria-label={t('monthlySpendingBudgetTitle')}
-              title={t('monthlySpendingBudgetTitle')}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <Target className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-              <span>{t('budgetBtn')}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={onOpenCategories}
-              aria-label={t('manageCategoriesLabel')}
-              title={t('manageCategoriesLabel')}
+              aria-label={t("manageCategoriesLabel")}
+              title={t("manageCategoriesLabel")}
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
-              <Tag className="h-4 w-4 text-slate-400 dark:text-slate-400" aria-hidden="true" />
-              <span>{t('categoriesBtn')}</span>
+              <Tag
+                className="h-4 w-4 text-slate-400 dark:text-slate-400"
+                aria-hidden="true"
+              />
+              <span>{t("categoriesBtn")}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenCurrencySettings}
-              aria-label={t('currencySettingsLabel')}
-              title={t('currencySettingsLabel')}
+              aria-label={t("currencySettingsLabel")}
+              title={t("currencySettingsLabel")}
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <SlidersHorizontal
                 className="h-4 w-4 text-slate-400 dark:text-slate-400"
                 aria-hidden="true"
               />
-              <span>{t('ratesBtn')}</span>
+              <span>{t("ratesBtn")}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenExport}
-              aria-label={t('exportExpensesLabel')}
-              title={t('exportExpensesLabel')}
+              aria-label={t("exportExpensesLabel")}
+              title={t("exportExpensesLabel")}
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
-              <Download className="h-4 w-4 text-slate-400 dark:text-slate-400" aria-hidden="true" />
-              <span>{t('exportBtn')}</span>
+              <Download
+                className="h-4 w-4 text-slate-400 dark:text-slate-400"
+                aria-hidden="true"
+              />
+              <span>{t("exportBtn")}</span>
             </button>
           </nav>
 
@@ -143,11 +159,11 @@ export function Header({
 
           {/* Display Currency Select (always 1 tap on mobile, tablet & desktop) */}
           <label htmlFor="global-currency-select" className="sr-only">
-            {t('displayCurrencyLabel')}
+            {t("displayCurrencyLabel")}
           </label>
           <CustomSelect
             id="global-currency-select"
-            ariaLabel={t('displayCurrencyLabel')}
+            ariaLabel={t("displayCurrencyLabel")}
             value={displayCurrency}
             onChange={onChangeDisplayCurrency}
             disabled={currencyDisabled}
@@ -179,12 +195,12 @@ export function Header({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              aria-label={t('syncExpensesLabel')}
-              title={t('syncExpensesLabel')}
+              aria-label={t("syncExpensesLabel")}
+              title={t("syncExpensesLabel")}
               className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 xl:inline-flex dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
             </button>
@@ -197,15 +213,15 @@ export function Header({
             className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{t('addExpense')}</span>
+            <span>{t("addExpense")}</span>
           </button>
 
           {/* Desktop Sign Out */}
           <button
             type="button"
             onClick={onSignOut}
-            aria-label={isDemoMode ? t('exitDemoLabel') : t('signOutLabel')}
-            title={isDemoMode ? t('exitDemoLabel') : t('signOutLabel')}
+            aria-label={isDemoMode ? t("exitDemoLabel") : t("signOutLabel")}
+            title={isDemoMode ? t("exitDemoLabel") : t("signOutLabel")}
             className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 xl:inline-flex dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -213,9 +229,12 @@ export function Header({
 
           {/* Phone & Tablet Menu Trigger */}
           <button
+            ref={menuTriggerRef}
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? t('closeMenuLabel') : t('openMenuLabel')}
+            aria-label={
+              mobileMenuOpen ? t("closeMenuLabel") : t("openMenuLabel")
+            }
             aria-expanded={mobileMenuOpen}
             aria-haspopup="menu"
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100/90 text-slate-700 transition hover:bg-slate-200/80 xl:hidden dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -232,14 +251,21 @@ export function Header({
       {/* Phone & Tablet Dropdown Popover Menu */}
       {mobileMenuOpen && (
         <>
+          {typeof document !== "undefined" &&
+            createPortal(
+              <div
+                ref={mobileBackdropRef}
+                data-testid="mobile-menu-backdrop"
+                className="fixed inset-0 top-14 z-20 bg-slate-900/20 backdrop-blur-[1px] sm:top-16 xl:hidden dark:bg-slate-950/50"
+                aria-hidden="true"
+                onClick={() => setMobileMenuOpen(false)}
+              />,
+              document.body,
+            )}
           <div
-            className="fixed inset-0 top-14 z-30 bg-slate-900/20 backdrop-blur-[1px] sm:top-16 xl:hidden dark:bg-slate-950/50"
-            aria-hidden="true"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div
+            ref={mobileMenuRef}
             role="menu"
-            aria-label={t('toolsSection')}
+            aria-label={t("toolsSection")}
             className="absolute right-3 left-3 top-15 z-40 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:right-6 sm:left-auto sm:top-17 sm:w-80 xl:hidden dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="border-b border-slate-100 px-2 pb-2.5 dark:border-slate-800">
@@ -251,7 +277,7 @@ export function Header({
             {/* Segmented Language Selector */}
             <div className="py-2.5">
               <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                {t('languageLabel')}
+                {t("languageLabel")}
               </p>
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
                 {LANGUAGES.map((lang) => {
@@ -263,8 +289,8 @@ export function Header({
                       onClick={() => setLanguage(lang.code)}
                       className={`h-8 rounded-lg text-xs font-semibold transition ${
                         active
-                          ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                          ? "bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100"
+                          : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                       }`}
                     >
                       {lang.nativeName}
@@ -278,27 +304,17 @@ export function Header({
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => runAndClose(onOpenMonthlyBudget)}
-                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Target className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                  <span>{t('monthlySpendingBudgetTitle')}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
                 onClick={() => runAndClose(onOpenCategories)}
                 className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <span className="flex items-center gap-2.5">
                   <Tag className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                  <span>{t('categoriesBtn')}</span>
+                  <span>{t("categoriesBtn")}</span>
                 </span>
-                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                <ChevronRight
+                  className="h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
               </button>
 
               <button
@@ -312,9 +328,12 @@ export function Header({
                     className="h-4 w-4 text-slate-400"
                     aria-hidden="true"
                   />
-                  <span>{t('currencySettingsTitle')}</span>
+                  <span>{t("currencySettingsTitle")}</span>
                 </span>
-                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                <ChevronRight
+                  className="h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
               </button>
 
               <button
@@ -324,10 +343,16 @@ export function Header({
                 className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <span className="flex items-center gap-2.5">
-                  <Download className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                  <span>{t('exportBackupTitle')}</span>
+                  <Download
+                    className="h-4 w-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <span>{t("exportBackupTitle")}</span>
                 </span>
-                <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                <ChevronRight
+                  className="h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
               </button>
 
               {!isDemoMode && (
@@ -341,11 +366,11 @@ export function Header({
                   <span className="flex items-center gap-2.5">
                     <RefreshCw
                       className={`h-4 w-4 text-slate-400 ${
-                        isRefreshing ? 'animate-spin' : ''
+                        isRefreshing ? "animate-spin" : ""
                       }`}
                       aria-hidden="true"
                     />
-                    <span>{t('syncExpensesLabel')}</span>
+                    <span>{t("syncExpensesLabel")}</span>
                   </span>
                 </button>
               )}
@@ -359,7 +384,7 @@ export function Header({
                 className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>{isDemoMode ? t('exitDemo') : t('signOutLabel')}</span>
+                <span>{isDemoMode ? t("exitDemo") : t("signOutLabel")}</span>
               </button>
             </div>
           </div>

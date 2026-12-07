@@ -364,6 +364,18 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
+    // Clicking the backdrop outside the menu closes it
+    await user.click(screen.getByRole('button', { name: /open menu/i }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.click(screen.getByTestId('mobile-menu-backdrop'));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    // Clicking another header element outside the menu also closes it
+    await user.click(screen.getByRole('button', { name: /open menu/i }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.click(brandTitle);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: /open menu/i }));
     const reopenedMenu = screen.getByRole('menu');
     await user.click(
@@ -872,7 +884,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(weekEditDialog).getByRole('button', { name: /^cancel$/i })
     );
 
-    // Clear the cycle budget and verify header button still opens Spending Budget dialog
+    // Clear the cycle budget and verify header no longer has a budget button while budget controls still reopen the dialog
     await user.click(
       screen.getByRole('button', { name: /edit monthly budget/i })
     );
@@ -882,12 +894,15 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(within(reopenDialog).getByRole('button', { name: /^clear$/i }));
 
     expect(
-      screen.getAllByRole('button', { name: /set monthly budget/i }).length
-    ).toBeGreaterThan(0);
+      screen.queryByRole('button', { name: /^spending budget$/i })
+    ).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: /^spending budget$/i })
-    );
+    const setBudgetButtons = screen.getAllByRole('button', {
+      name: /set monthly budget/i,
+    });
+    expect(setBudgetButtons.length).toBeGreaterThan(0);
+
+    await user.click(setBudgetButtons[0]);
     expect(
       screen.getByRole('dialog', { name: /spending budget/i })
     ).toBeInTheDocument();
