@@ -379,6 +379,9 @@ function AppContent() {
       setPendingSyncCount(pendingBefore.length);
 
       if (cached) {
+        if (cached.settings && !lastSyncedSettingsRef.current?.updated_at) {
+          lastSyncedSettingsRef.current = cached.settings;
+        }
         const overlaid = overlayPendingOpsOnSnapshot(cached, pendingBefore);
         applySnapshotToState(overlaid, {
           fromServer: pendingBefore.length === 0,
@@ -480,6 +483,35 @@ function AppContent() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [activeUserId, session, isDemoMode, loadAccountData, showToast, t]);
+
+  // Retry pending outbox automatically if mobile connectivity settled slowly after 'online'
+  useEffect(() => {
+    if (
+      !activeUserId ||
+      isDemoMode ||
+      !isOnline ||
+      pendingSyncCount === 0 ||
+      syncReauthRequired
+    ) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      loadAccountData(activeUserId, {
+        silent: true,
+        notifyOfflineSynced: true,
+      });
+    }, 4000);
+
+    return () => clearTimeout(timer);
+  }, [
+    activeUserId,
+    isDemoMode,
+    isOnline,
+    pendingSyncCount,
+    syncReauthRequired,
+    loadAccountData,
+  ]);
 
   function handleEnterDemo() {
     const demoSettings = createInitialDemoSettings();
@@ -598,14 +630,37 @@ function AppContent() {
         await loadAccountData(activeUserId, { silent: true });
         return { synced: true, conflicts: pushResult.conflicts };
       }
+
+      let reconciledExpenses = normalizedSnapshot.expenses;
+      let reconciledIncomes = normalizedSnapshot.incomes;
+      let reconciledGoals = normalizedSnapshot.savingsGoals;
+      for (const item of pushResult.updatedRecords || []) {
+        if (item.entity === 'expense') {
+          reconciledExpenses = reconciledExpenses.map((e) =>
+            e.id === item.record.id ? item.record : e
+          );
+        } else if (item.entity === 'income') {
+          reconciledIncomes = reconciledIncomes.map((i) =>
+            i.id === item.record.id ? item.record : i
+          );
+        } else if (item.entity === 'savings_goal') {
+          reconciledGoals = reconciledGoals.map((g) =>
+            g.id === item.record.id ? item.record : g
+          );
+        }
+      }
+
       const syncedSnapshot = {
         ...normalizedSnapshot,
+        expenses: sortExpensesNewestFirst(reconciledExpenses),
+        incomes: sortIncomesNewestFirst(reconciledIncomes),
+        savingsGoals: reconciledGoals,
+        settings: pushResult.updatedSettings || normalizedSnapshot.settings,
         lastSyncedAt: new Date().toISOString(),
       };
-      snapshotRef.current.lastSyncedAt = syncedSnapshot.lastSyncedAt;
-      if (fromServerSettings) {
-        lastSyncedSettingsRef.current = syncedSnapshot.settings;
-      }
+      applySnapshotToState(syncedSnapshot, {
+        fromServer: Boolean(fromServerSettings || pushResult.updatedSettings),
+      });
       await saveCachedSnapshot(activeUserId, syncedSnapshot);
       return { synced: true, conflicts: [] };
     }

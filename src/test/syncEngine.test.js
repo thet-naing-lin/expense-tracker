@@ -303,6 +303,80 @@ describe('Offline outbox & multi-device conflict resolution', () => {
     );
   });
 
+  it('applies Last-Edit-Wins via client_updated_at even when earlier-editing device syncs first', async () => {
+    // Device A edited offline at 09:00 and came online first at 10:00 (server updated_at = 10:00, client_updated_at = 09:00).
+    // Device B edited offline at 09:30 (truly LAST edit) and came online second at 10:05.
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-true-lww',
+      payload: {
+        amount: 99,
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-07',
+        note: 'Device B edited later at 09:30',
+      },
+      baseUpdatedAt: '2026-12-07T08:00:00.000Z',
+      clientUpdatedAt: '2026-12-07T09:30:00.000Z',
+    });
+
+    const updateSpy = vi.fn();
+    const mockClient = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: (state) => {
+            if (state.op === 'select') {
+              return {
+                data: {
+                  id: 'exp-true-lww',
+                  user_id: 'u1',
+                  amount: '50',
+                  currency: 'USD',
+                  category: 'Food',
+                  expense_date: '2026-12-07',
+                  note: 'Device A edited at 09:00 but synced at 10:00',
+                  savings_goal_id: null,
+                  savings_type: 'deposit',
+                  savings_source: 'monthly',
+                  client_updated_at: '2026-12-07T09:00:00.000Z',
+                  updated_at: '2026-12-07T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            if (state.op === 'update') {
+              updateSpy(state.payload);
+              return {
+                data: {
+                  id: 'exp-true-lww',
+                  user_id: 'u1',
+                  ...state.payload,
+                  updated_at: '2026-12-07T10:05:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const res = await flushOutbox('u1', mockClient);
+    expect(res.status).toBe('synced');
+    expect(res.conflicts).toEqual([
+      { entity: 'expense', recordId: 'exp-true-lww', resolution: 'local_wins' },
+    ]);
+    expect(updateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 99,
+        note: 'Device B edited later at 09:30',
+        client_updated_at: '2026-12-07T09:30:00.000Z',
+      })
+    );
+  });
+
   it('restores an offline-edited item if another device deleted it while offline', async () => {
     await enqueueOutboxOp('u1', {
       entity: 'expense',

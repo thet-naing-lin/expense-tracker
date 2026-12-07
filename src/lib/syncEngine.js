@@ -33,6 +33,7 @@ import {
 import { supabase } from './supabaseClient.js';
 
 const inFlightSyncs = new Map();
+const inFlightFlushes = new Map();
 
 export function isNavigatorOnline() {
   if (typeof navigator === 'undefined') return true;
@@ -214,11 +215,14 @@ export function mergeUserSettings({
   }
 
   const base = baseSettings || remoteSettings;
-  const remoteMs = toTimestampMs(remoteSettings.updated_at);
+  const remoteServerMs = toTimestampMs(remoteSettings.updated_at);
+  const remoteEditMs = toTimestampMs(
+    remoteSettings.client_updated_at || remoteSettings.updated_at
+  );
   const baseMs = toTimestampMs(baseSettings?.updated_at);
   const localMs = toTimestampMs(clientUpdatedAt);
-  const remoteChangedSinceBase = !baseSettings || remoteMs > baseMs;
-  const localNewerThanRemote = !remoteChangedSinceBase || localMs >= remoteMs;
+  const remoteChangedSinceBase = !baseSettings || remoteServerMs > baseMs;
+  const localNewerThanRemote = !remoteChangedSinceBase || localMs >= remoteEditMs;
 
   const scalarFields = [
     'display_currency',
@@ -335,7 +339,11 @@ function getEntityHandlers(entity) {
 }
 
 async function createWithRecovery(handlers, userId, recordId, payload, clientUpdatedAt, client) {
-  const createPayload = recordId ? { ...payload, id: recordId } : payload;
+  const createPayload = {
+    ...payload,
+    ...(recordId ? { id: recordId } : {}),
+    ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+  };
   try {
     return {
       record: await handlers.create(userId, createPayload, client),
@@ -358,8 +366,19 @@ async function createWithRecovery(handlers, userId, recordId, payload, clientUpd
     if (isDuplicateKeyError(err) && recordId) {
       const remote = await handlers.fetchById(userId, recordId, client);
       if (remote) {
-        if (toTimestampMs(clientUpdatedAt) > toTimestampMs(remote.updated_at)) {
-          const updated = await handlers.update(userId, recordId, payload, client);
+        const remoteEditMs = toTimestampMs(
+          remote.client_updated_at || remote.updated_at
+        );
+        if (toTimestampMs(clientUpdatedAt) > remoteEditMs) {
+          const updated = await handlers.update(
+            userId,
+            recordId,
+            {
+              ...payload,
+              ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+            },
+            client
+          );
           return { record: updated, conflict: null };
         }
         return { record: remote, conflict: null };
@@ -374,6 +393,10 @@ async function updateWithConflictResolution(op, client) {
   const { userId, entity, recordId, payload, baseUpdatedAt, clientUpdatedAt } = op;
   const handlers = getEntityHandlers(entity);
   if (!handlers) return { conflict: null };
+
+  const updatePayload = clientUpdatedAt
+    ? { ...payload, client_updated_at: clientUpdatedAt }
+    : payload;
 
   // Check remote state before overwriting if we have a baseUpdatedAt (offline/queued update)
   if (baseUpdatedAt) {
@@ -398,13 +421,16 @@ async function updateWithConflictResolution(op, client) {
       };
     }
 
-    const remoteMs = toTimestampMs(remote.updated_at);
+    const remoteServerMs = toTimestampMs(remote.updated_at);
     const baseMs = toTimestampMs(baseUpdatedAt);
-    if (remoteMs > baseMs) {
+    if (remoteServerMs > baseMs) {
+      const remoteEditMs = toTimestampMs(
+        remote.client_updated_at || remote.updated_at
+      );
       const localMs = toTimestampMs(clientUpdatedAt);
-      if (localMs >= remoteMs) {
+      if (localMs >= remoteEditMs) {
         // Local edit is newer -> overwrite remote
-        const updated = await handlers.update(userId, recordId, payload, client);
+        const updated = await handlers.update(userId, recordId, updatePayload, client);
         return {
           record: updated,
           conflict: {
@@ -427,7 +453,7 @@ async function updateWithConflictResolution(op, client) {
   }
 
   try {
-    const updated = await handlers.update(userId, recordId, payload, client);
+    const updated = await handlers.update(userId, recordId, updatePayload, client);
     return { record: updated, conflict: null };
   } catch (err) {
     if (isNotFoundError(err)) {
@@ -449,7 +475,7 @@ async function updateWithConflictResolution(op, client) {
       };
     }
     if (isForeignKeyError(err) && handlers.sanitizeFkErrorPayload) {
-      const cleaned = handlers.sanitizeFkErrorPayload(payload);
+      const cleaned = handlers.sanitizeFkErrorPayload(updatePayload);
       const updated = await handlers.update(userId, recordId, cleaned, client);
       return {
         record: updated,
@@ -484,7 +510,14 @@ async function processSingleOutboxOp(op, client) {
       changedKeys: op.changedKeys,
       clientUpdatedAt: op.clientUpdatedAt,
     });
-    const saved = await saveUserSettings(op.userId, merged, client);
+    const saved = await saveUserSettings(
+      op.userId,
+      {
+        ...merged,
+        ...(op.clientUpdatedAt ? { client_updated_at: op.clientUpdatedAt } : {}),
+      },
+      client
+    );
     return {
       settings: saved,
       conflicts,
@@ -644,6 +677,8 @@ export async function flushOutbox(userId, client = supabase) {
       flushedCount: 0,
       remainingCount: ops.length,
       conflicts: [],
+      updatedRecords: [],
+      updatedSettings: null,
     };
   }
 
@@ -654,61 +689,92 @@ export async function flushOutbox(userId, client = supabase) {
       flushedCount: 0,
       remainingCount: ops.length,
       conflicts: [],
+      updatedRecords: [],
+      updatedSettings: null,
     };
   }
 
-  const ops = await getOutboxOps(userId);
-  const conflicts = [];
-  let flushedCount = 0;
-
-  for (const op of ops) {
-    try {
-      const result = await processSingleOutboxOp(op, client);
-      if (result?.conflict) {
-        conflicts.push(result.conflict);
-      }
-      if (Array.isArray(result?.conflicts) && result.conflicts.length > 0) {
-        conflicts.push(...result.conflicts);
-      }
-      await removeOutboxOp(op.opId);
-      flushedCount += 1;
-    } catch (error) {
-      await markOutboxOpAttempt(op, error?.message || 'Sync error');
-      const remaining = await getOutboxOps(userId);
-      if (isAuthError(error)) {
-        return {
-          status: 'auth_required',
-          flushedCount,
-          remainingCount: remaining.length,
-          conflicts,
-          error,
-        };
-      }
-      if (isNetworkError(error)) {
-        return {
-          status: 'offline',
-          flushedCount,
-          remainingCount: remaining.length,
-          conflicts,
-          error,
-        };
-      }
-      return {
-        status: 'error',
-        flushedCount,
-        remainingCount: remaining.length,
-        conflicts,
-        error,
-      };
-    }
+  if (inFlightFlushes.has(userId)) {
+    return inFlightFlushes.get(userId);
   }
 
-  return {
-    status: 'synced',
-    flushedCount,
-    remainingCount: 0,
-    conflicts,
-  };
+  const runFlush = (async () => {
+    const ops = await getOutboxOps(userId);
+    const conflicts = [];
+    const updatedRecords = [];
+    let updatedSettings = null;
+    let flushedCount = 0;
+
+    for (const op of ops) {
+      try {
+        const result = await processSingleOutboxOp(op, client);
+        if (result?.conflict) {
+          conflicts.push(result.conflict);
+        }
+        if (Array.isArray(result?.conflicts) && result.conflicts.length > 0) {
+          conflicts.push(...result.conflicts);
+        }
+        if (result?.record) {
+          updatedRecords.push({ entity: op.entity, record: result.record });
+        }
+        if (result?.settings) {
+          updatedSettings = result.settings;
+        }
+        await removeOutboxOp(op.opId);
+        flushedCount += 1;
+      } catch (error) {
+        await markOutboxOpAttempt(op, error?.message || 'Sync error');
+        const remaining = await getOutboxOps(userId);
+        if (isAuthError(error)) {
+          return {
+            status: 'auth_required',
+            flushedCount,
+            remainingCount: remaining.length,
+            conflicts,
+            updatedRecords,
+            updatedSettings,
+            error,
+          };
+        }
+        if (isNetworkError(error)) {
+          return {
+            status: 'offline',
+            flushedCount,
+            remainingCount: remaining.length,
+            conflicts,
+            updatedRecords,
+            updatedSettings,
+            error,
+          };
+        }
+        return {
+          status: 'error',
+          flushedCount,
+          remainingCount: remaining.length,
+          conflicts,
+          updatedRecords,
+          updatedSettings,
+          error,
+        };
+      }
+    }
+
+    return {
+      status: 'synced',
+      flushedCount,
+      remainingCount: 0,
+      conflicts,
+      updatedRecords,
+      updatedSettings,
+    };
+  })();
+
+  inFlightFlushes.set(userId, runFlush);
+  try {
+    return await runFlush;
+  } finally {
+    inFlightFlushes.delete(userId);
+  }
 }
 
 /**

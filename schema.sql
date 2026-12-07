@@ -273,9 +273,13 @@ create table if not exists public.savings_goals (
   target_amount numeric(18, 4) not null check (target_amount > 0),
   currency text not null check (currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')),
   color text not null default '#06b6d4' check (char_length(color) <= 20),
+  client_updated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.savings_goals
+  add column if not exists client_updated_at timestamptz;
 
 create index if not exists idx_savings_goals_user_created
   on public.savings_goals (user_id, created_at asc);
@@ -294,9 +298,13 @@ create table if not exists public.expenses (
   savings_goal_id uuid references public.savings_goals(id) on delete set null,
   savings_type text not null default 'deposit' check (savings_type in ('deposit', 'withdrawal')),
   savings_source text not null default 'monthly' check (savings_source in ('monthly', 'extra')),
+  client_updated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.expenses
+  add column if not exists client_updated_at timestamptz;
 
 -- Safe upgrade if public.expenses existed with the old 7-category check constraint
 do $$
@@ -407,9 +415,13 @@ create table if not exists public.user_settings (
   custom_categories jsonb not null default '[]'::jsonb check (
     public.is_valid_custom_categories(custom_categories)
   ),
+  client_updated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.user_settings
+  add column if not exists client_updated_at timestamptz;
 
 -- Safe upgrade if public.user_settings existed before Monthly Goals / Budget / Custom Categories were added
 alter table public.user_settings
@@ -529,10 +541,14 @@ create table if not exists public.incomes (
   savings_goal_id uuid references public.savings_goals(id) on delete set null,
   linked_savings_expense_id uuid references public.expenses(id) on delete set null,
   linked_budget_entry_id text,
+  client_updated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint incomes_split_sum_check check (saved_amount + spending_amount <= amount + 0.0001)
 );
+
+alter table public.incomes
+  add column if not exists client_updated_at timestamptz;
 
 create index if not exists idx_incomes_user_date
   on public.incomes (user_id, income_date desc, created_at desc);
