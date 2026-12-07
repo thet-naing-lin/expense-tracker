@@ -1,0 +1,580 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  enqueueOutboxOp,
+  getCachedSnapshot,
+  getOutboxOps,
+  resetOfflineDbForTests,
+  saveCachedSnapshot,
+} from '../lib/offlineDb.js';
+import {
+  flushOutbox,
+  mergeUserSettings,
+  overlayPendingOpsOnSnapshot,
+  syncAccount,
+} from '../lib/syncEngine.js';
+
+function createQueryChain(handlers = {}) {
+  const state = {
+    op: null,
+    payload: null,
+    filters: {},
+  };
+  const chain = {
+    select: vi.fn(() => {
+      if (!state.op) state.op = 'select';
+      return chain;
+    }),
+    insert: vi.fn((rows) => {
+      state.op = 'insert';
+      state.payload = rows;
+      return chain;
+    }),
+    update: vi.fn((patch) => {
+      state.op = 'update';
+      state.payload = patch;
+      return chain;
+    }),
+    delete: vi.fn(() => {
+      state.op = 'delete';
+      return chain;
+    }),
+    upsert: vi.fn((row) => {
+      state.op = 'upsert';
+      state.payload = row;
+      return chain;
+    }),
+    eq: vi.fn((col, val) => {
+      state.filters[col] = val;
+      return chain;
+    }),
+    order: vi.fn(() => chain),
+    range: vi.fn(() => chain),
+    single: vi.fn(async () => handlers.execute(state)),
+    maybeSingle: vi.fn(async () => handlers.execute(state)),
+    then: (resolve, reject) =>
+      Promise.resolve(handlers.execute(state)).then(resolve, reject),
+  };
+  return chain;
+}
+
+describe('Offline outbox & multi-device conflict resolution', () => {
+  beforeEach(async () => {
+    await resetOfflineDbForTests();
+    vi.restoreAllMocks();
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    });
+  });
+
+  it('coalesces create+update, create+delete, update+update, and category_rename in outbox', async () => {
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'create',
+      recordId: 'exp-1',
+      payload: {
+        amount: 10,
+        currency: 'USD',
+        category: 'Cafe',
+        expense_date: '2026-12-07',
+        note: 'Latte',
+      },
+      clientUpdatedAt: '2026-12-07T10:00:00.000Z',
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-1',
+      payload: {
+        amount: 12,
+        currency: 'USD',
+        category: 'Cafe',
+        expense_date: '2026-12-07',
+        note: 'Large Latte',
+      },
+      clientUpdatedAt: '2026-12-07T10:01:00.000Z',
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'category_rename',
+      action: 'rename',
+      payload: { oldName: 'Cafe', newName: 'Coffee' },
+    });
+
+    let ops = await getOutboxOps('u1');
+    expect(ops).toHaveLength(2);
+    expect(ops[0].action).toBe('create');
+    expect(ops[0].payload.amount).toBe(12);
+    expect(ops[0].payload.category).toBe('Coffee');
+
+    // Deleting an unsynced create cancels it completely
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'delete',
+      recordId: 'exp-1',
+    });
+
+    ops = await getOutboxOps('u1');
+    expect(ops).toHaveLength(1);
+    expect(ops[0].entity).toBe('category_rename');
+
+    // Multiple updates on an existing server record preserve earliest baseUpdatedAt
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-server',
+      payload: { note: 'First edit' },
+      baseUpdatedAt: '2026-12-07T08:00:00.000Z',
+      clientUpdatedAt: '2026-12-07T10:05:00.000Z',
+    });
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-server',
+      payload: { note: 'Second edit' },
+      baseUpdatedAt: '2026-12-07T10:05:00.000Z',
+      clientUpdatedAt: '2026-12-07T10:06:00.000Z',
+    });
+
+    ops = await getOutboxOps('u1');
+    const serverEdit = ops.find((o) => o.recordId === 'exp-server');
+    expect(serverEdit.baseUpdatedAt).toBe('2026-12-07T08:00:00.000Z');
+    expect(serverEdit.payload.note).toBe('Second edit');
+  });
+
+  it('3-way merges user_settings across devices without losing categories or budget entries', () => {
+    const baseSettings = {
+      display_currency: 'USD',
+      exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+      monthly_savings_goal: 200,
+      monthly_savings_goal_currency: 'USD',
+      monthly_spending_budget: 500,
+      monthly_spending_budget_currency: 'USD',
+      spending_budget_config: { period_type: 'monthly', start_date: null, end_date: null },
+      spending_budget_entries: [
+        { id: 'b1', amount: 500, currency: 'USD', entry_date: '2026-12-01', note: 'Base' },
+      ],
+      custom_categories: [{ name: 'Gym', color: '#10b981', icon: 'Heart' }],
+      updated_at: '2026-12-07T08:00:00.000Z',
+    };
+
+    // Device A offline: adds "Coffee" category & budget entry b2, switches currency to SGD
+    const localSettings = {
+      ...baseSettings,
+      display_currency: 'SGD',
+      spending_budget_entries: [
+        ...baseSettings.spending_budget_entries,
+        { id: 'b2', amount: 50, currency: 'USD', entry_date: '2026-12-05', note: 'Device A top-up' },
+      ],
+      custom_categories: [
+        ...baseSettings.custom_categories,
+        { name: 'Coffee', color: '#f59e0b', icon: 'Coffee' },
+      ],
+      updated_at: '2026-12-07T09:00:00.000Z',
+    };
+
+    // Device B online earlier: adds "Books" category & budget entry b3, changes monthly goal to 400
+    const remoteSettings = {
+      ...baseSettings,
+      monthly_savings_goal: 400,
+      spending_budget_entries: [
+        ...baseSettings.spending_budget_entries,
+        { id: 'b3', amount: 100, currency: 'USD', entry_date: '2026-12-06', note: 'Device B top-up' },
+      ],
+      custom_categories: [
+        ...baseSettings.custom_categories,
+        { name: 'Books', color: '#6366f1', icon: 'BookOpen' },
+      ],
+      updated_at: '2026-12-07T10:00:00.000Z',
+    };
+
+    const { merged, conflicts } = mergeUserSettings({
+      baseSettings,
+      localSettings,
+      remoteSettings,
+      changedKeys: ['display_currency', 'custom_categories', 'spending_budget_entries'],
+      clientUpdatedAt: '2026-12-07T09:00:00.000Z',
+    });
+
+    expect(conflicts).toHaveLength(0);
+    expect(merged.display_currency).toBe('SGD');
+    expect(merged.monthly_savings_goal).toBe(400);
+    expect(merged.custom_categories.map((c) => c.name)).toEqual([
+      'Gym',
+      'Books',
+      'Coffee',
+    ]);
+    expect(merged.spending_budget_entries.map((e) => e.id)).toEqual([
+      'b1',
+      'b3',
+      'b2',
+    ]);
+  });
+
+  it('resolves edit-vs-edit multi-device conflicts using Last-Write-Wins', async () => {
+    // Case 1: Remote is newer -> remote wins, update is skipped
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-conflict',
+      payload: {
+        amount: 25,
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-07',
+        note: 'Older offline edit',
+      },
+      baseUpdatedAt: '2026-12-07T08:00:00.000Z',
+      clientUpdatedAt: '2026-12-07T09:00:00.000Z',
+    });
+
+    const updateSpy = vi.fn();
+    const mockClientRemoteWins = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: (state) => {
+            if (state.op === 'select') {
+              return {
+                data: {
+                  id: 'exp-conflict',
+                  user_id: 'u1',
+                  amount: '30',
+                  currency: 'USD',
+                  category: 'Food',
+                  expense_date: '2026-12-07',
+                  note: 'Newer laptop edit',
+                  savings_goal_id: null,
+                  savings_type: 'deposit',
+                  savings_source: 'monthly',
+                  updated_at: '2026-12-07T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            if (state.op === 'update') {
+              updateSpy(state.payload);
+              return {
+                data: {
+                  id: state.filters.id || 'exp-conflict-2',
+                  user_id: 'u1',
+                  ...state.payload,
+                  updated_at: '2026-12-07T11:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const res1 = await flushOutbox('u1', mockClientRemoteWins);
+    expect(res1.status).toBe('synced');
+    expect(res1.conflicts).toEqual([
+      { entity: 'expense', recordId: 'exp-conflict', resolution: 'remote_wins' },
+    ]);
+    expect(updateSpy).not.toHaveBeenCalled();
+
+    // Case 2: Local is newer -> local wins, pushes update
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-conflict-2',
+      payload: {
+        amount: 45,
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-07',
+        note: 'Newer phone edit',
+      },
+      baseUpdatedAt: '2026-12-07T08:00:00.000Z',
+      clientUpdatedAt: '2026-12-07T11:00:00.000Z',
+    });
+
+    const res2 = await flushOutbox('u1', mockClientRemoteWins);
+    expect(res2.status).toBe('synced');
+    expect(res2.conflicts).toEqual([
+      { entity: 'expense', recordId: 'exp-conflict-2', resolution: 'local_wins' },
+    ]);
+    expect(updateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 45, note: 'Newer phone edit' })
+    );
+  });
+
+  it('applies Last-Edit-Wins via client_updated_at even when earlier-editing device syncs first', async () => {
+    // Device A edited offline at 09:00 and came online first at 10:00 (server updated_at = 10:00, client_updated_at = 09:00).
+    // Device B edited offline at 09:30 (truly LAST edit) and came online second at 10:05.
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-true-lww',
+      payload: {
+        amount: 99,
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-07',
+        note: 'Device B edited later at 09:30',
+      },
+      baseUpdatedAt: '2026-12-07T08:00:00.000Z',
+      clientUpdatedAt: '2026-12-07T09:30:00.000Z',
+    });
+
+    const updateSpy = vi.fn();
+    const mockClient = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: (state) => {
+            if (state.op === 'select') {
+              return {
+                data: {
+                  id: 'exp-true-lww',
+                  user_id: 'u1',
+                  amount: '50',
+                  currency: 'USD',
+                  category: 'Food',
+                  expense_date: '2026-12-07',
+                  note: 'Device A edited at 09:00 but synced at 10:00',
+                  savings_goal_id: null,
+                  savings_type: 'deposit',
+                  savings_source: 'monthly',
+                  client_updated_at: '2026-12-07T09:00:00.000Z',
+                  updated_at: '2026-12-07T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            if (state.op === 'update') {
+              updateSpy(state.payload);
+              return {
+                data: {
+                  id: 'exp-true-lww',
+                  user_id: 'u1',
+                  ...state.payload,
+                  updated_at: '2026-12-07T10:05:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const res = await flushOutbox('u1', mockClient);
+    expect(res.status).toBe('synced');
+    expect(res.conflicts).toEqual([
+      { entity: 'expense', recordId: 'exp-true-lww', resolution: 'local_wins' },
+    ]);
+    expect(updateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 99,
+        note: 'Device B edited later at 09:30',
+        client_updated_at: '2026-12-07T09:30:00.000Z',
+      })
+    );
+  });
+
+  it('restores an offline-edited item if another device deleted it while offline', async () => {
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-deleted-remotely',
+      payload: {
+        amount: 19,
+        currency: 'USD',
+        category: 'Transport',
+        expense_date: '2026-12-07',
+        note: 'Restored ride',
+      },
+      baseUpdatedAt: '2026-12-07T08:00:00.000Z',
+      clientUpdatedAt: '2026-12-07T09:30:00.000Z',
+    });
+
+    const insertSpy = vi.fn();
+    const mockClient = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: (state) => {
+            if (state.op === 'select') {
+              return { data: null, error: null };
+            }
+            if (state.op === 'insert') {
+              insertSpy(state.payload);
+              return {
+                data: {
+                  ...state.payload[0],
+                  created_at: '2026-12-07T09:30:00.000Z',
+                  updated_at: '2026-12-07T09:30:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const res = await flushOutbox('u1', mockClient);
+    expect(res.status).toBe('synced');
+    expect(res.conflicts).toEqual([
+      {
+        entity: 'expense',
+        recordId: 'exp-deleted-remotely',
+        resolution: 'local_restored_after_remote_delete',
+      },
+    ]);
+    expect(insertSpy).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: 'exp-deleted-remotely',
+        user_id: 'u1',
+        amount: 19,
+      }),
+    ]);
+  });
+
+  it('keeps offline changes overlaid when offline and syncs cleanly when back online', async () => {
+    await saveCachedSnapshot('u1', {
+      email: 'user@example.com',
+      expenses: [
+        {
+          id: 'exp-existing',
+          user_id: 'u1',
+          amount: 10,
+          currency: 'USD',
+          category: 'Food',
+          expense_date: '2026-12-06',
+          note: 'Lunch',
+          savings_goal_id: null,
+          savings_type: 'deposit',
+          savings_source: 'monthly',
+          created_at: '2026-12-06T12:00:00.000Z',
+          updated_at: '2026-12-06T12:00:00.000Z',
+        },
+      ],
+      incomes: [],
+      savingsGoals: [],
+      settings: null,
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'create',
+      recordId: 'exp-offline-1',
+      payload: {
+        amount: 15,
+        currency: 'USD',
+        category: 'Shopping',
+        expense_date: '2026-12-07',
+        note: 'Offline item',
+        savings_goal_id: null,
+        savings_type: 'deposit',
+        savings_source: 'monthly',
+      },
+      clientUpdatedAt: '2026-12-07T10:00:00.000Z',
+    });
+
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+
+    const offlineSync = await syncAccount('u1', { email: 'user@example.com' });
+    expect(offlineSync.status).toBe('offline');
+    expect(offlineSync.pendingCount).toBe(1);
+    expect(offlineSync.snapshot.expenses.map((e) => e.id)).toEqual([
+      'exp-offline-1',
+      'exp-existing',
+    ]);
+
+    // Also verify overlay helper preserves pending deletes
+    const overlaidDelete = overlayPendingOpsOnSnapshot(offlineSync.snapshot, [
+      { entity: 'expense', action: 'delete', recordId: 'exp-existing' },
+    ]);
+    expect(overlaidDelete.expenses.map((e) => e.id)).toEqual(['exp-offline-1']);
+
+    // Now come back online and sync
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    });
+
+    const serverExpenses = [
+      {
+        id: 'exp-existing',
+        user_id: 'u1',
+        amount: '10',
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-06',
+        note: 'Lunch',
+        savings_goal_id: null,
+        savings_type: 'deposit',
+        savings_source: 'monthly',
+        created_at: '2026-12-06T12:00:00.000Z',
+        updated_at: '2026-12-06T12:00:00.000Z',
+      },
+    ];
+
+    const mockOnlineClient = {
+      from: vi.fn((table) =>
+        createQueryChain({
+          execute: (state) => {
+            if (table === 'expenses' && state.op === 'insert') {
+              const row = {
+                ...state.payload[0],
+                created_at: '2026-12-07T10:00:00.000Z',
+                updated_at: '2026-12-07T10:00:00.000Z',
+              };
+              serverExpenses.unshift(row);
+              return { data: row, error: null };
+            }
+            if (table === 'expenses' && state.op === 'select') {
+              return { data: serverExpenses, error: null };
+            }
+            if (table === 'user_settings') {
+              return {
+                data: {
+                  user_id: 'u1',
+                  display_currency: 'USD',
+                  exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+                  monthly_savings_goal: 0,
+                  monthly_savings_goal_currency: 'USD',
+                  monthly_spending_budget: 0,
+                  monthly_spending_budget_currency: 'USD',
+                  spending_budget_config: {
+                    period_type: 'monthly',
+                    start_date: null,
+                    end_date: null,
+                  },
+                  spending_budget_entries: [],
+                  custom_categories: [],
+                  updated_at: '2026-12-07T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: [], error: null };
+          },
+        })
+      ),
+    };
+
+    const onlineSync = await syncAccount('u1', {
+      email: 'user@example.com',
+      client: mockOnlineClient,
+    });
+    expect(onlineSync.status).toBe('synced');
+    expect(onlineSync.pendingCount).toBe(0);
+    expect(onlineSync.snapshot.expenses.map((e) => e.id)).toEqual([
+      'exp-offline-1',
+      'exp-existing',
+    ]);
+    const cached = await getCachedSnapshot('u1');
+    expect(cached.expenses).toHaveLength(2);
+    expect(await getOutboxOps('u1')).toHaveLength(0);
+  });
+});

@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Tag,
   Wallet,
+  WifiOff,
   X,
 } from "lucide-react";
 import { CURRENCY_LIST } from "../lib/constants.js";
@@ -23,6 +24,8 @@ import { ThemeToggle } from "./ThemeToggle.jsx";
 export function Header({
   userEmail,
   isDemoMode,
+  isOnline = true,
+  pendingSyncCount = 0,
   theme = "light",
   onToggleTheme,
   displayCurrency,
@@ -76,9 +79,9 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-1.5 px-3 sm:h-16 sm:gap-3 sm:px-6">
+      <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:h-16 sm:gap-3 sm:px-6 sm:py-0">
         {/* Brand */}
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs sm:h-9 sm:w-9 dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-500/30">
             <Wallet
               className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5"
@@ -86,14 +89,55 @@ export function Header({
             />
           </div>
           <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
+            <div className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+              <span className="max-w-full truncate text-sm font-bold leading-tight tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
                 {t("appName")}
               </span>
               {isDemoMode && (
                 <span className="hidden shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 sm:inline-flex dark:bg-amber-950/70 dark:text-amber-300">
                   {t("demoBadge")}
                 </span>
+              )}
+              {!isDemoMode && !isOnline && (
+                <span
+                  data-testid="offline-status-badge"
+                  title={
+                    pendingSyncCount > 0
+                      ? `${t("offlineBadge")} · ${t("syncPendingBadge", { count: pendingSyncCount })}`
+                      : t("offlineBadge")
+                  }
+                  className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                >
+                  <WifiOff
+                    className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{t("offlineBadge")}</span>
+                  {pendingSyncCount > 0 && (
+                    <span className="shrink-0 rounded-full bg-amber-200/80 px-1.5 py-px text-[10px] leading-none tabular-nums dark:bg-amber-900">
+                      {pendingSyncCount}
+                    </span>
+                  )}
+                </span>
+              )}
+              {!isDemoMode && isOnline && pendingSyncCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  disabled={isRefreshing}
+                  data-testid="pending-sync-badge"
+                  className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-sky-800 transition hover:bg-sky-200 disabled:opacity-60 dark:bg-sky-950/70 dark:text-sky-300 dark:hover:bg-sky-900/70"
+                >
+                  <RefreshCw
+                    className={`h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3 ${isRefreshing ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {isRefreshing
+                      ? t("syncingBadge")
+                      : t("syncPendingBadge", { count: pendingSyncCount })}
+                  </span>
+                </button>
               )}
             </div>
             <p className="hidden max-w-[140px] truncate text-xs text-slate-500 xl:block 2xl:max-w-[180px] dark:text-slate-400">
@@ -266,7 +310,7 @@ export function Header({
             ref={mobileMenuRef}
             role="menu"
             aria-label={t("toolsSection")}
-            className="absolute right-3 left-3 top-15 z-40 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:right-6 sm:left-auto sm:top-17 sm:w-80 xl:hidden dark:border-slate-800 dark:bg-slate-900"
+            className="absolute top-full right-3 left-3 z-40 mt-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:right-6 sm:left-auto sm:w-80 xl:hidden dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="border-b border-slate-100 px-2 pb-2.5 dark:border-slate-800">
               <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -370,7 +414,11 @@ export function Header({
                       }`}
                       aria-hidden="true"
                     />
-                    <span>{t("syncExpensesLabel")}</span>
+                    <span>
+                      {pendingSyncCount > 0
+                        ? `${t("retrySyncBtn")} (${pendingSyncCount})`
+                        : t("syncExpensesLabel")}
+                    </span>
                   </span>
                 </button>
               )}

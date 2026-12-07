@@ -20,6 +20,22 @@ function assertClient(client) {
   }
 }
 
+export function isMissingClientTimestampError(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '').toLowerCase();
+  return (
+    (code === '42703' || code === 'PGRST204') &&
+    message.includes('client_updated_at')
+  );
+}
+
+function extractClientTimestamp(payload) {
+  return typeof payload?.client_updated_at === 'string' &&
+    payload.client_updated_at.trim()
+    ? payload.client_updated_at.trim()
+    : null;
+}
+
 export function isMissingIncomeSchemaError(error) {
   const code = String(error?.code || '');
   const message = String(error?.message || '').toLowerCase();
@@ -317,6 +333,8 @@ async function fetchPagedExpenses(buildQuery) {
   return allRows;
 }
 
+const EXPENSE_COLUMNS_WITH_CLIENT_TS =
+  'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, savings_source, client_updated_at, created_at, updated_at';
 const EXPENSE_COLUMNS_WITH_SOURCE =
   'id, user_id, amount, currency, category, expense_date, note, savings_goal_id, savings_type, savings_source, created_at, updated_at';
 const EXPENSE_COLUMNS_WITH_SAVINGS =
@@ -338,14 +356,27 @@ export async function fetchExpenses(userId, client = supabase) {
 
   try {
     const rows = await fetchPagedExpenses(() =>
-      buildScopedQuery(EXPENSE_COLUMNS_WITH_SOURCE)
+      buildScopedQuery(EXPENSE_COLUMNS_WITH_CLIENT_TS)
     );
     return {
       rows: rows.map(normalizeExpenseRow),
       schemaNeedsUpdate: false,
     };
   } catch (error) {
-    if (isMissingSavingsSchemaError(error)) {
+    if (isMissingClientTimestampError(error)) {
+      try {
+        const rows = await fetchPagedExpenses(() =>
+          buildScopedQuery(EXPENSE_COLUMNS_WITH_SOURCE)
+        );
+        return {
+          rows: rows.map(normalizeExpenseRow),
+          schemaNeedsUpdate: true,
+        };
+      } catch (sourceError) {
+        if (!isMissingSavingsSchemaError(sourceError)) throw sourceError;
+      }
+    }
+    if (isMissingSavingsSchemaError(error) || isMissingClientTimestampError(error)) {
       try {
         const legacySavingsRows = await fetchPagedExpenses(() =>
           buildScopedQuery(EXPENSE_COLUMNS_WITH_SAVINGS)
@@ -371,27 +402,93 @@ export async function fetchExpenses(userId, client = supabase) {
   }
 }
 
+export async function fetchExpenseById(userId, expenseId, client = supabase) {
+  assertClient(client);
+  const runSelect = (columns) =>
+    client
+      .from('expenses')
+      .select(columns)
+      .eq('id', expenseId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+  const { data, error } = await runSelect(EXPENSE_COLUMNS_WITH_CLIENT_TS);
+
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const legacy = await runSelect(EXPENSE_COLUMNS_WITH_SOURCE);
+      if (!legacy.error) {
+        return legacy.data ? normalizeExpenseRow(legacy.data) : null;
+      }
+      if (!isMissingSavingsSchemaError(legacy.error)) throw legacy.error;
+    }
+    if (isMissingSavingsSchemaError(error) || isMissingClientTimestampError(error)) {
+      const fallback = await runSelect(EXPENSE_COLUMNS_WITH_SAVINGS);
+      if (fallback.error) throw fallback.error;
+      return fallback.data ? normalizeExpenseRow(fallback.data) : null;
+    }
+    throw error;
+  }
+  return data ? normalizeExpenseRow(data) : null;
+}
+
 export async function createExpense(userId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeExpensePayload(payload);
+  const explicitId =
+    typeof payload?.id === 'string' && payload.id.trim()
+      ? payload.id.trim()
+      : null;
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const rowToInsert = {
+    ...(explicitId ? { id: explicitId } : {}),
+    ...clean,
+    ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+    user_id: userId,
+  };
   const { data, error } = await client
     .from('expenses')
-    .insert([{ ...clean, user_id: userId }])
-    .select(EXPENSE_COLUMNS_WITH_SOURCE)
+    .insert([rowToInsert])
+    .select(
+      clientUpdatedAt
+        ? EXPENSE_COLUMNS_WITH_CLIENT_TS
+        : EXPENSE_COLUMNS_WITH_SOURCE
+    )
     .single();
 
   if (error) {
-    if (isMissingSavingsSchemaError(error)) {
+    if (isMissingClientTimestampError(error)) {
+      const { client_updated_at: _omitTs, ...withoutTs } = rowToInsert;
+      const retry = await client
+        .from('expenses')
+        .insert([withoutTs])
+        .select(EXPENSE_COLUMNS_WITH_SOURCE)
+        .single();
+      if (!retry.error) {
+        return normalizeExpenseRow({
+          ...retry.data,
+          client_updated_at: clientUpdatedAt,
+        });
+      }
+      if (!isMissingSavingsSchemaError(retry.error)) {
+        throw wrapCategoryConstraintError(retry.error);
+      }
+    }
+    if (isMissingSavingsSchemaError(error) || isMissingClientTimestampError(error)) {
       const { savings_source: _omit, ...legacyClean } = clean;
+      const legacyRow = explicitId
+        ? { id: explicitId, ...legacyClean, user_id: userId }
+        : { ...legacyClean, user_id: userId };
       const fallback = await client
         .from('expenses')
-        .insert([{ ...legacyClean, user_id: userId }])
+        .insert([legacyRow])
         .select(EXPENSE_COLUMNS_WITH_SAVINGS)
         .single();
       if (fallback.error) throw wrapCategoryConstraintError(fallback.error);
       return normalizeExpenseRow({
         ...fallback.data,
         savings_source: clean.savings_source,
+        ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
       });
     }
     throw wrapCategoryConstraintError(error);
@@ -402,16 +499,42 @@ export async function createExpense(userId, payload, client = supabase) {
 export async function updateExpense(userId, expenseId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeExpensePayload(payload);
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const patch = clientUpdatedAt
+    ? { ...clean, client_updated_at: clientUpdatedAt }
+    : clean;
   const { data, error } = await client
     .from('expenses')
-    .update(clean)
+    .update(patch)
     .eq('id', expenseId)
     .eq('user_id', userId)
-    .select(EXPENSE_COLUMNS_WITH_SOURCE)
+    .select(
+      clientUpdatedAt
+        ? EXPENSE_COLUMNS_WITH_CLIENT_TS
+        : EXPENSE_COLUMNS_WITH_SOURCE
+    )
     .single();
 
   if (error) {
-    if (isMissingSavingsSchemaError(error)) {
+    if (isMissingClientTimestampError(error)) {
+      const retry = await client
+        .from('expenses')
+        .update(clean)
+        .eq('id', expenseId)
+        .eq('user_id', userId)
+        .select(EXPENSE_COLUMNS_WITH_SOURCE)
+        .single();
+      if (!retry.error) {
+        return normalizeExpenseRow({
+          ...retry.data,
+          client_updated_at: clientUpdatedAt,
+        });
+      }
+      if (!isMissingSavingsSchemaError(retry.error)) {
+        throw wrapCategoryConstraintError(retry.error);
+      }
+    }
+    if (isMissingSavingsSchemaError(error) || isMissingClientTimestampError(error)) {
       const { savings_source: _omit, ...legacyClean } = clean;
       const fallback = await client
         .from('expenses')
@@ -424,6 +547,7 @@ export async function updateExpense(userId, expenseId, payload, client = supabas
       return normalizeExpenseRow({
         ...fallback.data,
         savings_source: clean.savings_source,
+        ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
       });
     }
     throw wrapCategoryConstraintError(error);
@@ -458,15 +582,39 @@ export async function deleteExpense(userId, expenseId, client = supabase) {
   if (error) throw error;
 }
 
+const GOAL_COLUMNS_WITH_CLIENT_TS =
+  'id, user_id, name, target_amount, currency, color, client_updated_at, created_at, updated_at';
+const GOAL_COLUMNS_LEGACY =
+  'id, user_id, name, target_amount, currency, color, created_at, updated_at';
+
 export async function fetchSavingsGoals(userId, client = supabase) {
   assertClient(client);
-  const { data, error } = await client
-    .from('savings_goals')
-    .select('id, user_id, name, target_amount, currency, color, created_at, updated_at')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: true });
+  const runQuery = (columns) =>
+    client
+      .from('savings_goals')
+      .select(columns)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+
+  const { data, error } = await runQuery(GOAL_COLUMNS_WITH_CLIENT_TS);
 
   if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const legacy = await runQuery(GOAL_COLUMNS_LEGACY);
+      if (legacy.error) {
+        if (isMissingSavingsSchemaError(legacy.error)) {
+          return { goals: [], schemaNeedsUpdate: true };
+        }
+        throw legacy.error;
+      }
+      return {
+        goals: (legacy.data || []).map((row) => ({
+          ...row,
+          target_amount: Number(row.target_amount),
+        })),
+        schemaNeedsUpdate: true,
+      };
+    }
     if (isMissingSavingsSchemaError(error)) {
       return { goals: [], schemaNeedsUpdate: true };
     }
@@ -482,31 +630,104 @@ export async function fetchSavingsGoals(userId, client = supabase) {
   };
 }
 
+export async function fetchSavingsGoalById(userId, goalId, client = supabase) {
+  assertClient(client);
+  const runSelect = (columns) =>
+    client
+      .from('savings_goals')
+      .select(columns)
+      .eq('id', goalId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+  const { data, error } = await runSelect(GOAL_COLUMNS_WITH_CLIENT_TS);
+
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const legacy = await runSelect(GOAL_COLUMNS_LEGACY);
+      if (legacy.error) throw legacy.error;
+      return legacy.data
+        ? { ...legacy.data, target_amount: Number(legacy.data.target_amount) }
+        : null;
+    }
+    throw error;
+  }
+  return data ? { ...data, target_amount: Number(data.target_amount) } : null;
+}
+
 export async function createSavingsGoal(userId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeSavingsGoalPayload(payload);
+  const explicitId =
+    typeof payload?.id === 'string' && payload.id.trim()
+      ? payload.id.trim()
+      : null;
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const rowToInsert = {
+    ...(explicitId ? { id: explicitId } : {}),
+    ...clean,
+    ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+    user_id: userId,
+  };
   const { data, error } = await client
     .from('savings_goals')
-    .insert([{ ...clean, user_id: userId }])
-    .select('id, user_id, name, target_amount, currency, color, created_at, updated_at')
+    .insert([rowToInsert])
+    .select(clientUpdatedAt ? GOAL_COLUMNS_WITH_CLIENT_TS : GOAL_COLUMNS_LEGACY)
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const { client_updated_at: _omitTs, ...withoutTs } = rowToInsert;
+      const retry = await client
+        .from('savings_goals')
+        .insert([withoutTs])
+        .select(GOAL_COLUMNS_LEGACY)
+        .single();
+      if (retry.error) throw retry.error;
+      return {
+        ...retry.data,
+        target_amount: Number(retry.data.target_amount),
+        ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+      };
+    }
+    throw error;
+  }
   return { ...data, target_amount: Number(data.target_amount) };
 }
 
 export async function updateSavingsGoal(userId, goalId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeSavingsGoalPayload(payload);
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const patch = clientUpdatedAt
+    ? { ...clean, client_updated_at: clientUpdatedAt }
+    : clean;
   const { data, error } = await client
     .from('savings_goals')
-    .update(clean)
+    .update(patch)
     .eq('id', goalId)
     .eq('user_id', userId)
-    .select('id, user_id, name, target_amount, currency, color, created_at, updated_at')
+    .select(clientUpdatedAt ? GOAL_COLUMNS_WITH_CLIENT_TS : GOAL_COLUMNS_LEGACY)
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const retry = await client
+        .from('savings_goals')
+        .update(clean)
+        .eq('id', goalId)
+        .eq('user_id', userId)
+        .select(GOAL_COLUMNS_LEGACY)
+        .single();
+      if (retry.error) throw retry.error;
+      return {
+        ...retry.data,
+        target_amount: Number(retry.data.target_amount),
+        ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+      };
+    }
+    throw error;
+  }
   return { ...data, target_amount: Number(data.target_amount) };
 }
 
@@ -552,22 +773,56 @@ function normalizeSettingsRow(data) {
     spending_budget_config: normalizeBudgetConfig(data?.spending_budget_config),
     spending_budget_entries: normalizeBudgetEntries(data?.spending_budget_entries),
     custom_categories: normalizeCustomCategories(data?.custom_categories),
+    client_updated_at: data?.client_updated_at || null,
     updated_at: data?.updated_at || null,
   };
 }
+
+const SETTINGS_COLUMNS_WITH_CLIENT_TS =
+  'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, client_updated_at, updated_at';
+const SETTINGS_COLUMNS_LEGACY =
+  'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, updated_at';
 
 export async function fetchUserSettings(userId, client = supabase) {
   assertClient(client);
   const { data, error } = await client
     .from('user_settings')
-    .select(
-      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, updated_at'
-    )
+    .select(SETTINGS_COLUMNS_WITH_CLIENT_TS)
     .eq('user_id', userId)
     .maybeSingle();
 
   if (error) {
-    if (isMissingSavingsSchemaError(error)) {
+    if (isMissingClientTimestampError(error)) {
+      const withoutClientTs = await client
+        .from('user_settings')
+        .select(SETTINGS_COLUMNS_LEGACY)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!withoutClientTs.error) {
+        if (!withoutClientTs.data) {
+          return saveUserSettings(
+            userId,
+            {
+              display_currency: DEFAULT_DISPLAY_CURRENCY,
+              exchange_rates: DEFAULT_EXCHANGE_RATES,
+              monthly_savings_goal: 0,
+              monthly_savings_goal_currency: DEFAULT_DISPLAY_CURRENCY,
+              monthly_spending_budget: 0,
+              monthly_spending_budget_currency: DEFAULT_DISPLAY_CURRENCY,
+              spending_budget_config: DEFAULT_BUDGET_CONFIG,
+              spending_budget_entries: [],
+              custom_categories: [],
+            },
+            client
+          );
+        }
+        return {
+          ...normalizeSettingsRow(withoutClientTs.data),
+          schemaNeedsUpdate: true,
+        };
+      }
+    }
+    if (isMissingSavingsSchemaError(error) || isMissingClientTimestampError(error)) {
       const withLegacyBudgetFallback = await client
         .from('user_settings')
         .select(
@@ -660,6 +915,7 @@ export async function saveUserSettings(
     spending_budget_config = DEFAULT_BUDGET_CONFIG,
     spending_budget_entries = [],
     custom_categories = [],
+    client_updated_at = null,
   },
   client = supabase
 ) {
@@ -689,31 +945,53 @@ export async function saveUserSettings(
   const safeBudgetConfig = normalizeBudgetConfig(spending_budget_config);
   const safeBudgetEntries = normalizeBudgetEntries(spending_budget_entries);
   const safeCustomCategories = normalizeCustomCategories(custom_categories);
+  const clientUpdatedAt = extractClientTimestamp({ client_updated_at });
+
+  const basePayload = {
+    user_id: userId,
+    display_currency: safeCurrency,
+    exchange_rates: safeRates,
+    monthly_savings_goal: safeGoal,
+    monthly_savings_goal_currency: safeGoalCurrency,
+    monthly_spending_budget: safeBudget,
+    monthly_spending_budget_currency: safeBudgetCurrency,
+    spending_budget_config: safeBudgetConfig,
+    spending_budget_entries: safeBudgetEntries,
+    custom_categories: safeCustomCategories,
+  };
+  const upsertPayload = clientUpdatedAt
+    ? { ...basePayload, client_updated_at: clientUpdatedAt }
+    : basePayload;
 
   const { data, error } = await client
     .from('user_settings')
-    .upsert(
-      {
-        user_id: userId,
-        display_currency: safeCurrency,
-        exchange_rates: safeRates,
-        monthly_savings_goal: safeGoal,
-        monthly_savings_goal_currency: safeGoalCurrency,
-        monthly_spending_budget: safeBudget,
-        monthly_spending_budget_currency: safeBudgetCurrency,
-        spending_budget_config: safeBudgetConfig,
-        spending_budget_entries: safeBudgetEntries,
-        custom_categories: safeCustomCategories,
-      },
-      { onConflict: 'user_id' }
-    )
+    .upsert(upsertPayload, { onConflict: 'user_id' })
     .select(
-      'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, updated_at'
+      clientUpdatedAt
+        ? SETTINGS_COLUMNS_WITH_CLIENT_TS
+        : SETTINGS_COLUMNS_LEGACY
     )
     .single();
 
   if (error) {
-    if (isMissingSavingsSchemaError(error)) {
+    if (isMissingClientTimestampError(error)) {
+      const retry = await client
+        .from('user_settings')
+        .upsert(basePayload, { onConflict: 'user_id' })
+        .select(SETTINGS_COLUMNS_LEGACY)
+        .single();
+      if (!retry.error) {
+        return {
+          ...normalizeSettingsRow({
+            ...retry.data,
+            client_updated_at: clientUpdatedAt,
+          }),
+          schemaNeedsUpdate: true,
+        };
+      }
+      if (!isMissingSavingsSchemaError(retry.error)) throw retry.error;
+    }
+    if (isMissingSavingsSchemaError(error) || isMissingClientTimestampError(error)) {
       const withLegacyBudgetFallback = await client
         .from('user_settings')
         .upsert(
@@ -830,6 +1108,8 @@ export async function saveUserSettings(
   return normalizeSettingsRow(data);
 }
 
+const INCOME_COLUMNS_WITH_CLIENT_TS =
+  'id, user_id, amount, currency, source, income_date, note, saved_amount, spending_amount, savings_source, savings_goal_id, linked_savings_expense_id, linked_budget_entry_id, client_updated_at, created_at, updated_at';
 const INCOME_COLUMNS =
   'id, user_id, amount, currency, source, income_date, note, saved_amount, spending_amount, savings_source, savings_goal_id, linked_savings_expense_id, linked_budget_entry_id, created_at, updated_at';
 
@@ -917,22 +1197,40 @@ function wrapIncomeSchemaError(error) {
 export async function fetchIncomes(userId, client = supabase) {
   assertClient(client);
 
-  const buildScopedQuery = () =>
+  const buildScopedQuery = (columns) =>
     client
       .from('incomes')
-      .select(INCOME_COLUMNS)
+      .select(columns)
       .eq('user_id', userId)
       .order('income_date', { ascending: false })
       .order('created_at', { ascending: false })
       .order('id', { ascending: false });
 
   try {
-    const rows = await fetchPagedExpenses(buildScopedQuery);
+    const rows = await fetchPagedExpenses(() =>
+      buildScopedQuery(INCOME_COLUMNS_WITH_CLIENT_TS)
+    );
     return {
       rows: rows.map(normalizeIncomeRow),
       schemaNeedsUpdate: false,
     };
   } catch (error) {
+    if (isMissingClientTimestampError(error)) {
+      try {
+        const legacyRows = await fetchPagedExpenses(() =>
+          buildScopedQuery(INCOME_COLUMNS)
+        );
+        return {
+          rows: legacyRows.map(normalizeIncomeRow),
+          schemaNeedsUpdate: true,
+        };
+      } catch (legacyErr) {
+        if (isMissingIncomeSchemaError(legacyErr)) {
+          return { rows: [], schemaNeedsUpdate: true };
+        }
+        throw legacyErr;
+      }
+    }
     if (isMissingIncomeSchemaError(error)) {
       return { rows: [], schemaNeedsUpdate: true };
     }
@@ -940,31 +1238,100 @@ export async function fetchIncomes(userId, client = supabase) {
   }
 }
 
+export async function fetchIncomeById(userId, incomeId, client = supabase) {
+  assertClient(client);
+  const runSelect = (columns) =>
+    client
+      .from('incomes')
+      .select(columns)
+      .eq('id', incomeId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+  const { data, error } = await runSelect(INCOME_COLUMNS_WITH_CLIENT_TS);
+
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const legacy = await runSelect(INCOME_COLUMNS);
+      if (legacy.error) throw wrapIncomeSchemaError(legacy.error);
+      return legacy.data ? normalizeIncomeRow(legacy.data) : null;
+    }
+    throw wrapIncomeSchemaError(error);
+  }
+  return data ? normalizeIncomeRow(data) : null;
+}
+
 export async function createIncome(userId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeIncomePayload(payload);
+  const explicitId =
+    typeof payload?.id === 'string' && payload.id.trim()
+      ? payload.id.trim()
+      : null;
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const rowToInsert = {
+    ...(explicitId ? { id: explicitId } : {}),
+    ...clean,
+    ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+    user_id: userId,
+  };
   const { data, error } = await client
     .from('incomes')
-    .insert([{ ...clean, user_id: userId }])
-    .select(INCOME_COLUMNS)
+    .insert([rowToInsert])
+    .select(clientUpdatedAt ? INCOME_COLUMNS_WITH_CLIENT_TS : INCOME_COLUMNS)
     .single();
 
-  if (error) throw wrapIncomeSchemaError(error);
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const { client_updated_at: _omitTs, ...withoutTs } = rowToInsert;
+      const retry = await client
+        .from('incomes')
+        .insert([withoutTs])
+        .select(INCOME_COLUMNS)
+        .single();
+      if (retry.error) throw wrapIncomeSchemaError(retry.error);
+      return normalizeIncomeRow({
+        ...retry.data,
+        client_updated_at: clientUpdatedAt,
+      });
+    }
+    throw wrapIncomeSchemaError(error);
+  }
   return normalizeIncomeRow(data);
 }
 
 export async function updateIncome(userId, incomeId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeIncomePayload(payload);
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const patch = clientUpdatedAt
+    ? { ...clean, client_updated_at: clientUpdatedAt }
+    : clean;
   const { data, error } = await client
     .from('incomes')
-    .update(clean)
+    .update(patch)
     .eq('id', incomeId)
     .eq('user_id', userId)
-    .select(INCOME_COLUMNS)
+    .select(clientUpdatedAt ? INCOME_COLUMNS_WITH_CLIENT_TS : INCOME_COLUMNS)
     .single();
 
-  if (error) throw wrapIncomeSchemaError(error);
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const retry = await client
+        .from('incomes')
+        .update(clean)
+        .eq('id', incomeId)
+        .eq('user_id', userId)
+        .select(INCOME_COLUMNS)
+        .single();
+      if (retry.error) throw wrapIncomeSchemaError(retry.error);
+      return normalizeIncomeRow({
+        ...retry.data,
+        client_updated_at: clientUpdatedAt,
+      });
+    }
+    throw wrapIncomeSchemaError(error);
+  }
   return normalizeIncomeRow(data);
 }
 
