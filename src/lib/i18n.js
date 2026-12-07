@@ -592,6 +592,25 @@ export const TRANSLATIONS = {
     incomeSourceGift: 'Gift',
     incomeSourceBonus: 'Bonus',
     incomeSourceOther: 'Other',
+
+    // Hybrid Offline & Sync
+    offlineBadge: 'Offline',
+    syncPendingBadge: ({ count }) => `${count} pending`,
+    syncingBadge: 'Syncing...',
+    offlineBanner:
+      'You are offline. Changes are saved on this device and will sync automatically when you reconnect.',
+    reauthBanner:
+      'Your session expired while offline. Sign in again to sync your pending changes.',
+    reauthSignInBtn: 'Sign In to Sync',
+    toastSavedOffline:
+      'Saved offline — will sync automatically when back online.',
+    toastNowOffline:
+      'You are offline. You can keep adding and editing entries locally.',
+    toastOfflineChangesSynced: ({ count }) =>
+      `Back online — synced ${count} pending ${count === 1 ? 'change' : 'changes'}.`,
+    toastSyncConflictsResolved: ({ count }) =>
+      `Synced with ${count} multi-device ${count === 1 ? 'conflict' : 'conflicts'} resolved.`,
+    retrySyncBtn: 'Sync Now',
   },
 
   my: {
@@ -1060,6 +1079,24 @@ export const TRANSLATIONS = {
     incomeSourceGift: 'လက်ဆောင်',
     incomeSourceBonus: 'အပိုဆုကြေး',
     incomeSourceOther: 'အခြား',
+
+    offlineBadge: 'အော့ဖ်လိုင်း',
+    syncPendingBadge: ({ count }) => `${count} ခု စောင့်ဆိုင်းနေ`,
+    syncingBadge: 'Sync လုပ်နေ...',
+    offlineBanner:
+      'အင်တာနက် ပြတ်တောက်နေပါသည်။ ပြင်ဆင်မှုများကို ဤစက်တွင် သိမ်းထားပြီး အွန်လိုင်းပြန်ရောက်ချိန်တွင် အလိုအလျောက် Sync လုပ်ပါမည်။',
+    reauthBanner:
+      'အော့ဖ်လိုင်းဖြစ်နေစဉ် အကောင့်သက်တမ်း ကုန်သွားပါသည်။ စောင့်ဆိုင်းနေသော ဒေတာများ Sync လုပ်ရန် ပြန်လည်ဝင်ရောက်ပါ။',
+    reauthSignInBtn: 'Sync လုပ်ရန် အကောင့်ဝင်ပါ',
+    toastSavedOffline:
+      'အော့ဖ်လိုင်းဖြင့် သိမ်းဆည်းပြီးပါပြီ — အွန်လိုင်းပြန်ရောက်ချိန်တွင် အလိုအလျောက် Sync လုပ်ပါမည်။',
+    toastNowOffline:
+      'အော့ဖ်လိုင်း ဖြစ်နေပါသည်။ စာရင်းများကို စက်တွင်း၌ ဆက်လက် ထည့်သွင်း ပြင်ဆင်နိုင်ပါသည်။',
+    toastOfflineChangesSynced: ({ count }) =>
+      `အွန်လိုင်းပြန်ရောက်ပါပြီ — စောင့်ဆိုင်းနေသော ပြင်ဆင်မှု ${count} ခု Sync လုပ်ပြီးပါပြီ။`,
+    toastSyncConflictsResolved: ({ count }) =>
+      `စက်ပစ္စည်းအကြား ကွဲလွဲမှု ${count} ခုကို ညှိနှိုင်းပြီး Sync လုပ်ပြီးပါပြီ။`,
+    retrySyncBtn: 'ယခု Sync လုပ်ရန်',
   },
 
   zh: {
@@ -1505,5 +1542,21 @@ export const TRANSLATIONS = {
     incomeSourceGift: '礼金/红包',
     incomeSourceBonus: '奖金',
     incomeSourceOther: '其他',
+
+    offlineBadge: '离线',
+    syncPendingBadge: ({ count }) => `${count} 项待同步`,
+    syncingBadge: '同步中...',
+    offlineBanner:
+      '当前处于离线状态。更改已保存在本设备，恢复网络连接后将自动同步。',
+    reauthBanner:
+      '离线期间登录会话已过期。请重新登录以同步待处理的更改。',
+    reauthSignInBtn: '重新登录并同步',
+    toastSavedOffline: '已离线保存 — 恢复联网后将自动同步。',
+    toastNowOffline: '已进入离线模式，您仍可继续在本地添加和编辑记录。',
+    toastOfflineChangesSynced: ({ count }) =>
+      `已恢复联网 — 成功同步 ${count} 项待处理更改。`,
+    toastSyncConflictsResolved: ({ count }) =>
+      `同步完成，已自动解决 ${count} 项多设备冲突。`,
+    retrySyncBtn: '立即同步',
   },
 };

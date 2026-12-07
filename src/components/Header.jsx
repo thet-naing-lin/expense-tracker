@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Tag,
   Wallet,
+  WifiOff,
   X,
 } from "lucide-react";
 import { CURRENCY_LIST } from "../lib/constants.js";
@@ -23,6 +24,8 @@ import { ThemeToggle } from "./ThemeToggle.jsx";
 export function Header({
   userEmail,
   isDemoMode,
+  isOnline = true,
+  pendingSyncCount = 0,
   theme = "light",
   onToggleTheme,
   displayCurrency,
@@ -94,6 +97,39 @@ export function Header({
                 <span className="hidden shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 sm:inline-flex dark:bg-amber-950/70 dark:text-amber-300">
                   {t("demoBadge")}
                 </span>
+              )}
+              {!isDemoMode && !isOnline && (
+                <span
+                  data-testid="offline-status-badge"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                >
+                  <WifiOff className="h-3 w-3" aria-hidden="true" />
+                  <span>{t("offlineBadge")}</span>
+                  {pendingSyncCount > 0 && (
+                    <span className="rounded-full bg-amber-200/80 px-1.5 text-[10px] dark:bg-amber-900">
+                      {pendingSyncCount}
+                    </span>
+                  )}
+                </span>
+              )}
+              {!isDemoMode && isOnline && pendingSyncCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  disabled={isRefreshing}
+                  data-testid="pending-sync-badge"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sky-800 transition hover:bg-sky-200 disabled:opacity-60 dark:bg-sky-950/70 dark:text-sky-300 dark:hover:bg-sky-900/70"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isRefreshing
+                      ? t("syncingBadge")
+                      : t("syncPendingBadge", { count: pendingSyncCount })}
+                  </span>
+                </button>
               )}
             </div>
             <p className="hidden max-w-[140px] truncate text-xs text-slate-500 xl:block 2xl:max-w-[180px] dark:text-slate-400">
@@ -370,7 +406,11 @@ export function Header({
                       }`}
                       aria-hidden="true"
                     />
-                    <span>{t("syncExpensesLabel")}</span>
+                    <span>
+                      {pendingSyncCount > 0
+                        ? `${t("retrySyncBtn")} (${pendingSyncCount})`
+                        : t("syncExpensesLabel")}
+                    </span>
                   </span>
                 </button>
               )}

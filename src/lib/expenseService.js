@@ -371,21 +371,56 @@ export async function fetchExpenses(userId, client = supabase) {
   }
 }
 
+export async function fetchExpenseById(userId, expenseId, client = supabase) {
+  assertClient(client);
+  const { data, error } = await client
+    .from('expenses')
+    .select(EXPENSE_COLUMNS_WITH_SOURCE)
+    .eq('id', expenseId)
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingSavingsSchemaError(error)) {
+      const fallback = await client
+        .from('expenses')
+        .select(EXPENSE_COLUMNS_WITH_SAVINGS)
+        .eq('id', expenseId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (fallback.error) throw fallback.error;
+      return fallback.data ? normalizeExpenseRow(fallback.data) : null;
+    }
+    throw error;
+  }
+  return data ? normalizeExpenseRow(data) : null;
+}
+
 export async function createExpense(userId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeExpensePayload(payload);
+  const explicitId =
+    typeof payload?.id === 'string' && payload.id.trim()
+      ? payload.id.trim()
+      : null;
+  const rowToInsert = explicitId
+    ? { id: explicitId, ...clean, user_id: userId }
+    : { ...clean, user_id: userId };
   const { data, error } = await client
     .from('expenses')
-    .insert([{ ...clean, user_id: userId }])
+    .insert([rowToInsert])
     .select(EXPENSE_COLUMNS_WITH_SOURCE)
     .single();
 
   if (error) {
     if (isMissingSavingsSchemaError(error)) {
       const { savings_source: _omit, ...legacyClean } = clean;
+      const legacyRow = explicitId
+        ? { id: explicitId, ...legacyClean, user_id: userId }
+        : { ...legacyClean, user_id: userId };
       const fallback = await client
         .from('expenses')
-        .insert([{ ...legacyClean, user_id: userId }])
+        .insert([legacyRow])
         .select(EXPENSE_COLUMNS_WITH_SAVINGS)
         .single();
       if (fallback.error) throw wrapCategoryConstraintError(fallback.error);
@@ -482,12 +517,32 @@ export async function fetchSavingsGoals(userId, client = supabase) {
   };
 }
 
+export async function fetchSavingsGoalById(userId, goalId, client = supabase) {
+  assertClient(client);
+  const { data, error } = await client
+    .from('savings_goals')
+    .select('id, user_id, name, target_amount, currency, color, created_at, updated_at')
+    .eq('id', goalId)
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? { ...data, target_amount: Number(data.target_amount) } : null;
+}
+
 export async function createSavingsGoal(userId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeSavingsGoalPayload(payload);
+  const explicitId =
+    typeof payload?.id === 'string' && payload.id.trim()
+      ? payload.id.trim()
+      : null;
+  const rowToInsert = explicitId
+    ? { id: explicitId, ...clean, user_id: userId }
+    : { ...clean, user_id: userId };
   const { data, error } = await client
     .from('savings_goals')
-    .insert([{ ...clean, user_id: userId }])
+    .insert([rowToInsert])
     .select('id, user_id, name, target_amount, currency, color, created_at, updated_at')
     .single();
 
@@ -940,12 +995,32 @@ export async function fetchIncomes(userId, client = supabase) {
   }
 }
 
+export async function fetchIncomeById(userId, incomeId, client = supabase) {
+  assertClient(client);
+  const { data, error } = await client
+    .from('incomes')
+    .select(INCOME_COLUMNS)
+    .eq('id', incomeId)
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw wrapIncomeSchemaError(error);
+  return data ? normalizeIncomeRow(data) : null;
+}
+
 export async function createIncome(userId, payload, client = supabase) {
   assertClient(client);
   const clean = sanitizeIncomePayload(payload);
+  const explicitId =
+    typeof payload?.id === 'string' && payload.id.trim()
+      ? payload.id.trim()
+      : null;
+  const rowToInsert = explicitId
+    ? { id: explicitId, ...clean, user_id: userId }
+    : { ...clean, user_id: userId };
   const { data, error } = await client
     .from('incomes')
-    .insert([{ ...clean, user_id: userId }])
+    .insert([rowToInsert])
     .select(INCOME_COLUMNS)
     .single();
 

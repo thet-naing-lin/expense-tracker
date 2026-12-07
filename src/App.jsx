@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Loader2, RefreshCw, Sparkles, WifiOff } from 'lucide-react';
 import { AuthView } from './components/AuthView.jsx';
 import { BudgetBreakdownSection } from './components/BudgetBreakdownSection.jsx';
 import { CategoriesModal } from './components/CategoriesModal.jsx';
@@ -35,23 +35,31 @@ import {
   createInitialDemoSettings,
 } from './lib/demoData.js';
 import {
-  createExpense,
-  createIncome,
-  createSavingsGoal,
   DEFAULT_BUDGET_CONFIG,
-  deleteExpense,
-  deleteIncome,
-  deleteSavingsGoal,
-  fetchExpenses,
-  fetchIncomes,
-  fetchSavingsGoals,
-  fetchUserSettings,
-  renameCategoryInExpenses,
-  saveUserSettings,
-  updateExpense,
-  updateIncome,
-  updateSavingsGoal,
+  normalizeCustomCategories,
+  sanitizeExpensePayload,
+  sanitizeIncomePayload,
+  sanitizeSavingsGoalPayload,
 } from './lib/expenseService.js';
+import {
+  clearOfflineSession,
+  enqueueOutboxOp,
+  generateUuid,
+  getCachedSnapshot,
+  getOutboxOps,
+  getSavedOfflineSession,
+  removeOutboxOp,
+  saveCachedSnapshot,
+  saveOfflineSession,
+} from './lib/offlineDb.js';
+import {
+  createDefaultSettingsSnapshot,
+  flushOutbox,
+  isNavigatorOnline,
+  isNetworkError,
+  overlayPendingOpsOnSnapshot,
+  syncAccount,
+} from './lib/syncEngine.js';
 import {
   calculateDailySpendingSummary,
   calculateDashboardStats,
@@ -91,6 +99,10 @@ function AppContent() {
   const [theme, setTheme] = useState(getInitialTheme);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [session, setSession] = useState(null);
+  const [offlineSession, setOfflineSession] = useState(null);
+  const [isOnline, setIsOnline] = useState(() => isNavigatorOnline());
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [syncReauthRequired, setSyncReauthRequired] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
 
   const [expenses, setExpenses] = useState([]);
@@ -111,6 +123,16 @@ function AppContent() {
   );
   const [spendingBudgetEntries, setSpendingBudgetEntries] = useState([]);
   const [schemaNeedsUpdate, setSchemaNeedsUpdate] = useState(false);
+
+  const snapshotRef = useRef({
+    expenses: [],
+    incomes: [],
+    savingsGoals: [],
+    settings: createDefaultSettingsSnapshot(),
+    schemaNeedsUpdate: false,
+    lastSyncedAt: null,
+  });
+  const lastSyncedSettingsRef = useRef(createDefaultSettingsSnapshot());
 
   const [dataLoading, setDataLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -177,7 +199,105 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Listen to Supabase auth state
+  const activeUserId = session?.user?.id || offlineSession?.userId || null;
+  const activeUserEmail = isDemoMode
+    ? t('demoSessionLabel')
+    : session?.user?.email || offlineSession?.email || 'Authenticated User';
+
+  const resetAccountState = useCallback(() => {
+    setExpenses([]);
+    setIncomes([]);
+    setSavingsGoals([]);
+    setCustomCategories([]);
+    setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
+    setExchangeRates(DEFAULT_EXCHANGE_RATES);
+    setMonthlySavingsGoal(0);
+    setMonthlySavingsGoalCurrency(DEFAULT_DISPLAY_CURRENCY);
+    setMonthlySpendingBudget(0);
+    setMonthlySpendingBudgetCurrency(DEFAULT_DISPLAY_CURRENCY);
+    setSpendingBudgetConfig(DEFAULT_BUDGET_CONFIG);
+    setSpendingBudgetEntries([]);
+    setSchemaNeedsUpdate(false);
+    setPendingSyncCount(0);
+    setSyncReauthRequired(false);
+    const emptySettings = createDefaultSettingsSnapshot();
+    snapshotRef.current = {
+      expenses: [],
+      incomes: [],
+      savingsGoals: [],
+      settings: emptySettings,
+      schemaNeedsUpdate: false,
+      lastSyncedAt: null,
+    };
+    lastSyncedSettingsRef.current = emptySettings;
+  }, []);
+
+  const applySnapshotToState = useCallback(
+    (snapshot, { fromServer = false } = {}) => {
+      if (!snapshot) return;
+      const nextExpenses = sortExpensesNewestFirst(snapshot.expenses || []);
+      const nextIncomes = sortIncomesNewestFirst(snapshot.incomes || []);
+      const nextGoals = snapshot.savingsGoals || [];
+      const nextSettings = snapshot.settings || createDefaultSettingsSnapshot();
+      const nextDisplayCurrency =
+        nextSettings.display_currency || DEFAULT_DISPLAY_CURRENCY;
+
+      setExpenses(nextExpenses);
+      setIncomes(nextIncomes);
+      setSavingsGoals(nextGoals);
+      setCustomCategories(nextSettings.custom_categories || []);
+      setDisplayCurrency(nextDisplayCurrency);
+      setExchangeRates(nextSettings.exchange_rates || DEFAULT_EXCHANGE_RATES);
+      setMonthlySavingsGoal(nextSettings.monthly_savings_goal ?? 0);
+      setMonthlySavingsGoalCurrency(
+        nextSettings.monthly_savings_goal_currency || nextDisplayCurrency
+      );
+      setMonthlySpendingBudget(nextSettings.monthly_spending_budget ?? 0);
+      setMonthlySpendingBudgetCurrency(
+        nextSettings.monthly_spending_budget_currency || nextDisplayCurrency
+      );
+      setSpendingBudgetConfig(
+        nextSettings.spending_budget_config || DEFAULT_BUDGET_CONFIG
+      );
+      setSpendingBudgetEntries(nextSettings.spending_budget_entries || []);
+      setSchemaNeedsUpdate(Boolean(snapshot.schemaNeedsUpdate));
+
+      snapshotRef.current = {
+        expenses: nextExpenses,
+        incomes: nextIncomes,
+        savingsGoals: nextGoals,
+        settings: nextSettings,
+        schemaNeedsUpdate: Boolean(snapshot.schemaNeedsUpdate),
+        lastSyncedAt: snapshot.lastSyncedAt || snapshotRef.current.lastSyncedAt,
+      };
+      if (fromServer) {
+        lastSyncedSettingsRef.current = nextSettings;
+      }
+    },
+    []
+  );
+
+  // Track browser online / offline status
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    function handleOnline() {
+      setIsOnline(true);
+    }
+
+    function handleOffline() {
+      setIsOnline(false);
+    }
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // Listen to Supabase auth state (with offline session fallback when cached)
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
       setAuthLoading(false);
@@ -188,38 +308,55 @@ function AppContent() {
 
     supabase.auth
       .getSession()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (!mounted) return;
-        if (error) {
-          showToast(error.message, 'error');
+        const activeSession = data?.session ?? null;
+        if (activeSession?.user?.id) {
+          setSession(activeSession);
+          setOfflineSession(null);
+          await saveOfflineSession({
+            userId: activeSession.user.id,
+            email: activeSession.user.email,
+          });
+        } else {
+          const savedOffline = await getSavedOfflineSession();
+          if (!mounted) return;
+          if (savedOffline?.userId && (!isNavigatorOnline() || isNetworkError(error))) {
+            setOfflineSession(savedOffline);
+          } else if (error) {
+            showToast(error.message, 'error');
+          }
+          setSession(null);
         }
-        setSession(data?.session ?? null);
         setAuthLoading(false);
       })
-      .catch((err) => {
+      .catch(async (err) => {
         if (!mounted) return;
-        showToast(err?.message || 'Unable to verify session.', 'error');
+        const savedOffline = await getSavedOfflineSession();
+        if (!mounted) return;
+        if (savedOffline?.userId && (!isNavigatorOnline() || isNetworkError(err))) {
+          setOfflineSession(savedOffline);
+        } else {
+          showToast(err?.message || 'Unable to verify session.', 'error');
+        }
         setAuthLoading(false);
       });
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
+      (event, nextSession) => {
         if (!mounted) return;
         setSession(nextSession ?? null);
-        if (!nextSession) {
-          setExpenses([]);
-          setIncomes([]);
-          setSavingsGoals([]);
-          setCustomCategories([]);
-          setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
-          setExchangeRates(DEFAULT_EXCHANGE_RATES);
-          setMonthlySavingsGoal(0);
-          setMonthlySavingsGoalCurrency(DEFAULT_DISPLAY_CURRENCY);
-          setMonthlySpendingBudget(0);
-          setMonthlySpendingBudgetCurrency(DEFAULT_DISPLAY_CURRENCY);
-          setSpendingBudgetConfig(DEFAULT_BUDGET_CONFIG);
-          setSpendingBudgetEntries([]);
-          setSchemaNeedsUpdate(false);
+        if (nextSession?.user?.id) {
+          setOfflineSession(null);
+          setSyncReauthRequired(false);
+          saveOfflineSession({
+            userId: nextSession.user.id,
+            email: nextSession.user.email,
+          });
+        } else if (event === 'SIGNED_OUT') {
+          setOfflineSession(null);
+          clearOfflineSession();
+          resetAccountState();
         }
       }
     );
@@ -228,84 +365,121 @@ function AppContent() {
       mounted = false;
       authListener?.subscription?.unsubscribe();
     };
-  }, [showToast]);
+  }, [showToast, resetAccountState]);
 
   const loadAccountData = useCallback(
-    async (userId, { silent = false } = {}) => {
+    async (
+      userId,
+      { silent = false, notifyOfflineSynced = false } = {}
+    ) => {
       if (!userId) return;
-      if (silent) {
+
+      const cached = await getCachedSnapshot(userId);
+      const pendingBefore = await getOutboxOps(userId);
+      setPendingSyncCount(pendingBefore.length);
+
+      if (cached) {
+        const overlaid = overlayPendingOpsOnSnapshot(cached, pendingBefore);
+        applySnapshotToState(overlaid, {
+          fromServer: pendingBefore.length === 0,
+        });
+        setDataLoading(false);
+        setIsRefreshing(true);
+      } else if (silent) {
         setIsRefreshing(true);
       } else {
         setDataLoading(true);
       }
-      try {
-        const [fetchedExpenses, fetchedSettings, fetchedGoals, fetchedIncomes] =
-          await Promise.all([
-            fetchExpenses(userId),
-            fetchUserSettings(userId),
-            fetchSavingsGoals(userId),
-            fetchIncomes(userId),
-          ]);
 
-        setExpenses(sortExpensesNewestFirst(fetchedExpenses.rows));
-        setIncomes(sortIncomesNewestFirst(fetchedIncomes.rows));
-        setSavingsGoals(fetchedGoals.goals);
-        setCustomCategories(fetchedSettings.custom_categories || []);
-        setDisplayCurrency(fetchedSettings.display_currency);
-        setExchangeRates(fetchedSettings.exchange_rates);
-        setMonthlySavingsGoal(fetchedSettings.monthly_savings_goal ?? 0);
-        setMonthlySavingsGoalCurrency(
-          fetchedSettings.monthly_savings_goal_currency ||
-            fetchedSettings.display_currency
-        );
-        setMonthlySpendingBudget(fetchedSettings.monthly_spending_budget ?? 0);
-        setMonthlySpendingBudgetCurrency(
-          fetchedSettings.monthly_spending_budget_currency ||
-            fetchedSettings.display_currency
-        );
-        setSpendingBudgetConfig(
-          fetchedSettings.spending_budget_config || DEFAULT_BUDGET_CONFIG
-        );
-        setSpendingBudgetEntries(fetchedSettings.spending_budget_entries || []);
-        setSchemaNeedsUpdate(
-          Boolean(
-            fetchedExpenses.schemaNeedsUpdate ||
-              fetchedGoals.schemaNeedsUpdate ||
-              fetchedSettings.schemaNeedsUpdate ||
-              fetchedIncomes.schemaNeedsUpdate
-          )
-        );
+      try {
+        const result = await syncAccount(userId, {
+          email: activeUserEmail,
+        });
+
+        if (result.snapshot) {
+          applySnapshotToState(result.snapshot, {
+            fromServer: result.status === 'synced',
+          });
+        }
+        setPendingSyncCount(result.pendingCount ?? 0);
+
+        if (result.status === 'auth_required') {
+          setSyncReauthRequired(true);
+        } else if (result.status === 'synced') {
+          setSyncReauthRequired(false);
+          if (result.conflicts?.length > 0) {
+            showToast(
+              t('toastSyncConflictsResolved', { count: result.conflicts.length })
+            );
+          } else if (notifyOfflineSynced && pendingBefore.length > 0) {
+            showToast(
+              t('toastOfflineChangesSynced', { count: pendingBefore.length })
+            );
+          }
+        } else if (result.status === 'error' && !silent) {
+          showToast(
+            result.error?.message || 'Failed to sync your expenses.',
+            'error'
+          );
+        }
       } catch (err) {
-        showToast(err?.message || 'Failed to sync your expenses.', 'error');
+        if (!cached) {
+          showToast(err?.message || 'Failed to sync your expenses.', 'error');
+        }
       } finally {
         setDataLoading(false);
         setIsRefreshing(false);
       }
     },
-    [showToast]
+    [activeUserEmail, applySnapshotToState, showToast, t]
   );
 
   useEffect(() => {
-    const userId = session?.user?.id;
-    if (!userId || isDemoMode) return;
-    loadAccountData(userId);
-  }, [session?.user?.id, isDemoMode, loadAccountData]);
+    if (!activeUserId || isDemoMode) return;
+    loadAccountData(activeUserId);
+  }, [activeUserId, isDemoMode, loadAccountData]);
 
-  // Sync automatically when switching back to phone or desktop tab
+  // Auto-sync when connectivity returns or when switching back to phone/desktop tab
   useEffect(() => {
-    const userId = session?.user?.id;
-    if (!userId || isDemoMode) return undefined;
+    if (!activeUserId || isDemoMode) return undefined;
+
+    async function handleReconnect() {
+      if (!session && supabase) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data?.session) {
+            setSession(data.session);
+            setOfflineSession(null);
+          }
+        } catch {
+          // Ignore refresh error; syncAccount handles auth_required cleanly
+        }
+      }
+      loadAccountData(activeUserId, {
+        silent: true,
+        notifyOfflineSynced: true,
+      });
+    }
 
     function handleVisibilityChange() {
-      if (document.visibilityState === 'visible') {
-        loadAccountData(userId, { silent: true });
+      if (document.visibilityState === 'visible' && isNavigatorOnline()) {
+        loadAccountData(activeUserId, { silent: true });
       }
     }
 
+    function handleWentOffline() {
+      showToast(t('toastNowOffline'));
+    }
+
+    window.addEventListener('online', handleReconnect);
+    window.addEventListener('offline', handleWentOffline);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () =>
+    return () => {
+      window.removeEventListener('online', handleReconnect);
+      window.removeEventListener('offline', handleWentOffline);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [session?.user?.id, isDemoMode, loadAccountData]);
+    };
+  }, [activeUserId, session, isDemoMode, loadAccountData, showToast, t]);
 
   function handleEnterDemo() {
     const demoSettings = createInitialDemoSettings();
@@ -336,18 +510,7 @@ function AppContent() {
   async function handleSignOut() {
     if (isDemoMode) {
       setIsDemoMode(false);
-      setExpenses([]);
-      setIncomes([]);
-      setSavingsGoals([]);
-      setCustomCategories([]);
-      setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
-      setExchangeRates(DEFAULT_EXCHANGE_RATES);
-      setMonthlySavingsGoal(0);
-      setMonthlySavingsGoalCurrency(DEFAULT_DISPLAY_CURRENCY);
-      setMonthlySpendingBudget(0);
-      setMonthlySpendingBudgetCurrency(DEFAULT_DISPLAY_CURRENCY);
-      setSpendingBudgetConfig(DEFAULT_BUDGET_CONFIG);
-      setSpendingBudgetEntries([]);
+      resetAccountState();
       setSelectedMonth('ALL');
       setSelectedDate('ALL');
       setDailyMonth(getCurrentYearMonth());
@@ -357,16 +520,123 @@ function AppContent() {
       return;
     }
 
-    if (supabase) {
+    setOfflineSession(null);
+    await clearOfflineSession();
+    if (supabase && isNavigatorOnline()) {
       const { error } = await supabase.auth.signOut();
-      if (error) {
+      if (error && !isNetworkError(error)) {
         showToast(error.message, 'error');
       }
     }
+    setSession(null);
+    resetAccountState();
   }
 
-  async function persistSettings(overrides) {
-    const payload = {
+  async function handleReauthenticate() {
+    // Keep IndexedDB snapshot and pending outbox intact while returning to AuthView
+    setOfflineSession(null);
+    setSession(null);
+    setSyncReauthRequired(false);
+  }
+
+  function isNonRetryableSchemaOrValidationError(error) {
+    const code = String(error?.code || '');
+    const msg = String(error?.message || '').toLowerCase();
+    return (
+      code === '23514' ||
+      code === '22P02' ||
+      code === '42703' ||
+      code === '42P01' ||
+      code === 'PGRST204' ||
+      code === 'PGRST205' ||
+      msg.includes('schema.sql')
+    );
+  }
+
+  async function commitHybridWrite({
+    nextSnapshot,
+    ops,
+    fromServerSettings = false,
+  }) {
+    if (!activeUserId) {
+      return { synced: false, conflicts: [] };
+    }
+
+    const normalizedSnapshot = {
+      ...nextSnapshot,
+      userId: activeUserId,
+      email: activeUserEmail,
+      expenses: sortExpensesNewestFirst(nextSnapshot.expenses || []),
+      incomes: sortIncomesNewestFirst(nextSnapshot.incomes || []),
+    };
+
+    applySnapshotToState(normalizedSnapshot, { fromServer: false });
+    await saveCachedSnapshot(activeUserId, normalizedSnapshot);
+
+    const enqueuedIds = [];
+    for (const op of ops) {
+      const savedOp = await enqueueOutboxOp(activeUserId, op);
+      if (savedOp?.opId) {
+        enqueuedIds.push(savedOp.opId);
+      }
+    }
+
+    const pendingOps = await getOutboxOps(activeUserId);
+    setPendingSyncCount(pendingOps.length);
+
+    if (!isNavigatorOnline() || !session?.user?.id) {
+      return { synced: false, conflicts: [] };
+    }
+
+    const pushResult = await flushOutbox(activeUserId);
+    const remainingAfter = await getOutboxOps(activeUserId);
+    setPendingSyncCount(remainingAfter.length);
+
+    if (pushResult.status === 'synced') {
+      setSyncReauthRequired(false);
+      if (pushResult.conflicts.length > 0) {
+        await loadAccountData(activeUserId, { silent: true });
+        return { synced: true, conflicts: pushResult.conflicts };
+      }
+      const syncedSnapshot = {
+        ...normalizedSnapshot,
+        lastSyncedAt: new Date().toISOString(),
+      };
+      snapshotRef.current.lastSyncedAt = syncedSnapshot.lastSyncedAt;
+      if (fromServerSettings) {
+        lastSyncedSettingsRef.current = syncedSnapshot.settings;
+      }
+      await saveCachedSnapshot(activeUserId, syncedSnapshot);
+      return { synced: true, conflicts: [] };
+    }
+
+    if (pushResult.status === 'auth_required') {
+      setSyncReauthRequired(true);
+      return { synced: false, conflicts: [] };
+    }
+
+    if (pushResult.status === 'offline') {
+      return { synced: false, conflicts: [] };
+    }
+
+    if (
+      pushResult.error &&
+      isNonRetryableSchemaOrValidationError(pushResult.error)
+    ) {
+      for (const id of enqueuedIds) {
+        await removeOutboxOp(id);
+      }
+      await loadAccountData(activeUserId, { silent: true });
+      throw pushResult.error;
+    }
+
+    return { synced: false, conflicts: [] };
+  }
+
+  function buildNextSettings(overrides) {
+    const current = snapshotRef.current.settings || createDefaultSettingsSnapshot();
+    const next = {
+      ...current,
       display_currency: displayCurrency,
       exchange_rates: exchangeRates,
       monthly_savings_goal: monthlySavingsGoal,
@@ -377,13 +647,46 @@ function AppContent() {
       spending_budget_entries: spendingBudgetEntries,
       custom_categories: customCategories,
       ...overrides,
+      updated_at: new Date().toISOString(),
     };
-    const userId = session?.user?.id;
-    return saveUserSettings(userId, payload);
+    if (overrides?.custom_categories !== undefined) {
+      next.custom_categories = normalizeCustomCategories(overrides.custom_categories);
+    }
+    return next;
+  }
+
+  async function persistSettings(overrides, changedKeys = null) {
+    const baseSettings =
+      lastSyncedSettingsRef.current || snapshotRef.current.settings;
+    const nextSettings = buildNextSettings(overrides);
+    const nextSnapshot = {
+      ...snapshotRef.current,
+      settings: nextSettings,
+    };
+    const keys = changedKeys || Object.keys(overrides || {});
+
+    const result = await commitHybridWrite({
+      nextSnapshot,
+      ops: [
+        {
+          entity: 'user_settings',
+          action: 'upsert',
+          payload: nextSettings,
+          baseData: baseSettings,
+          changedKeys: keys,
+          clientUpdatedAt: nextSettings.updated_at,
+        },
+      ],
+      fromServerSettings: true,
+    });
+
+    return {
+      saved: snapshotRef.current.settings || nextSettings,
+      ...result,
+    };
   }
 
   async function handleChangeDisplayCurrency(nextCurrency) {
-    const previousCurrency = displayCurrency;
     setDisplayCurrency(nextCurrency);
 
     if (isDemoMode) {
@@ -391,23 +694,21 @@ function AppContent() {
       return;
     }
 
-    if (!session?.user?.id) return;
+    if (!activeUserId) return;
 
     try {
-      const saved = await persistSettings({ display_currency: nextCurrency });
-      setDisplayCurrency(saved.display_currency);
-      setExchangeRates(saved.exchange_rates);
-      setMonthlySavingsGoal(saved.monthly_savings_goal);
-      setMonthlySavingsGoalCurrency(saved.monthly_savings_goal_currency);
-      setMonthlySpendingBudget(saved.monthly_spending_budget);
-      setMonthlySpendingBudgetCurrency(saved.monthly_spending_budget_currency);
-      setSpendingBudgetConfig(
-        saved.spending_budget_config || DEFAULT_BUDGET_CONFIG
+      const { saved, synced, conflicts } = await persistSettings(
+        { display_currency: nextCurrency },
+        ['display_currency']
       );
-      setSpendingBudgetEntries(saved.spending_budget_entries || []);
-      showToast(t('toastCurrencySaved', { currency: saved.display_currency }));
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else if (synced) {
+        showToast(t('toastCurrencySaved', { currency: saved.display_currency }));
+      } else {
+        showToast(t('toastSavedOffline'));
+      }
     } catch (err) {
-      setDisplayCurrency(previousCurrency);
       showToast(
         err?.message || 'Could not save display currency preference.',
         'error'
@@ -425,10 +726,16 @@ function AppContent() {
         return;
       }
 
-      const saved = await persistSettings({ exchange_rates: nextRates });
-      setExchangeRates(saved.exchange_rates);
+      const { synced, conflicts } = await persistSettings(
+        { exchange_rates: nextRates },
+        ['exchange_rates']
+      );
       setCurrencyModalOpen(false);
-      showToast(t('toastRatesSynced'));
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else {
+        showToast(synced ? t('toastRatesSynced') : t('toastSavedOffline'));
+      }
     } finally {
       setSavingRates(false);
     }
@@ -452,18 +759,25 @@ function AppContent() {
         return;
       }
 
-      const saved = await persistSettings({
-        monthly_savings_goal,
-        monthly_savings_goal_currency,
-      });
-      setMonthlySavingsGoal(saved.monthly_savings_goal);
-      setMonthlySavingsGoalCurrency(saved.monthly_savings_goal_currency);
-      setMonthlyGoalModalOpen(false);
-      showToast(
-        saved.monthly_savings_goal > 0
-          ? t('toastMonthlyGoalSynced')
-          : t('toastMonthlyGoalCleared')
+      const { saved, synced, conflicts } = await persistSettings(
+        {
+          monthly_savings_goal,
+          monthly_savings_goal_currency,
+        },
+        ['monthly_savings_goal', 'monthly_savings_goal_currency']
       );
+      setMonthlyGoalModalOpen(false);
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else if (!synced) {
+        showToast(t('toastSavedOffline'));
+      } else {
+        showToast(
+          saved.monthly_savings_goal > 0
+            ? t('toastMonthlyGoalSynced')
+            : t('toastMonthlyGoalCleared')
+        );
+      }
     } finally {
       setSavingMonthlyGoal(false);
     }
@@ -507,23 +821,26 @@ function AppContent() {
         return;
       }
 
-      const saved = await persistSettings({
-        spending_budget_config: nextConfig,
-        spending_budget_entries: nextEntries,
-        monthly_spending_budget,
-        monthly_spending_budget_currency,
-      });
-      setSpendingBudgetConfig(
-        saved.spending_budget_config || DEFAULT_BUDGET_CONFIG
+      const { synced, conflicts } = await persistSettings(
+        {
+          spending_budget_config: nextConfig,
+          spending_budget_entries: nextEntries,
+          monthly_spending_budget,
+          monthly_spending_budget_currency,
+        },
+        [
+          'spending_budget_config',
+          'spending_budget_entries',
+          'monthly_spending_budget',
+          'monthly_spending_budget_currency',
+        ]
       );
-      setSpendingBudgetEntries(saved.spending_budget_entries || []);
-      setMonthlySpendingBudget(saved.monthly_spending_budget);
-      setMonthlySpendingBudgetCurrency(saved.monthly_spending_budget_currency);
-      if (saved.schemaNeedsUpdate) {
-        setSchemaNeedsUpdate(true);
-      }
       if (!keepOpen) setMonthlyBudgetModalOpen(false);
-      showToast(t(toastKey));
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else {
+        showToast(synced ? t(toastKey) : t('toastSavedOffline'));
+      }
     } finally {
       setSavingMonthlyBudget(false);
     }
@@ -538,12 +855,15 @@ function AppContent() {
         return;
       }
 
-      const saved = await persistSettings({ custom_categories: nextCategories });
-      setCustomCategories(saved.custom_categories);
-      if (saved.schemaNeedsUpdate) {
-        setSchemaNeedsUpdate(true);
+      const { synced, conflicts } = await persistSettings(
+        { custom_categories: nextCategories },
+        ['custom_categories']
+      );
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else {
+        showToast(synced ? t('toastCategoriesSynced') : t('toastSavedOffline'));
       }
-      showToast(t('toastCategoriesSynced'));
     } finally {
       setSavingCategories(false);
     }
@@ -562,33 +882,46 @@ function AppContent() {
       return;
     }
 
-    const userId = session?.user?.id;
-    await renameCategoryInExpenses(userId, oldName, newName);
-    setExpenses((prev) =>
-      prev.map((exp) =>
-        exp.category === oldName ? { ...exp, category: newName } : exp
-      )
+    const nextExpenses = snapshotRef.current.expenses.map((exp) =>
+      exp.category === oldName ? { ...exp, category: newName } : exp
     );
     if (selectedCategory === oldName) {
       setSelectedCategory(newName);
     }
+
+    await commitHybridWrite({
+      nextSnapshot: {
+        ...snapshotRef.current,
+        expenses: nextExpenses,
+      },
+      ops: [
+        {
+          entity: 'category_rename',
+          action: 'rename',
+          payload: { oldName, newName },
+        },
+      ],
+    });
   }
 
   async function handleSaveGoal(payload) {
     setSavingGoal(true);
     try {
+      const clean = sanitizeSavingsGoalPayload(payload);
+      const now = new Date().toISOString();
+
       if (isDemoMode) {
         if (editingGoal) {
           setSavingsGoals((prev) =>
-            prev.map((g) => (g.id === editingGoal.id ? { ...g, ...payload } : g))
+            prev.map((g) => (g.id === editingGoal.id ? { ...g, ...clean } : g))
           );
           showToast(t('toastGoalUpdated'));
         } else {
           const created = {
             id: `goal-${Date.now()}`,
             user_id: 'demo-user',
-            ...payload,
-            created_at: new Date().toISOString(),
+            ...clean,
+            created_at: now,
           };
           setSavingsGoals((prev) => [...prev, created]);
           showToast(t('toastGoalCreated'));
@@ -598,20 +931,49 @@ function AppContent() {
         return;
       }
 
-      const userId = session?.user?.id;
-      if (editingGoal) {
-        const updated = await updateSavingsGoal(userId, editingGoal.id, payload);
-        setSavingsGoals((prev) =>
-          prev.map((g) => (g.id === updated.id ? updated : g))
-        );
-        showToast(t('toastGoalUpdated'));
-      } else {
-        const created = await createSavingsGoal(userId, payload);
-        setSavingsGoals((prev) => [...prev, created]);
-        showToast(t('toastGoalCreated'));
-      }
+      const goalId = editingGoal ? editingGoal.id : generateUuid();
+      const nextGoal = editingGoal
+        ? { ...editingGoal, ...clean, updated_at: now }
+        : {
+            id: goalId,
+            user_id: activeUserId,
+            ...clean,
+            created_at: now,
+            updated_at: now,
+          };
+
+      const nextGoals = editingGoal
+        ? snapshotRef.current.savingsGoals.map((g) =>
+            g.id === goalId ? nextGoal : g
+          )
+        : [...snapshotRef.current.savingsGoals, nextGoal];
+
+      const { synced, conflicts } = await commitHybridWrite({
+        nextSnapshot: {
+          ...snapshotRef.current,
+          savingsGoals: nextGoals,
+        },
+        ops: [
+          {
+            entity: 'savings_goal',
+            action: editingGoal ? 'update' : 'create',
+            recordId: goalId,
+            payload: clean,
+            baseUpdatedAt: editingGoal?.updated_at || null,
+            clientUpdatedAt: now,
+          },
+        ],
+      });
+
       setGoalModalOpen(false);
       setEditingGoal(null);
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else if (!synced) {
+        showToast(t('toastSavedOffline'));
+      } else {
+        showToast(editingGoal ? t('toastGoalUpdated') : t('toastGoalCreated'));
+      }
     } finally {
       setSavingGoal(false);
     }
@@ -631,15 +993,29 @@ function AppContent() {
         return;
       }
 
-      const userId = session?.user?.id;
-      await deleteSavingsGoal(userId, goalId);
-      setSavingsGoals((prev) => prev.filter((g) => g.id !== goalId));
-      setExpenses((prev) =>
-        prev.map((e) =>
-          e.savings_goal_id === goalId ? { ...e, savings_goal_id: null } : e
-        )
+      const nextGoals = snapshotRef.current.savingsGoals.filter(
+        (g) => g.id !== goalId
       );
-      showToast(t('toastGoalDeletedPreserved'));
+      const nextExpenses = snapshotRef.current.expenses.map((e) =>
+        e.savings_goal_id === goalId ? { ...e, savings_goal_id: null } : e
+      );
+
+      const { synced } = await commitHybridWrite({
+        nextSnapshot: {
+          ...snapshotRef.current,
+          savingsGoals: nextGoals,
+          expenses: nextExpenses,
+        },
+        ops: [
+          {
+            entity: 'savings_goal',
+            action: 'delete',
+            recordId: goalId,
+          },
+        ],
+      });
+
+      showToast(synced ? t('toastGoalDeletedPreserved') : t('toastSavedOffline'));
     } catch (err) {
       showToast(err?.message || 'Failed to delete savings goal.', 'error');
     } finally {
@@ -650,12 +1026,15 @@ function AppContent() {
   async function handleSaveExpense(payload) {
     setSavingExpense(true);
     try {
+      const clean = sanitizeExpensePayload(payload);
+      const now = new Date().toISOString();
+
       if (isDemoMode) {
         if (editingExpense) {
           setExpenses((prev) =>
             sortExpensesNewestFirst(
               prev.map((item) =>
-                item.id === editingExpense.id ? { ...item, ...payload } : item
+                item.id === editingExpense.id ? { ...item, ...clean } : item
               )
             )
           );
@@ -664,13 +1043,13 @@ function AppContent() {
           const created = {
             id: `demo-${Date.now()}`,
             user_id: 'demo-user',
-            ...payload,
-            created_at: new Date().toISOString(),
+            ...clean,
+            created_at: now,
           };
           setExpenses((prev) => sortExpensesNewestFirst([created, ...prev]));
           showToast(
-            payload.category === 'Savings'
-              ? payload.savings_type === 'withdrawal'
+            clean.category === 'Savings'
+              ? clean.savings_type === 'withdrawal'
                 ? t('toastWithdrawalAdded')
                 : t('toastDepositAdded')
               : t('toastExpenseAdded')
@@ -682,30 +1061,59 @@ function AppContent() {
         return;
       }
 
-      const userId = session?.user?.id;
-      if (editingExpense) {
-        const updated = await updateExpense(userId, editingExpense.id, payload);
-        setExpenses((prev) =>
-          sortExpensesNewestFirst(
-            prev.map((item) => (item.id === updated.id ? updated : item))
+      const expenseId = editingExpense ? editingExpense.id : generateUuid();
+      const nextExpense = editingExpense
+        ? { ...editingExpense, ...clean, updated_at: now }
+        : {
+            id: expenseId,
+            user_id: activeUserId,
+            ...clean,
+            created_at: now,
+            updated_at: now,
+          };
+
+      const nextExpenses = editingExpense
+        ? snapshotRef.current.expenses.map((item) =>
+            item.id === expenseId ? nextExpense : item
           )
-        );
+        : [nextExpense, ...snapshotRef.current.expenses];
+
+      const { synced, conflicts } = await commitHybridWrite({
+        nextSnapshot: {
+          ...snapshotRef.current,
+          expenses: nextExpenses,
+        },
+        ops: [
+          {
+            entity: 'expense',
+            action: editingExpense ? 'update' : 'create',
+            recordId: expenseId,
+            payload: clean,
+            baseUpdatedAt: editingExpense?.updated_at || null,
+            clientUpdatedAt: now,
+          },
+        ],
+      });
+
+      setExpenseModalOpen(false);
+      setEditingExpense(null);
+      setPresetExpenseDraft(null);
+
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else if (!synced) {
+        showToast(t('toastSavedOffline'));
+      } else if (editingExpense) {
         showToast(t('toastEntryUpdated'));
       } else {
-        const created = await createExpense(userId, payload);
-        setExpenses((prev) => sortExpensesNewestFirst([created, ...prev]));
         showToast(
-          payload.category === 'Savings'
-            ? payload.savings_type === 'withdrawal'
+          clean.category === 'Savings'
+            ? clean.savings_type === 'withdrawal'
               ? t('toastWithdrawalSaved')
               : t('toastDepositSaved')
             : t('toastExpenseSaved')
         );
       }
-
-      setExpenseModalOpen(false);
-      setEditingExpense(null);
-      setPresetExpenseDraft(null);
     } finally {
       setSavingExpense(false);
     }
@@ -727,17 +1135,31 @@ function AppContent() {
         return;
       }
 
-      const userId = session?.user?.id;
-      await deleteExpense(userId, expenseId);
-      setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
-      setIncomes((prev) =>
-        prev.map((inc) =>
-          inc.linked_savings_expense_id === expenseId
-            ? { ...inc, linked_savings_expense_id: null }
-            : inc
-        )
+      const nextExpenses = snapshotRef.current.expenses.filter(
+        (item) => item.id !== expenseId
       );
-      showToast(t('toastEntryDeleted'));
+      const nextIncomes = snapshotRef.current.incomes.map((inc) =>
+        inc.linked_savings_expense_id === expenseId
+          ? { ...inc, linked_savings_expense_id: null }
+          : inc
+      );
+
+      const { synced } = await commitHybridWrite({
+        nextSnapshot: {
+          ...snapshotRef.current,
+          expenses: nextExpenses,
+          incomes: nextIncomes,
+        },
+        ops: [
+          {
+            entity: 'expense',
+            action: 'delete',
+            recordId: expenseId,
+          },
+        ],
+      });
+
+      showToast(synced ? t('toastEntryDeleted') : t('toastSavedOffline'));
     } catch (err) {
       showToast(err?.message || 'Failed to delete entry.', 'error');
     } finally {
@@ -745,7 +1167,7 @@ function AppContent() {
     }
   }
 
-  async function applyBudgetEntriesUpdate(nextEntries) {
+  function computeUpdatedBudgetSettings(nextEntries) {
     const activePeriod = resolveActiveBudgetPeriod(
       spendingBudgetConfig,
       todayDate,
@@ -759,199 +1181,191 @@ function AppContent() {
       exchangeRates
     );
     const roundedTotal = Number(nextTotal.toFixed(4));
-
-    if (isDemoMode) {
-      setSpendingBudgetEntries(nextEntries);
-      setMonthlySpendingBudget(roundedTotal);
-      setMonthlySpendingBudgetCurrency(displayCurrency);
-      return;
-    }
-
-    const savedSettings = await persistSettings({
+    return {
       spending_budget_config: spendingBudgetConfig,
       spending_budget_entries: nextEntries,
       monthly_spending_budget: roundedTotal,
       monthly_spending_budget_currency: displayCurrency,
-    });
-    setSpendingBudgetConfig(
-      savedSettings.spending_budget_config || DEFAULT_BUDGET_CONFIG
-    );
-    setSpendingBudgetEntries(savedSettings.spending_budget_entries || []);
-    setMonthlySpendingBudget(savedSettings.monthly_spending_budget);
-    setMonthlySpendingBudgetCurrency(
-      savedSettings.monthly_spending_budget_currency
-    );
-    if (savedSettings.schemaNeedsUpdate) {
-      setSchemaNeedsUpdate(true);
-    }
+    };
   }
 
   async function handleSaveIncome(payload) {
     setSavingIncome(true);
     try {
-      const userId = session?.user?.id;
+      const cleanIncome = sanitizeIncomePayload(payload);
+      const now = new Date().toISOString();
       const savingsNote = (
-        payload.note
-          ? `${payload.source}: ${payload.note}`
-          : `${payload.source} (savings split)`
+        cleanIncome.note
+          ? `${cleanIncome.source}: ${cleanIncome.note}`
+          : `${cleanIncome.source} (savings split)`
       ).slice(0, 500);
       const budgetNote = (
-        payload.note
-          ? `${payload.source}: ${payload.note}`
-          : `${payload.source} (spending split)`
+        cleanIncome.note
+          ? `${cleanIncome.source}: ${cleanIncome.note}`
+          : `${cleanIncome.source} (spending split)`
       ).slice(0, 200);
 
-      // On create in Supabase, persist the income row first so a missing-table schema error
-      // fails cleanly before creating any linked savings deposit or budget entry.
-      let baseIncome = editingIncome;
-      if (!editingIncome) {
-        if (isDemoMode) {
-          baseIncome = {
-            id: `demo-income-${Date.now()}`,
-            user_id: 'demo-user',
-            ...payload,
-            linked_savings_expense_id: null,
-            linked_budget_entry_id: null,
-            created_at: new Date().toISOString(),
+      // 1. Linked Savings deposit
+      const prevLinkedExpenseId =
+        editingIncome?.linked_savings_expense_id || null;
+      const existingExpenses = isDemoMode
+        ? expenses
+        : snapshotRef.current.expenses;
+      const existingLinkedExpense = prevLinkedExpenseId
+        ? existingExpenses.find((exp) => exp.id === prevLinkedExpenseId)
+        : null;
+      const hasPrevExpense = Boolean(existingLinkedExpense);
+      let nextLinkedExpenseId = hasPrevExpense ? prevLinkedExpenseId : null;
+      let nextExpenses = [...existingExpenses];
+      const queuedOps = [];
+
+      if (cleanIncome.saved_amount > 0) {
+        const savingsPayload = sanitizeExpensePayload({
+          amount: cleanIncome.saved_amount,
+          currency: cleanIncome.currency,
+          category: 'Savings',
+          expense_date: cleanIncome.income_date,
+          note: savingsNote,
+          savings_type: 'deposit',
+          savings_source: cleanIncome.savings_source,
+          savings_goal_id: cleanIncome.savings_goal_id || null,
+        });
+
+        if (hasPrevExpense) {
+          const updatedExp = {
+            ...existingLinkedExpense,
+            ...savingsPayload,
+            updated_at: now,
           };
+          nextExpenses = nextExpenses.map((exp) =>
+            exp.id === prevLinkedExpenseId ? updatedExp : exp
+          );
+          if (!isDemoMode) {
+            queuedOps.push({
+              entity: 'expense',
+              action: 'update',
+              recordId: prevLinkedExpenseId,
+              payload: savingsPayload,
+              baseUpdatedAt: existingLinkedExpense.updated_at || null,
+              clientUpdatedAt: now,
+            });
+          }
         } else {
-          baseIncome = await createIncome(userId, {
-            ...payload,
-            linked_savings_expense_id: null,
-            linked_budget_entry_id: null,
+          const newExpenseId = isDemoMode
+            ? `demo-exp-${Date.now()}`
+            : generateUuid();
+          nextLinkedExpenseId = newExpenseId;
+          const createdExp = {
+            id: newExpenseId,
+            user_id: isDemoMode ? 'demo-user' : activeUserId,
+            ...savingsPayload,
+            created_at: now,
+            updated_at: now,
+          };
+          nextExpenses = [createdExp, ...nextExpenses];
+          if (!isDemoMode) {
+            queuedOps.push({
+              entity: 'expense',
+              action: 'create',
+              recordId: newExpenseId,
+              payload: savingsPayload,
+              clientUpdatedAt: now,
+            });
+          }
+        }
+      } else if (hasPrevExpense) {
+        nextExpenses = nextExpenses.filter(
+          (exp) => exp.id !== prevLinkedExpenseId
+        );
+        nextLinkedExpenseId = null;
+        if (!isDemoMode) {
+          queuedOps.push({
+            entity: 'expense',
+            action: 'delete',
+            recordId: prevLinkedExpenseId,
           });
         }
       }
 
-      // 1. Sync linked Savings deposit
-      const prevLinkedExpenseId =
-        editingIncome?.linked_savings_expense_id || null;
-      const hasPrevExpense = Boolean(
-        prevLinkedExpenseId &&
-          expenses.some((exp) => exp.id === prevLinkedExpenseId)
-      );
-      let nextLinkedExpenseId = hasPrevExpense ? prevLinkedExpenseId : null;
-
-      if (payload.saved_amount > 0) {
-        const savingsPayload = {
-          amount: payload.saved_amount,
-          currency: payload.currency,
-          category: 'Savings',
-          expense_date: payload.income_date,
-          note: savingsNote,
-          savings_type: 'deposit',
-          savings_source: payload.savings_source,
-          savings_goal_id: payload.savings_goal_id || null,
-        };
-
-        if (isDemoMode) {
-          if (hasPrevExpense) {
-            setExpenses((prev) =>
-              sortExpensesNewestFirst(
-                prev.map((exp) =>
-                  exp.id === prevLinkedExpenseId
-                    ? { ...exp, ...savingsPayload }
-                    : exp
-                )
-              )
-            );
-          } else {
-            const createdExp = {
-              id: `demo-exp-${Date.now()}`,
-              user_id: 'demo-user',
-              ...savingsPayload,
-              created_at: new Date().toISOString(),
-            };
-            nextLinkedExpenseId = createdExp.id;
-            setExpenses((prev) => sortExpensesNewestFirst([createdExp, ...prev]));
-          }
-        } else if (hasPrevExpense) {
-          const updatedExp = await updateExpense(
-            userId,
-            prevLinkedExpenseId,
-            savingsPayload
-          );
-          setExpenses((prev) =>
-            sortExpensesNewestFirst(
-              prev.map((exp) => (exp.id === updatedExp.id ? updatedExp : exp))
-            )
-          );
-        } else {
-          const createdExp = await createExpense(userId, savingsPayload);
-          nextLinkedExpenseId = createdExp.id;
-          setExpenses((prev) => sortExpensesNewestFirst([createdExp, ...prev]));
-        }
-      } else if (hasPrevExpense) {
-        if (!isDemoMode) {
-          await deleteExpense(userId, prevLinkedExpenseId);
-        }
-        setExpenses((prev) =>
-          prev.filter((exp) => exp.id !== prevLinkedExpenseId)
-        );
-        nextLinkedExpenseId = null;
-      }
-
-      // 2. Sync linked Spending Budget entry
+      // 2. Linked Spending Budget entry
       const prevBudgetEntryId = editingIncome?.linked_budget_entry_id || null;
+      const existingBudgetEntries = isDemoMode
+        ? spendingBudgetEntries
+        : snapshotRef.current.settings?.spending_budget_entries ||
+          spendingBudgetEntries;
       const hasPrevBudgetEntry = Boolean(
         prevBudgetEntryId &&
-          spendingBudgetEntries.some((entry) => entry.id === prevBudgetEntryId)
+          existingBudgetEntries.some((entry) => entry.id === prevBudgetEntryId)
       );
       let nextLinkedBudgetEntryId = hasPrevBudgetEntry
         ? prevBudgetEntryId
         : null;
-      let nextBudgetEntries = spendingBudgetEntries;
+      let nextBudgetEntries = existingBudgetEntries;
       let budgetChanged = false;
 
-      if (payload.spending_amount > 0) {
+      if (cleanIncome.spending_amount > 0) {
         if (hasPrevBudgetEntry) {
-          nextBudgetEntries = spendingBudgetEntries.map((entry) =>
+          nextBudgetEntries = existingBudgetEntries.map((entry) =>
             entry.id === prevBudgetEntryId
               ? {
                   ...entry,
-                  amount: payload.spending_amount,
-                  currency: payload.currency,
-                  entry_date: payload.income_date,
+                  amount: cleanIncome.spending_amount,
+                  currency: cleanIncome.currency,
+                  entry_date: cleanIncome.income_date,
                   note: budgetNote,
                 }
               : entry
           );
           budgetChanged = true;
         } else {
-          nextLinkedBudgetEntryId = `budget-inc-${Date.now()}`;
+          nextLinkedBudgetEntryId = isDemoMode
+            ? `budget-inc-${Date.now()}`
+            : `budget-inc-${generateUuid()}`;
           nextBudgetEntries = [
-            ...spendingBudgetEntries,
+            ...existingBudgetEntries,
             {
               id: nextLinkedBudgetEntryId,
-              amount: payload.spending_amount,
-              currency: payload.currency,
-              entry_date: payload.income_date,
+              amount: cleanIncome.spending_amount,
+              currency: cleanIncome.currency,
+              entry_date: cleanIncome.income_date,
               note: budgetNote,
-              created_at: new Date().toISOString(),
+              created_at: now,
             },
           ];
           budgetChanged = true;
         }
       } else if (hasPrevBudgetEntry) {
-        nextBudgetEntries = spendingBudgetEntries.filter(
+        nextBudgetEntries = existingBudgetEntries.filter(
           (entry) => entry.id !== prevBudgetEntryId
         );
         nextLinkedBudgetEntryId = null;
         budgetChanged = true;
       }
 
-      if (budgetChanged) {
-        await applyBudgetEntriesUpdate(nextBudgetEntries);
-      }
+      const budgetSettingsOverrides = budgetChanged
+        ? computeUpdatedBudgetSettings(nextBudgetEntries)
+        : null;
 
-      // 3. Persist final income record with linked IDs
+      // 3. Final income record
       const finalIncomePayload = {
-        ...payload,
+        ...cleanIncome,
         linked_savings_expense_id: nextLinkedExpenseId,
         linked_budget_entry_id: nextLinkedBudgetEntryId,
       };
 
       if (isDemoMode) {
+        setExpenses(sortExpensesNewestFirst(nextExpenses));
+        if (budgetSettingsOverrides) {
+          setSpendingBudgetEntries(
+            budgetSettingsOverrides.spending_budget_entries
+          );
+          setMonthlySpendingBudget(
+            budgetSettingsOverrides.monthly_spending_budget
+          );
+          setMonthlySpendingBudgetCurrency(
+            budgetSettingsOverrides.monthly_spending_budget_currency
+          );
+        }
         if (editingIncome) {
           setIncomes((prev) =>
             sortIncomesNewestFirst(
@@ -965,38 +1379,100 @@ function AppContent() {
         } else {
           setIncomes((prev) =>
             sortIncomesNewestFirst([
-              { ...baseIncome, ...finalIncomePayload },
+              {
+                id: `demo-income-${Date.now()}`,
+                user_id: 'demo-user',
+                ...finalIncomePayload,
+                created_at: now,
+              },
               ...prev,
             ])
           );
         }
-      } else if (editingIncome) {
-        const updatedIncome = await updateIncome(
-          userId,
-          editingIncome.id,
-          finalIncomePayload
+        const hasSplit =
+          cleanIncome.saved_amount > 0 || cleanIncome.spending_amount > 0;
+        showToast(
+          editingIncome
+            ? t('toastIncomeUpdated')
+            : hasSplit
+              ? t('toastIncomeRecordedSplit')
+              : t('toastIncomeRecorded')
         );
-        setIncomes((prev) =>
-          sortIncomesNewestFirst(
-            prev.map((inc) => (inc.id === updatedIncome.id ? updatedIncome : inc))
-          )
-        );
-      } else {
-        const syncedIncome =
-          nextLinkedExpenseId || nextLinkedBudgetEntryId
-            ? await updateIncome(userId, baseIncome.id, finalIncomePayload)
-            : baseIncome;
-        setIncomes((prev) => sortIncomesNewestFirst([syncedIncome, ...prev]));
+        setIncomeModalOpen(false);
+        setEditingIncome(null);
+        return;
       }
 
-      const hasSplit = payload.saved_amount > 0 || payload.spending_amount > 0;
-      showToast(
-        editingIncome
-          ? t('toastIncomeUpdated')
-          : hasSplit
-            ? t('toastIncomeRecordedSplit')
-            : t('toastIncomeRecorded')
-      );
+      const incomeId = editingIncome ? editingIncome.id : generateUuid();
+      const nextIncomeRecord = editingIncome
+        ? { ...editingIncome, ...finalIncomePayload, updated_at: now }
+        : {
+            id: incomeId,
+            user_id: activeUserId,
+            ...finalIncomePayload,
+            created_at: now,
+            updated_at: now,
+          };
+
+      const nextIncomes = editingIncome
+        ? snapshotRef.current.incomes.map((inc) =>
+            inc.id === incomeId ? nextIncomeRecord : inc
+          )
+        : [nextIncomeRecord, ...snapshotRef.current.incomes];
+
+      let nextSettings = snapshotRef.current.settings;
+      if (budgetSettingsOverrides) {
+        nextSettings = buildNextSettings(budgetSettingsOverrides);
+        queuedOps.push({
+          entity: 'user_settings',
+          action: 'upsert',
+          payload: nextSettings,
+          baseData: lastSyncedSettingsRef.current || snapshotRef.current.settings,
+          changedKeys: [
+            'spending_budget_config',
+            'spending_budget_entries',
+            'monthly_spending_budget',
+            'monthly_spending_budget_currency',
+          ],
+          clientUpdatedAt: nextSettings.updated_at,
+        });
+      }
+
+      queuedOps.push({
+        entity: 'income',
+        action: editingIncome ? 'update' : 'create',
+        recordId: incomeId,
+        payload: finalIncomePayload,
+        baseUpdatedAt: editingIncome?.updated_at || null,
+        clientUpdatedAt: now,
+      });
+
+      const { synced, conflicts } = await commitHybridWrite({
+        nextSnapshot: {
+          ...snapshotRef.current,
+          expenses: nextExpenses,
+          incomes: nextIncomes,
+          settings: nextSettings,
+        },
+        ops: queuedOps,
+        fromServerSettings: Boolean(budgetSettingsOverrides),
+      });
+
+      const hasSplit =
+        cleanIncome.saved_amount > 0 || cleanIncome.spending_amount > 0;
+      if (conflicts.length > 0) {
+        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+      } else if (!synced) {
+        showToast(t('toastSavedOffline'));
+      } else {
+        showToast(
+          editingIncome
+            ? t('toastIncomeUpdated')
+            : hasSplit
+              ? t('toastIncomeRecordedSplit')
+              : t('toastIncomeRecorded')
+        );
+      }
       setIncomeModalOpen(false);
       setEditingIncome(null);
     } finally {
@@ -1007,37 +1483,105 @@ function AppContent() {
   async function handleDeleteIncome(income) {
     setDeletingIncomeId(income.id);
     try {
-      const userId = session?.user?.id;
-      if (!isDemoMode) {
-        await deleteIncome(userId, income.id);
+      if (isDemoMode) {
+        setIncomes((prev) => prev.filter((item) => item.id !== income.id));
+        if (
+          income.linked_savings_expense_id &&
+          expenses.some((exp) => exp.id === income.linked_savings_expense_id)
+        ) {
+          setExpenses((prev) =>
+            prev.filter((exp) => exp.id !== income.linked_savings_expense_id)
+          );
+        }
+        if (
+          income.linked_budget_entry_id &&
+          spendingBudgetEntries.some(
+            (entry) => entry.id === income.linked_budget_entry_id
+          )
+        ) {
+          const nextEntries = spendingBudgetEntries.filter(
+            (entry) => entry.id !== income.linked_budget_entry_id
+          );
+          const budgetOverrides = computeUpdatedBudgetSettings(nextEntries);
+          setSpendingBudgetEntries(budgetOverrides.spending_budget_entries);
+          setMonthlySpendingBudget(budgetOverrides.monthly_spending_budget);
+          setMonthlySpendingBudgetCurrency(
+            budgetOverrides.monthly_spending_budget_currency
+          );
+        }
+        showToast(t('toastIncomeDeleted'));
+        return;
       }
-      setIncomes((prev) => prev.filter((item) => item.id !== income.id));
 
+      const queuedOps = [
+        {
+          entity: 'income',
+          action: 'delete',
+          recordId: income.id,
+        },
+      ];
+
+      const nextIncomes = snapshotRef.current.incomes.filter(
+        (item) => item.id !== income.id
+      );
+      let nextExpenses = snapshotRef.current.expenses;
       if (
         income.linked_savings_expense_id &&
-        expenses.some((exp) => exp.id === income.linked_savings_expense_id)
+        nextExpenses.some((exp) => exp.id === income.linked_savings_expense_id)
       ) {
-        if (!isDemoMode) {
-          await deleteExpense(userId, income.linked_savings_expense_id);
-        }
-        setExpenses((prev) =>
-          prev.filter((exp) => exp.id !== income.linked_savings_expense_id)
+        nextExpenses = nextExpenses.filter(
+          (exp) => exp.id !== income.linked_savings_expense_id
         );
+        queuedOps.push({
+          entity: 'expense',
+          action: 'delete',
+          recordId: income.linked_savings_expense_id,
+        });
       }
 
+      let nextSettings = snapshotRef.current.settings;
+      const existingEntries =
+        nextSettings?.spending_budget_entries || spendingBudgetEntries;
+      let budgetUpdated = false;
       if (
         income.linked_budget_entry_id &&
-        spendingBudgetEntries.some(
+        existingEntries.some(
           (entry) => entry.id === income.linked_budget_entry_id
         )
       ) {
-        const nextEntries = spendingBudgetEntries.filter(
+        const nextEntries = existingEntries.filter(
           (entry) => entry.id !== income.linked_budget_entry_id
         );
-        await applyBudgetEntriesUpdate(nextEntries);
+        const budgetOverrides = computeUpdatedBudgetSettings(nextEntries);
+        nextSettings = buildNextSettings(budgetOverrides);
+        budgetUpdated = true;
+        queuedOps.push({
+          entity: 'user_settings',
+          action: 'upsert',
+          payload: nextSettings,
+          baseData: lastSyncedSettingsRef.current || snapshotRef.current.settings,
+          changedKeys: [
+            'spending_budget_config',
+            'spending_budget_entries',
+            'monthly_spending_budget',
+            'monthly_spending_budget_currency',
+          ],
+          clientUpdatedAt: nextSettings.updated_at,
+        });
       }
 
-      showToast(t('toastIncomeDeleted'));
+      const { synced } = await commitHybridWrite({
+        nextSnapshot: {
+          ...snapshotRef.current,
+          incomes: nextIncomes,
+          expenses: nextExpenses,
+          settings: nextSettings,
+        },
+        ops: queuedOps,
+        fromServerSettings: budgetUpdated,
+      });
+
+      showToast(synced ? t('toastIncomeDeleted') : t('toastSavedOffline'));
     } catch (err) {
       showToast(err?.message || 'Failed to delete income record.', 'error');
     } finally {
@@ -1247,7 +1791,7 @@ function AppContent() {
     );
   }
 
-  if (!session && !isDemoMode) {
+  if (!activeUserId && !isDemoMode) {
     return (
       <>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
@@ -1260,9 +1804,7 @@ function AppContent() {
     );
   }
 
-  const userEmail = isDemoMode
-    ? t('demoSessionLabel')
-    : session?.user?.email || 'Authenticated User';
+  const userEmail = activeUserEmail;
 
   return (
     <div className="min-h-dvh bg-slate-50 pb-28 md:pb-12 dark:bg-slate-950">
@@ -1271,6 +1813,8 @@ function AppContent() {
       <Header
         userEmail={userEmail}
         isDemoMode={isDemoMode}
+        isOnline={isOnline}
+        pendingSyncCount={pendingSyncCount}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         displayCurrency={displayCurrency}
@@ -1283,12 +1827,47 @@ function AppContent() {
         onOpenCurrencySettings={() => setCurrencyModalOpen(true)}
         onOpenExport={() => setExportModalOpen(true)}
         onOpenAddExpense={() => handleOpenAddModal()}
-        onRefresh={() => loadAccountData(session?.user?.id, { silent: true })}
+        onRefresh={() => loadAccountData(activeUserId, { silent: true })}
         isRefreshing={isRefreshing}
         onSignOut={handleSignOut}
       />
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5 sm:px-6 sm:pt-6">
+        {!isDemoMode && !isOnline && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <WifiOff
+                className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+              {t('offlineBanner')}
+            </span>
+            {pendingSyncCount > 0 && (
+              <span className="rounded-full bg-amber-200/70 px-2.5 py-0.5 font-semibold dark:bg-amber-900/70">
+                {t('syncPendingBadge', { count: pendingSyncCount })}
+              </span>
+            )}
+          </div>
+        )}
+
+        {!isDemoMode && isOnline && syncReauthRequired && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-100">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <RefreshCw
+                className="h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400"
+                aria-hidden="true"
+              />
+              {t('reauthBanner')}
+            </span>
+            <button
+              type="button"
+              onClick={handleReauthenticate}
+              className="rounded-lg bg-rose-600 px-3 py-1 font-semibold text-white transition hover:bg-rose-700 dark:bg-rose-500 dark:text-slate-950 dark:hover:bg-rose-400"
+            >
+              {t('reauthSignInBtn')}
+            </button>
+          </div>
+        )}
         {isDemoMode && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
             <span className="inline-flex items-center gap-1.5 font-medium">
