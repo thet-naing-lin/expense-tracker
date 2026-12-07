@@ -856,6 +856,12 @@ export async function syncAccount(
             fetchedSettings.schemaNeedsUpdate ||
             fetchedIncomes.schemaNeedsUpdate
         ),
+        missingClientTimestamp: Boolean(
+          fetchedExpenses.missingClientTimestamp ||
+            fetchedGoals.missingClientTimestamp ||
+            fetchedSettings.missingClientTimestamp ||
+            fetchedIncomes.missingClientTimestamp
+        ),
         lastSyncedAt: new Date().toISOString(),
       };
 

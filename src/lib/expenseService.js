@@ -371,6 +371,7 @@ export async function fetchExpenses(userId, client = supabase) {
         return {
           rows: rows.map(normalizeExpenseRow),
           schemaNeedsUpdate: true,
+          missingClientTimestamp: true,
         };
       } catch (sourceError) {
         if (!isMissingSavingsSchemaError(sourceError)) throw sourceError;
@@ -613,6 +614,7 @@ export async function fetchSavingsGoals(userId, client = supabase) {
           target_amount: Number(row.target_amount),
         })),
         schemaNeedsUpdate: true,
+        missingClientTimestamp: true,
       };
     }
     if (isMissingSavingsSchemaError(error)) {
@@ -819,6 +821,7 @@ export async function fetchUserSettings(userId, client = supabase) {
         return {
           ...normalizeSettingsRow(withoutClientTs.data),
           schemaNeedsUpdate: true,
+          missingClientTimestamp: true,
         };
       }
     }
@@ -1223,6 +1226,7 @@ export async function fetchIncomes(userId, client = supabase) {
         return {
           rows: legacyRows.map(normalizeIncomeRow),
           schemaNeedsUpdate: true,
+          missingClientTimestamp: true,
         };
       } catch (legacyErr) {
         if (isMissingIncomeSchemaError(legacyErr)) {

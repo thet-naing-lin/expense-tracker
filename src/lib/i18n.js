@@ -610,6 +610,12 @@ export const TRANSLATIONS = {
       `Back online — synced ${count} pending ${count === 1 ? 'change' : 'changes'}.`,
     toastSyncConflictsResolved: ({ count }) =>
       `Synced with ${count} multi-device ${count === 1 ? 'conflict' : 'conflicts'} resolved.`,
+    toastSyncConflictRemoteWon:
+      'Synced — kept a newer edit made on another device.',
+    toastSyncConflictLocalWon:
+      'Synced — kept your newer offline edit over an older remote edit.',
+    schemaClientTimestampBanner:
+      'Last-Edit-Wins sync needs the updated schema.sql (client_updated_at column) run in your Supabase SQL Editor.',
     retrySyncBtn: 'Sync Now',
   },
 
@@ -1096,6 +1102,12 @@ export const TRANSLATIONS = {
       `အွန်လိုင်းပြန်ရောက်ပါပြီ — စောင့်ဆိုင်းနေသော ပြင်ဆင်မှု ${count} ခု Sync လုပ်ပြီးပါပြီ။`,
     toastSyncConflictsResolved: ({ count }) =>
       `စက်ပစ္စည်းအကြား ကွဲလွဲမှု ${count} ခုကို ညှိနှိုင်းပြီး Sync လုပ်ပြီးပါပြီ။`,
+    toastSyncConflictRemoteWon:
+      'Sync လုပ်ပြီးပါပြီ — အခြားစက်မှ နောက်ဆုံးပြင်ဆင်ထားသော ဒေတာကို ယူထားပါသည်။',
+    toastSyncConflictLocalWon:
+      'Sync လုပ်ပြီးပါပြီ — ဤစက်မှ နောက်ဆုံးပြင်ဆင်ထားသော ဒေတာကို သိမ်းဆည်းထားပါသည်။',
+    schemaClientTimestampBanner:
+      'Last-Edit-Wins စနစ် အလုပ်လုပ်ရန် Supabase SQL Editor တွင် နောက်ဆုံးထွက် schema.sql (client_updated_at) ကို Run ပေးပါ။',
     retrySyncBtn: 'ယခု Sync လုပ်ရန်',
   },
 
@@ -1557,6 +1569,10 @@ export const TRANSLATIONS = {
       `已恢复联网 — 成功同步 ${count} 项待处理更改。`,
     toastSyncConflictsResolved: ({ count }) =>
       `同步完成，已自动解决 ${count} 项多设备冲突。`,
+    toastSyncConflictRemoteWon: '同步完成 — 已保留另一台设备上的最新编辑。',
+    toastSyncConflictLocalWon: '同步完成 — 已保留您本机的最新离线编辑。',
+    schemaClientTimestampBanner:
+      '启用“最后编辑优先”多设备冲突解决，请在 Supabase SQL Editor 中运行最新的 schema.sql（添加 client_updated_at 列）。',
     retrySyncBtn: '立即同步',
   },
 };
