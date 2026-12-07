@@ -11,6 +11,8 @@ import { ExpenseModal } from './components/ExpenseModal.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
 import { Header } from './components/Header.jsx';
+import { IncomeModal } from './components/IncomeModal.jsx';
+import { IncomeSection } from './components/IncomeSection.jsx';
 import { MonthlyBudgetModal } from './components/MonthlyBudgetModal.jsx';
 import { MonthlyGoalModal } from './components/MonthlyGoalModal.jsx';
 import {
@@ -28,26 +30,32 @@ import {
 } from './lib/constants.js';
 import {
   createInitialDemoExpenses,
+  createInitialDemoIncomes,
   createInitialDemoSavingsGoals,
   createInitialDemoSettings,
 } from './lib/demoData.js';
 import {
   createExpense,
+  createIncome,
   createSavingsGoal,
   DEFAULT_BUDGET_CONFIG,
   deleteExpense,
+  deleteIncome,
   deleteSavingsGoal,
   fetchExpenses,
+  fetchIncomes,
   fetchSavingsGoals,
   fetchUserSettings,
   renameCategoryInExpenses,
   saveUserSettings,
   updateExpense,
+  updateIncome,
   updateSavingsGoal,
 } from './lib/expenseService.js';
 import {
   calculateDailySpendingSummary,
   calculateDashboardStats,
+  calculateIncomeStats,
   calculateMonthlyComparison,
   calculatePeriodBudgetBreakdown,
   calculateSavingsGoalsSummary,
@@ -55,6 +63,8 @@ import {
   getAvailableMonths,
   getCurrentYearMonth,
   getTodayLocalDate,
+  resolveActiveBudgetPeriod,
+  sumBudgetEntriesInPeriod,
 } from './lib/expenses.js';
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js';
@@ -68,6 +78,14 @@ function sortExpensesNewestFirst(list) {
   });
 }
 
+function sortIncomesNewestFirst(list) {
+  return [...list].sort((a, b) => {
+    const dateCmp = (b.income_date || '').localeCompare(a.income_date || '');
+    if (dateCmp !== 0) return dateCmp;
+    return (b.created_at || '').localeCompare(a.created_at || '');
+  });
+}
+
 function AppContent() {
   const { t, locale } = useI18n();
   const [theme, setTheme] = useState(getInitialTheme);
@@ -76,6 +94,7 @@ function AppContent() {
   const [isDemoMode, setIsDemoMode] = useState(false);
 
   const [expenses, setExpenses] = useState([]);
+  const [incomes, setIncomes] = useState([]);
   const [savingsGoals, setSavingsGoals] = useState([]);
   const [customCategories, setCustomCategories] = useState([]);
   const [displayCurrency, setDisplayCurrency] = useState(DEFAULT_DISPLAY_CURRENCY);
@@ -134,6 +153,10 @@ function AppContent() {
   const [savingRates, setSavingRates] = useState(false);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [incomeModalOpen, setIncomeModalOpen] = useState(false);
+  const [editingIncome, setEditingIncome] = useState(null);
+  const [savingIncome, setSavingIncome] = useState(false);
+  const [deletingIncomeId, setDeletingIncomeId] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -185,6 +208,7 @@ function AppContent() {
         setSession(nextSession ?? null);
         if (!nextSession) {
           setExpenses([]);
+          setIncomes([]);
           setSavingsGoals([]);
           setCustomCategories([]);
           setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
@@ -215,14 +239,16 @@ function AppContent() {
         setDataLoading(true);
       }
       try {
-        const [fetchedExpenses, fetchedSettings, fetchedGoals] =
+        const [fetchedExpenses, fetchedSettings, fetchedGoals, fetchedIncomes] =
           await Promise.all([
             fetchExpenses(userId),
             fetchUserSettings(userId),
             fetchSavingsGoals(userId),
+            fetchIncomes(userId),
           ]);
 
         setExpenses(sortExpensesNewestFirst(fetchedExpenses.rows));
+        setIncomes(sortIncomesNewestFirst(fetchedIncomes.rows));
         setSavingsGoals(fetchedGoals.goals);
         setCustomCategories(fetchedSettings.custom_categories || []);
         setDisplayCurrency(fetchedSettings.display_currency);
@@ -245,7 +271,8 @@ function AppContent() {
           Boolean(
             fetchedExpenses.schemaNeedsUpdate ||
               fetchedGoals.schemaNeedsUpdate ||
-              fetchedSettings.schemaNeedsUpdate
+              fetchedSettings.schemaNeedsUpdate ||
+              fetchedIncomes.schemaNeedsUpdate
           )
         );
       } catch (err) {
@@ -284,6 +311,7 @@ function AppContent() {
     const demoSettings = createInitialDemoSettings();
     setIsDemoMode(true);
     setExpenses(sortExpensesNewestFirst(createInitialDemoExpenses()));
+    setIncomes(sortIncomesNewestFirst(createInitialDemoIncomes()));
     setSavingsGoals(createInitialDemoSavingsGoals());
     setCustomCategories(demoSettings.custom_categories || []);
     setDisplayCurrency(demoSettings.display_currency);
@@ -309,6 +337,7 @@ function AppContent() {
     if (isDemoMode) {
       setIsDemoMode(false);
       setExpenses([]);
+      setIncomes([]);
       setSavingsGoals([]);
       setCustomCategories([]);
       setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
@@ -687,6 +716,13 @@ function AppContent() {
     try {
       if (isDemoMode) {
         setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
+        setIncomes((prev) =>
+          prev.map((inc) =>
+            inc.linked_savings_expense_id === expenseId
+              ? { ...inc, linked_savings_expense_id: null }
+              : inc
+          )
+        );
         showToast(t('toastEntryDeleted'));
         return;
       }
@@ -694,6 +730,13 @@ function AppContent() {
       const userId = session?.user?.id;
       await deleteExpense(userId, expenseId);
       setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
+      setIncomes((prev) =>
+        prev.map((inc) =>
+          inc.linked_savings_expense_id === expenseId
+            ? { ...inc, linked_savings_expense_id: null }
+            : inc
+        )
+      );
       showToast(t('toastEntryDeleted'));
     } catch (err) {
       showToast(err?.message || 'Failed to delete entry.', 'error');
@@ -702,12 +745,318 @@ function AppContent() {
     }
   }
 
+  async function applyBudgetEntriesUpdate(nextEntries) {
+    const activePeriod = resolveActiveBudgetPeriod(
+      spendingBudgetConfig,
+      todayDate,
+      nextEntries.map((item) => item.entry_date)
+    );
+    const nextTotal = sumBudgetEntriesInPeriod(
+      nextEntries,
+      activePeriod.startDate,
+      activePeriod.endDate,
+      displayCurrency,
+      exchangeRates
+    );
+    const roundedTotal = Number(nextTotal.toFixed(4));
+
+    if (isDemoMode) {
+      setSpendingBudgetEntries(nextEntries);
+      setMonthlySpendingBudget(roundedTotal);
+      setMonthlySpendingBudgetCurrency(displayCurrency);
+      return;
+    }
+
+    const savedSettings = await persistSettings({
+      spending_budget_config: spendingBudgetConfig,
+      spending_budget_entries: nextEntries,
+      monthly_spending_budget: roundedTotal,
+      monthly_spending_budget_currency: displayCurrency,
+    });
+    setSpendingBudgetConfig(
+      savedSettings.spending_budget_config || DEFAULT_BUDGET_CONFIG
+    );
+    setSpendingBudgetEntries(savedSettings.spending_budget_entries || []);
+    setMonthlySpendingBudget(savedSettings.monthly_spending_budget);
+    setMonthlySpendingBudgetCurrency(
+      savedSettings.monthly_spending_budget_currency
+    );
+    if (savedSettings.schemaNeedsUpdate) {
+      setSchemaNeedsUpdate(true);
+    }
+  }
+
+  async function handleSaveIncome(payload) {
+    setSavingIncome(true);
+    try {
+      const userId = session?.user?.id;
+      const savingsNote = (
+        payload.note
+          ? `${payload.source}: ${payload.note}`
+          : `${payload.source} (savings split)`
+      ).slice(0, 500);
+      const budgetNote = (
+        payload.note
+          ? `${payload.source}: ${payload.note}`
+          : `${payload.source} (spending split)`
+      ).slice(0, 200);
+
+      // On create in Supabase, persist the income row first so a missing-table schema error
+      // fails cleanly before creating any linked savings deposit or budget entry.
+      let baseIncome = editingIncome;
+      if (!editingIncome) {
+        if (isDemoMode) {
+          baseIncome = {
+            id: `demo-income-${Date.now()}`,
+            user_id: 'demo-user',
+            ...payload,
+            linked_savings_expense_id: null,
+            linked_budget_entry_id: null,
+            created_at: new Date().toISOString(),
+          };
+        } else {
+          baseIncome = await createIncome(userId, {
+            ...payload,
+            linked_savings_expense_id: null,
+            linked_budget_entry_id: null,
+          });
+        }
+      }
+
+      // 1. Sync linked Savings deposit
+      const prevLinkedExpenseId =
+        editingIncome?.linked_savings_expense_id || null;
+      const hasPrevExpense = Boolean(
+        prevLinkedExpenseId &&
+          expenses.some((exp) => exp.id === prevLinkedExpenseId)
+      );
+      let nextLinkedExpenseId = hasPrevExpense ? prevLinkedExpenseId : null;
+
+      if (payload.saved_amount > 0) {
+        const savingsPayload = {
+          amount: payload.saved_amount,
+          currency: payload.currency,
+          category: 'Savings',
+          expense_date: payload.income_date,
+          note: savingsNote,
+          savings_type: 'deposit',
+          savings_source: payload.savings_source,
+          savings_goal_id: payload.savings_goal_id || null,
+        };
+
+        if (isDemoMode) {
+          if (hasPrevExpense) {
+            setExpenses((prev) =>
+              sortExpensesNewestFirst(
+                prev.map((exp) =>
+                  exp.id === prevLinkedExpenseId
+                    ? { ...exp, ...savingsPayload }
+                    : exp
+                )
+              )
+            );
+          } else {
+            const createdExp = {
+              id: `demo-exp-${Date.now()}`,
+              user_id: 'demo-user',
+              ...savingsPayload,
+              created_at: new Date().toISOString(),
+            };
+            nextLinkedExpenseId = createdExp.id;
+            setExpenses((prev) => sortExpensesNewestFirst([createdExp, ...prev]));
+          }
+        } else if (hasPrevExpense) {
+          const updatedExp = await updateExpense(
+            userId,
+            prevLinkedExpenseId,
+            savingsPayload
+          );
+          setExpenses((prev) =>
+            sortExpensesNewestFirst(
+              prev.map((exp) => (exp.id === updatedExp.id ? updatedExp : exp))
+            )
+          );
+        } else {
+          const createdExp = await createExpense(userId, savingsPayload);
+          nextLinkedExpenseId = createdExp.id;
+          setExpenses((prev) => sortExpensesNewestFirst([createdExp, ...prev]));
+        }
+      } else if (hasPrevExpense) {
+        if (!isDemoMode) {
+          await deleteExpense(userId, prevLinkedExpenseId);
+        }
+        setExpenses((prev) =>
+          prev.filter((exp) => exp.id !== prevLinkedExpenseId)
+        );
+        nextLinkedExpenseId = null;
+      }
+
+      // 2. Sync linked Spending Budget entry
+      const prevBudgetEntryId = editingIncome?.linked_budget_entry_id || null;
+      const hasPrevBudgetEntry = Boolean(
+        prevBudgetEntryId &&
+          spendingBudgetEntries.some((entry) => entry.id === prevBudgetEntryId)
+      );
+      let nextLinkedBudgetEntryId = hasPrevBudgetEntry
+        ? prevBudgetEntryId
+        : null;
+      let nextBudgetEntries = spendingBudgetEntries;
+      let budgetChanged = false;
+
+      if (payload.spending_amount > 0) {
+        if (hasPrevBudgetEntry) {
+          nextBudgetEntries = spendingBudgetEntries.map((entry) =>
+            entry.id === prevBudgetEntryId
+              ? {
+                  ...entry,
+                  amount: payload.spending_amount,
+                  currency: payload.currency,
+                  entry_date: payload.income_date,
+                  note: budgetNote,
+                }
+              : entry
+          );
+          budgetChanged = true;
+        } else {
+          nextLinkedBudgetEntryId = `budget-inc-${Date.now()}`;
+          nextBudgetEntries = [
+            ...spendingBudgetEntries,
+            {
+              id: nextLinkedBudgetEntryId,
+              amount: payload.spending_amount,
+              currency: payload.currency,
+              entry_date: payload.income_date,
+              note: budgetNote,
+              created_at: new Date().toISOString(),
+            },
+          ];
+          budgetChanged = true;
+        }
+      } else if (hasPrevBudgetEntry) {
+        nextBudgetEntries = spendingBudgetEntries.filter(
+          (entry) => entry.id !== prevBudgetEntryId
+        );
+        nextLinkedBudgetEntryId = null;
+        budgetChanged = true;
+      }
+
+      if (budgetChanged) {
+        await applyBudgetEntriesUpdate(nextBudgetEntries);
+      }
+
+      // 3. Persist final income record with linked IDs
+      const finalIncomePayload = {
+        ...payload,
+        linked_savings_expense_id: nextLinkedExpenseId,
+        linked_budget_entry_id: nextLinkedBudgetEntryId,
+      };
+
+      if (isDemoMode) {
+        if (editingIncome) {
+          setIncomes((prev) =>
+            sortIncomesNewestFirst(
+              prev.map((inc) =>
+                inc.id === editingIncome.id
+                  ? { ...inc, ...finalIncomePayload }
+                  : inc
+              )
+            )
+          );
+        } else {
+          setIncomes((prev) =>
+            sortIncomesNewestFirst([
+              { ...baseIncome, ...finalIncomePayload },
+              ...prev,
+            ])
+          );
+        }
+      } else if (editingIncome) {
+        const updatedIncome = await updateIncome(
+          userId,
+          editingIncome.id,
+          finalIncomePayload
+        );
+        setIncomes((prev) =>
+          sortIncomesNewestFirst(
+            prev.map((inc) => (inc.id === updatedIncome.id ? updatedIncome : inc))
+          )
+        );
+      } else {
+        const syncedIncome =
+          nextLinkedExpenseId || nextLinkedBudgetEntryId
+            ? await updateIncome(userId, baseIncome.id, finalIncomePayload)
+            : baseIncome;
+        setIncomes((prev) => sortIncomesNewestFirst([syncedIncome, ...prev]));
+      }
+
+      const hasSplit = payload.saved_amount > 0 || payload.spending_amount > 0;
+      showToast(
+        editingIncome
+          ? t('toastIncomeUpdated')
+          : hasSplit
+            ? t('toastIncomeRecordedSplit')
+            : t('toastIncomeRecorded')
+      );
+      setIncomeModalOpen(false);
+      setEditingIncome(null);
+    } finally {
+      setSavingIncome(false);
+    }
+  }
+
+  async function handleDeleteIncome(income) {
+    setDeletingIncomeId(income.id);
+    try {
+      const userId = session?.user?.id;
+      if (!isDemoMode) {
+        await deleteIncome(userId, income.id);
+      }
+      setIncomes((prev) => prev.filter((item) => item.id !== income.id));
+
+      if (
+        income.linked_savings_expense_id &&
+        expenses.some((exp) => exp.id === income.linked_savings_expense_id)
+      ) {
+        if (!isDemoMode) {
+          await deleteExpense(userId, income.linked_savings_expense_id);
+        }
+        setExpenses((prev) =>
+          prev.filter((exp) => exp.id !== income.linked_savings_expense_id)
+        );
+      }
+
+      if (
+        income.linked_budget_entry_id &&
+        spendingBudgetEntries.some(
+          (entry) => entry.id === income.linked_budget_entry_id
+        )
+      ) {
+        const nextEntries = spendingBudgetEntries.filter(
+          (entry) => entry.id !== income.linked_budget_entry_id
+        );
+        await applyBudgetEntriesUpdate(nextEntries);
+      }
+
+      showToast(t('toastIncomeDeleted'));
+    } catch (err) {
+      showToast(err?.message || 'Failed to delete income record.', 'error');
+    } finally {
+      setDeletingIncomeId(null);
+    }
+  }
+
   const currentMonth = getCurrentYearMonth();
   const todayDate = getTodayLocalDate();
 
   const availableMonths = useMemo(
-    () => getAvailableMonths(expenses, currentMonth),
-    [expenses, currentMonth]
+    () => getAvailableMonths(expenses, currentMonth, incomes),
+    [expenses, currentMonth, incomes]
+  );
+
+  const incomeStats = useMemo(
+    () =>
+      calculateIncomeStats(incomes, displayCurrency, exchangeRates, currentMonth),
+    [incomes, displayCurrency, exchangeRates, currentMonth]
   );
 
   const effectiveDailyMonth =
@@ -879,6 +1228,11 @@ function AppContent() {
     setExpenseModalOpen(true);
   }
 
+  function handleOpenIncomeModal(income = null) {
+    setEditingIncome(income && !income.nativeEvent ? income : null);
+    setIncomeModalOpen(true);
+  }
+
   if (authLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
@@ -1022,6 +1376,28 @@ function AppContent() {
                 currentMonth={currentMonth}
                 hasActiveFilters={hasActiveFilters}
                 horizontalMobile={activeTab !== 'analytics'}
+              />
+            </div>
+
+            <div
+              className={
+                activeTab === 'budget'
+                  ? 'block'
+                  : activeTab === 'all'
+                    ? 'hidden md:block'
+                    : 'hidden xl:block'
+              }
+            >
+              <IncomeSection
+                incomes={incomes}
+                incomeStats={incomeStats}
+                savingsGoals={savingsGoals}
+                displayCurrency={displayCurrency}
+                exchangeRates={exchangeRates}
+                onOpenRecordIncome={() => handleOpenIncomeModal()}
+                onEditIncome={handleOpenIncomeModal}
+                onDeleteIncome={handleDeleteIncome}
+                deletingIncomeId={deletingIncomeId}
               />
             </div>
 
@@ -1217,6 +1593,13 @@ function AppContent() {
           setCategoriesOpenedFromExpense(true);
           setCategoriesModalOpen(true);
         }}
+        onSwitchToIncome={() => {
+          setExpenseModalOpen(false);
+          setEditingExpense(null);
+          setPresetExpenseDraft(null);
+          setSelectedCategoryOverride(null);
+          handleOpenIncomeModal();
+        }}
         defaultCurrency={displayCurrency}
         displayCurrency={displayCurrency}
         exchangeRates={exchangeRates}
@@ -1318,10 +1701,28 @@ function AppContent() {
         filteredExpenses={filteredExpenses}
         allExpenses={expenses}
         savingsGoals={savingsGoals}
+        incomes={incomes}
         displayCurrency={displayCurrency}
         exchangeRates={exchangeRates}
         onClose={() => setExportModalOpen(false)}
         onExported={(msg) => showToast(msg)}
+      />
+
+      <IncomeModal
+        isOpen={incomeModalOpen}
+        editingIncome={editingIncome}
+        savingsGoals={savingsGoals}
+        defaultCurrency={displayCurrency}
+        displayCurrency={displayCurrency}
+        exchangeRates={exchangeRates}
+        onClose={() => {
+          if (!savingIncome) {
+            setIncomeModalOpen(false);
+            setEditingIncome(null);
+          }
+        }}
+        onSubmit={handleSaveIncome}
+        saving={savingIncome}
       />
     </div>
   );

@@ -1,18 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createExpense,
+  createIncome,
   createSavingsGoal,
   deleteExpense,
+  deleteIncome,
   deleteSavingsGoal,
   fetchExpenses,
+  fetchIncomes,
   fetchSavingsGoals,
   fetchUserSettings,
   normalizeBudgetConfig,
   normalizeBudgetEntries,
   normalizeCustomCategories,
   renameCategoryInExpenses,
+  sanitizeIncomePayload,
   saveUserSettings,
   updateExpense,
+  updateIncome,
   updateSavingsGoal,
   validateCustomCategoryInput,
 } from '../lib/expenseService.js';
@@ -408,5 +413,95 @@ describe('expenseService Supabase layer', () => {
     expect(renameChain.update).toHaveBeenCalledWith({ category: 'Cafe' });
     expect(renameChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(renameChain.eq).toHaveBeenCalledWith('category', 'Coffee');
+  });
+
+  it('validates income splits, supports incomes CRUD, and falls back gracefully if incomes table is missing', async () => {
+    expect(() =>
+      sanitizeIncomePayload({
+        amount: 40000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-07',
+        saved_amount: 25000,
+        spending_amount: 20000,
+      })
+    ).toThrow(/exceed total income/i);
+
+    const clean = sanitizeIncomePayload({
+      amount: 40000,
+      currency: 'MMK',
+      source: 'Pocket Money',
+      income_date: '2026-12-07',
+      saved_amount: 0,
+      spending_amount: 20000,
+      savings_goal_id: 'goal-1',
+    });
+    expect(clean.savings_goal_id).toBeNull();
+    expect(clean.savings_source).toBe('extra');
+
+    const missingChain = createQueryChain({
+      data: null,
+      error: { code: '42P01', message: 'relation "public.incomes" does not exist' },
+    });
+    const missingResult = await fetchIncomes('user-1', {
+      from: vi.fn(() => missingChain),
+    });
+    expect(missingResult).toEqual({ rows: [], schemaNeedsUpdate: true });
+
+    const incomeRow = {
+      id: 'inc-1',
+      user_id: 'user-1',
+      amount: '40000.0000',
+      currency: 'MMK',
+      source: 'Pocket Money',
+      income_date: '2026-12-07',
+      note: '',
+      saved_amount: '20000.0000',
+      spending_amount: '20000.0000',
+      savings_source: 'extra',
+      savings_goal_id: null,
+      linked_savings_expense_id: 'exp-1',
+      linked_budget_entry_id: 'budget-inc-1',
+    };
+
+    const createChain = createQueryChain({ data: incomeRow, error: null });
+    const created = await createIncome(
+      'user-1',
+      {
+        amount: 40000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-07',
+        saved_amount: 20000,
+        spending_amount: 20000,
+      },
+      { from: vi.fn(() => createChain) }
+    );
+    expect(created.amount).toBe(40000);
+    expect(created.saved_amount).toBe(20000);
+
+    const updateChain = createQueryChain({
+      data: { ...incomeRow, amount: '50000.0000' },
+      error: null,
+    });
+    const updated = await updateIncome(
+      'user-1',
+      'inc-1',
+      {
+        amount: 50000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-07',
+        saved_amount: 20000,
+        spending_amount: 20000,
+      },
+      { from: vi.fn(() => updateChain) }
+    );
+    expect(updated.amount).toBe(50000);
+
+    const deleteChain = createQueryChain({ error: null });
+    await deleteIncome('user-1', 'inc-1', { from: vi.fn(() => deleteChain) });
+    expect(deleteChain.eq).toHaveBeenCalledWith('id', 'inc-1');
+    expect(deleteChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
   });
 });

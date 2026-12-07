@@ -177,3 +177,24 @@ export function createInitialDemoSettings() {
     updated_at: new Date().toISOString(),
   };
 }
+
+export function createInitialDemoIncomes() {
+  return [
+    {
+      id: 'demo-income-1',
+      user_id: 'demo-user',
+      amount: 75,
+      currency: 'USD',
+      source: 'Gift',
+      income_date: daysAgoDate(1),
+      note: 'Pocket money gift (extra saving)',
+      saved_amount: 75,
+      spending_amount: 0,
+      savings_source: 'extra',
+      savings_goal_id: 'goal-emergency',
+      linked_savings_expense_id: 'demo-9',
+      linked_budget_entry_id: null,
+      created_at: new Date().toISOString(),
+    },
+  ];
+}

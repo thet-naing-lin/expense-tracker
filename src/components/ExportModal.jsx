@@ -13,6 +13,7 @@ export function ExportModal({
   filteredExpenses,
   allExpenses,
   savingsGoals = [],
+  incomes = [],
   displayCurrency,
   exchangeRates,
   onClose,
@@ -56,7 +57,8 @@ export function ExportModal({
         targetExpenses,
         displayCurrency,
         exchangeRates,
-        savingsGoals
+        savingsGoals,
+        incomes
       );
       triggerFileDownload(
         json,

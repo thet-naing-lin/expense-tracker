@@ -513,6 +513,30 @@ begin
   end if;
 end $$;
 
+-- 4. Incomes table: tracks received money (salary, pocket money, gifts) and optional auto-splits
+--    into Savings deposits and Spending Budget top-ups
+create table if not exists public.incomes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  amount numeric(18, 4) not null check (amount > 0),
+  currency text not null check (currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')),
+  source text not null default 'Pocket Money' check (char_length(trim(source)) between 1 and 60),
+  income_date date not null default current_date,
+  note text not null default '' check (char_length(note) <= 500),
+  saved_amount numeric(18, 4) not null default 0 check (saved_amount >= 0),
+  spending_amount numeric(18, 4) not null default 0 check (spending_amount >= 0),
+  savings_source text not null default 'extra' check (savings_source in ('monthly', 'extra')),
+  savings_goal_id uuid references public.savings_goals(id) on delete set null,
+  linked_savings_expense_id uuid references public.expenses(id) on delete set null,
+  linked_budget_entry_id text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint incomes_split_sum_check check (saved_amount + spending_amount <= amount + 0.0001)
+);
+
+create index if not exists idx_incomes_user_date
+  on public.incomes (user_id, income_date desc, created_at desc);
+
 -- -----------------------------------------------------------------------------
 -- Triggers
 -- -----------------------------------------------------------------------------
@@ -532,6 +556,12 @@ create trigger set_expenses_updated_at
 drop trigger if exists set_user_settings_updated_at on public.user_settings;
 create trigger set_user_settings_updated_at
   before update on public.user_settings
+  for each row
+  execute function public.set_updated_at();
+
+drop trigger if exists set_incomes_updated_at on public.incomes;
+create trigger set_incomes_updated_at
+  before update on public.incomes
   for each row
   execute function public.set_updated_at();
 
@@ -564,14 +594,17 @@ create trigger on_auth_user_created
 revoke all on public.savings_goals from anon, public;
 revoke all on public.expenses from anon, public;
 revoke all on public.user_settings from anon, public;
+revoke all on public.incomes from anon, public;
 
 grant select, insert, update, delete on public.savings_goals to authenticated;
 grant select, insert, update, delete on public.expenses to authenticated;
 grant select, insert, update, delete on public.user_settings to authenticated;
+grant select, insert, update, delete on public.incomes to authenticated;
 
 alter table public.savings_goals enable row level security;
 alter table public.expenses enable row level security;
 alter table public.user_settings enable row level security;
+alter table public.incomes enable row level security;
 
 -- Savings Goals policies (users can only access their own goals)
 drop policy if exists "savings_goals_select_own" on public.savings_goals;
@@ -659,6 +692,36 @@ create policy "user_settings_update_own"
 drop policy if exists "user_settings_delete_own" on public.user_settings;
 create policy "user_settings_delete_own"
   on public.user_settings
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Incomes policies (users can only access their own income records)
+drop policy if exists "incomes_select_own" on public.incomes;
+create policy "incomes_select_own"
+  on public.incomes
+  for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "incomes_insert_own" on public.incomes;
+create policy "incomes_insert_own"
+  on public.incomes
+  for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "incomes_update_own" on public.incomes;
+create policy "incomes_update_own"
+  on public.incomes
+  for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "incomes_delete_own" on public.incomes;
+create policy "incomes_delete_own"
+  on public.incomes
   for delete
   to authenticated
   using ((select auth.uid()) = user_id);

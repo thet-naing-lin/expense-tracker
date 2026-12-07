@@ -40,6 +40,16 @@ export const SPENDING_CATEGORIES = EXPENSE_CATEGORIES.filter(
   (category) => category !== 'Savings'
 );
 
+export const INCOME_SOURCE_PRESETS = [
+  'Pocket Money',
+  'Salary',
+  'Allowance',
+  'Freelance',
+  'Gift',
+  'Bonus',
+  'Other',
+];
+
 export const SAVINGS_GOAL_COLORS = [
   '#06b6d4',
   '#10b981',

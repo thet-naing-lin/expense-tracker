@@ -1018,4 +1018,133 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(screen.getAllByText('Uncle gift').length).toBeGreaterThan(0);
     expect(screen.queryByText('Trip fund allocation')).not.toBeInTheDocument();
   });
+
+  it('records full income and auto-splits between Savings and Spending Budget, then syncs edits and deletion', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Switch display currency to MMK to mirror 40,000 MMK pocket money workflow
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/display currency/i),
+      /^MMK\b/i
+    );
+
+    // Open Add Expense and jump directly via "Received money instead? Record Income"
+    const addButtons = screen.getAllByRole('button', { name: /add expense/i });
+    await user.click(addButtons[0]);
+    const expenseDialog = screen.getByRole('dialog');
+    await user.click(
+      within(expenseDialog).getByRole('button', {
+        name: /received money instead\? record income/i,
+      })
+    );
+
+    const incomeDialog = screen.getByRole('dialog', {
+      name: /record income/i,
+    });
+    await user.type(within(incomeDialog).getByLabelText(/^amount$/i), '40000');
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /50% \/ 50%/i })
+    );
+    expect(
+      within(incomeDialog).getByLabelText(/save \(savings\)/i)
+    ).toHaveValue(20000);
+    expect(
+      within(incomeDialog).getByLabelText(/set aside \(spending\)/i)
+    ).toHaveValue(20000);
+
+    await user.type(
+      within(incomeDialog).getByLabelText(/note/i),
+      'December pocket money'
+    );
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /save income/i })
+    );
+
+    // Income & Splits lives in the Budget tab on mobile/tablet (hidden xl:block on Expenses, block on Budget, hidden md:block on All)
+    const incomeSection = screen.getByRole('region', {
+      name: /income & splits/i,
+    });
+    expect(incomeSection.parentElement).toHaveClass('hidden', 'xl:block');
+
+    const mobileNav = screen.getByRole('navigation', {
+      name: /mobile navigation/i,
+    });
+    await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
+    expect(incomeSection.parentElement).toHaveClass('block');
+    expect(incomeSection.parentElement).not.toHaveClass('hidden');
+
+    const tabletNav = screen.getByRole('navigation', {
+      name: /tablet view sections/i,
+    });
+    await user.click(within(tabletNav).getByRole('button', { name: /^all$/i }));
+    expect(incomeSection.parentElement).toHaveClass('hidden', 'md:block');
+
+    await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
+
+    expect(
+      within(incomeSection).getByText('+40,000 MMK')
+    ).toBeInTheDocument();
+    expect(
+      within(incomeSection).getByText('Saved 20,000 MMK')
+    ).toBeInTheDocument();
+    expect(
+      within(incomeSection).getByText('Spending 20,000 MMK')
+    ).toBeInTheDocument();
+
+    // Linked Savings deposit (20,000 MMK) appears in transaction history and Spending Budget increased by 20,000 MMK
+    expect(
+      screen.getAllByText(/Pocket Money: December pocket money/i).length
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('2,270,000 MMK').length).toBeGreaterThan(0); // $500 (2,250,000 MMK) + 20,000 MMK
+
+    // Edit income to 50,000 MMK (25,000 saved / 25,000 spending) and verify linked budget & record sync
+    await user.click(
+      within(incomeSection).getByRole('button', {
+        name: /edit income pocket money/i,
+      })
+    );
+    const editIncomeDialog = screen.getByRole('dialog', {
+      name: /edit income/i,
+    });
+    const amtInput = within(editIncomeDialog).getByLabelText(/^amount$/i);
+    await user.clear(amtInput);
+    await user.type(amtInput, '50000');
+    await user.click(
+      within(editIncomeDialog).getByRole('button', { name: /50% \/ 50%/i })
+    );
+    await user.click(
+      within(editIncomeDialog).getByRole('button', { name: /save changes/i })
+    );
+
+    expect(
+      within(incomeSection).getByText('+50,000 MMK')
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('2,275,000 MMK').length).toBeGreaterThan(0); // 2,250,000 + 25,000
+
+    // Delete the income record and confirm linked split entries are cleaned up
+    await user.click(
+      within(incomeSection).getByRole('button', {
+        name: /delete income pocket money/i,
+      })
+    );
+    await user.click(
+      within(incomeSection).getByRole('button', {
+        name: /confirm delete income pocket money/i,
+      })
+    );
+
+    expect(
+      within(incomeSection).queryByText('+50,000 MMK')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Pocket Money: December pocket money/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('2,250,000 MMK').length).toBeGreaterThan(0);
+  });
 });

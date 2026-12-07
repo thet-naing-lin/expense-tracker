@@ -20,6 +20,7 @@ export function ExpenseModal({
   customCategories = [],
   selectedCategoryOverride = null,
   onOpenManageCategories,
+  onSwitchToIncome,
   defaultCurrency,
   displayCurrency,
   exchangeRates,
@@ -185,6 +186,17 @@ export function ExpenseModal({
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {!editingExpense && !presetDraft && onSwitchToIncome && (
+          <button
+            type="button"
+            onClick={onSwitchToIncome}
+            className="mb-3.5 flex w-full items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/70 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
+          >
+            <span>{t('receivedInsteadLink')}</span>
+            <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        )}
 
         {error && (
           <div

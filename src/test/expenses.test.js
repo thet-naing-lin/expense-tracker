@@ -4,6 +4,7 @@ import {
   buildExpensesJSON,
   calculateDailySpendingSummary,
   calculateDashboardStats,
+  calculateIncomeStats,
   calculateMonthlyBudgetStatus,
   calculateMonthlyComparison,
   calculatePeriodBudgetBreakdown,
@@ -677,5 +678,58 @@ describe('expense & savings utilities', () => {
     expect(ongoingBreakdown.avgDailySpend).toBeCloseTo(30000, 4);
     expect(ongoingBreakdown.estimatedDaysLeft).toBe(15);
     expect(ongoingBreakdown.estimatedRunOutDate).toBe('2026-12-20');
+  });
+
+  it('computes multi-currency income and split stats, includes income months, and exports incomes in JSON', () => {
+    const sampleIncomes = [
+      {
+        id: 'inc-1',
+        amount: 40000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-07',
+        saved_amount: 20000,
+        spending_amount: 20000,
+        savings_source: 'extra',
+      },
+      {
+        id: 'inc-2',
+        amount: 100,
+        currency: 'USD',
+        source: 'Freelance',
+        income_date: '2026-11-15',
+        saved_amount: 30,
+        spending_amount: 50,
+        savings_source: 'monthly',
+      },
+    ];
+
+    const stats = calculateIncomeStats(
+      sampleIncomes,
+      'MMK',
+      sampleRates,
+      '2026-12'
+    );
+    expect(stats.thisMonthReceived).toBe(40000);
+    expect(stats.thisMonthSavedSplit).toBe(20000);
+    expect(stats.thisMonthSpendingSplit).toBe(20000);
+    expect(stats.thisMonthUnallocated).toBe(0);
+    expect(stats.allTimeReceived).toBe(490000); // 40,000 + 100 * 4500
+    expect(stats.allTimeSavedSplit).toBe(155000); // 20,000 + 30 * 4500
+    expect(stats.allTimeSpendingSplit).toBe(245000); // 20,000 + 50 * 4500
+    expect(stats.allTimeUnallocated).toBe(90000); // 20 * 4500
+
+    expect(getAvailableMonths([], '2026-12', sampleIncomes)).toEqual([
+      '2026-12',
+      '2026-11',
+    ]);
+
+    const json = JSON.parse(
+      buildExpensesJSON([], 'MMK', sampleRates, [], sampleIncomes)
+    );
+    expect(json.incomes_count).toBe(2);
+    expect(json.incomes[0].original_amount).toBe(40000);
+    expect(json.incomes[0].saved_amount).toBe(20000);
+    expect(json.incomes[0].spending_amount).toBe(20000);
   });
 });

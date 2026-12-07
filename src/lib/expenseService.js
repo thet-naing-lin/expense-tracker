@@ -20,6 +20,18 @@ function assertClient(client) {
   }
 }
 
+export function isMissingIncomeSchemaError(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '').toLowerCase();
+  return (
+    code === '42703' ||
+    code === '42P01' ||
+    code === 'PGRST204' ||
+    code === 'PGRST205' ||
+    message.includes('incomes')
+  );
+}
+
 export function isMissingSavingsSchemaError(error) {
   const code = String(error?.code || '');
   const message = String(error?.message || '').toLowerCase();
@@ -816,4 +828,153 @@ export async function saveUserSettings(
   }
 
   return normalizeSettingsRow(data);
+}
+
+const INCOME_COLUMNS =
+  'id, user_id, amount, currency, source, income_date, note, saved_amount, spending_amount, savings_source, savings_goal_id, linked_savings_expense_id, linked_budget_entry_id, created_at, updated_at';
+
+export function sanitizeIncomePayload(payload) {
+  const amount = Number(payload?.amount);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('Amount must be a positive number.');
+  }
+
+  const currency = payload?.currency;
+  if (!CURRENCY_CODES.includes(currency)) {
+    throw new Error('Unsupported currency selected.');
+  }
+
+  const source = String(payload?.source ?? '').trim().slice(0, 60);
+  if (!source) {
+    throw new Error('Please enter an income source (e.g., Pocket Money, Salary).');
+  }
+
+  const income_date = (payload?.income_date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(income_date)) {
+    throw new Error('Please provide a valid date (YYYY-MM-DD).');
+  }
+
+  const note = String(payload?.note ?? '').trim().slice(0, 500);
+  const rawSaved = Number(payload?.saved_amount ?? 0);
+  const rawSpending = Number(payload?.spending_amount ?? 0);
+  if (!Number.isFinite(rawSaved) || rawSaved < 0) {
+    throw new Error('Saved split amount must be 0 or greater.');
+  }
+  if (!Number.isFinite(rawSpending) || rawSpending < 0) {
+    throw new Error('Spending split amount must be 0 or greater.');
+  }
+
+  const roundedAmount = Number(amount.toFixed(4));
+  const saved_amount = Number(rawSaved.toFixed(4));
+  const spending_amount = Number(rawSpending.toFixed(4));
+  if (saved_amount + spending_amount > roundedAmount + 0.0001) {
+    throw new Error('Saved and spending splits cannot exceed total income.');
+  }
+
+  const savings_source = payload?.savings_source === 'monthly' ? 'monthly' : 'extra';
+  const savings_goal_id =
+    saved_amount > 0 && payload?.savings_goal_id ? payload.savings_goal_id : null;
+  const linked_savings_expense_id = payload?.linked_savings_expense_id || null;
+  const linked_budget_entry_id = payload?.linked_budget_entry_id || null;
+
+  return {
+    amount: roundedAmount,
+    currency,
+    source,
+    income_date,
+    note,
+    saved_amount,
+    spending_amount,
+    savings_source,
+    savings_goal_id,
+    linked_savings_expense_id,
+    linked_budget_entry_id,
+  };
+}
+
+function normalizeIncomeRow(row) {
+  return {
+    ...row,
+    amount: Number(row.amount),
+    saved_amount: Number(row.saved_amount || 0),
+    spending_amount: Number(row.spending_amount || 0),
+    savings_source: row.savings_source === 'monthly' ? 'monthly' : 'extra',
+    savings_goal_id: row.savings_goal_id || null,
+    linked_savings_expense_id: row.linked_savings_expense_id || null,
+    linked_budget_entry_id: row.linked_budget_entry_id || null,
+  };
+}
+
+function wrapIncomeSchemaError(error) {
+  if (isMissingIncomeSchemaError(error)) {
+    return new Error(
+      'Income tracking requires running the updated schema.sql in your Supabase SQL Editor first.'
+    );
+  }
+  return error;
+}
+
+export async function fetchIncomes(userId, client = supabase) {
+  assertClient(client);
+
+  const buildScopedQuery = () =>
+    client
+      .from('incomes')
+      .select(INCOME_COLUMNS)
+      .eq('user_id', userId)
+      .order('income_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
+
+  try {
+    const rows = await fetchPagedExpenses(buildScopedQuery);
+    return {
+      rows: rows.map(normalizeIncomeRow),
+      schemaNeedsUpdate: false,
+    };
+  } catch (error) {
+    if (isMissingIncomeSchemaError(error)) {
+      return { rows: [], schemaNeedsUpdate: true };
+    }
+    throw error;
+  }
+}
+
+export async function createIncome(userId, payload, client = supabase) {
+  assertClient(client);
+  const clean = sanitizeIncomePayload(payload);
+  const { data, error } = await client
+    .from('incomes')
+    .insert([{ ...clean, user_id: userId }])
+    .select(INCOME_COLUMNS)
+    .single();
+
+  if (error) throw wrapIncomeSchemaError(error);
+  return normalizeIncomeRow(data);
+}
+
+export async function updateIncome(userId, incomeId, payload, client = supabase) {
+  assertClient(client);
+  const clean = sanitizeIncomePayload(payload);
+  const { data, error } = await client
+    .from('incomes')
+    .update(clean)
+    .eq('id', incomeId)
+    .eq('user_id', userId)
+    .select(INCOME_COLUMNS)
+    .single();
+
+  if (error) throw wrapIncomeSchemaError(error);
+  return normalizeIncomeRow(data);
+}
+
+export async function deleteIncome(userId, incomeId, client = supabase) {
+  assertClient(client);
+  const { error } = await client
+    .from('incomes')
+    .delete()
+    .eq('id', incomeId)
+    .eq('user_id', userId);
+
+  if (error) throw wrapIncomeSchemaError(error);
 }

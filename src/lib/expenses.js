@@ -66,11 +66,20 @@ export function formatDailyHeadingDate(dateStr, locale = 'en-US') {
 /**
  * Returns sorted (newest-first) unique YYYY-MM values across expenses plus current month.
  */
-export function getAvailableMonths(expenses, currentMonth = getCurrentYearMonth()) {
+export function getAvailableMonths(
+  expenses,
+  currentMonth = getCurrentYearMonth(),
+  incomes = []
+) {
   const months = new Set([currentMonth]);
   for (const exp of expenses) {
     if (exp?.expense_date && exp.expense_date.length >= 7) {
       months.add(exp.expense_date.slice(0, 7));
+    }
+  }
+  for (const inc of incomes) {
+    if (inc?.income_date && inc.income_date.length >= 7) {
+      months.add(inc.income_date.slice(0, 7));
     }
   }
   return Array.from(months).sort((a, b) => b.localeCompare(a));
@@ -1184,7 +1193,8 @@ export function buildExpensesJSON(
   expenses,
   displayCurrency,
   exchangeRates,
-  savingsGoals = []
+  savingsGoals = [],
+  incomes = []
 ) {
   const goalNames = new Map(savingsGoals.map((g) => [g.id, g.name]));
   const payload = {
@@ -1227,7 +1237,128 @@ export function buildExpensesJSON(
     }),
   };
 
+  if (Array.isArray(incomes) && incomes.length > 0) {
+    payload.incomes_count = incomes.length;
+    payload.incomes = incomes.map((inc) => ({
+      id: inc.id,
+      date: inc.income_date,
+      source: inc.source,
+      original_amount: Number(inc.amount),
+      original_currency: inc.currency,
+      converted_amount: Number(
+        convertAmount(
+          inc.amount,
+          inc.currency,
+          displayCurrency,
+          exchangeRates
+        ).toFixed(4)
+      ),
+      saved_amount: Number(inc.saved_amount || 0),
+      spending_amount: Number(inc.spending_amount || 0),
+      savings_source: inc.savings_source || 'extra',
+      savings_goal_id: inc.savings_goal_id || null,
+      display_currency: displayCurrency,
+      note: inc.note || '',
+      created_at: inc.created_at || null,
+    }));
+  }
+
   return JSON.stringify(payload, null, 2);
+}
+
+/**
+ * Computes summary metrics for received income & allocations in the active display currency.
+ */
+export function calculateIncomeStats(
+  incomes = [],
+  displayCurrency,
+  exchangeRates,
+  currentMonth = getCurrentYearMonth()
+) {
+  let allTimeReceived = 0;
+  let allTimeSavedSplit = 0;
+  let allTimeSpendingSplit = 0;
+  let allTimeCount = 0;
+
+  let thisMonthReceived = 0;
+  let thisMonthSavedSplit = 0;
+  let thisMonthSpendingSplit = 0;
+  let thisMonthCount = 0;
+
+  for (const inc of incomes) {
+    if (!inc) continue;
+    const totalConverted = convertAmount(
+      inc.amount,
+      inc.currency,
+      displayCurrency,
+      exchangeRates
+    );
+    const savedConverted = convertAmount(
+      inc.saved_amount || 0,
+      inc.currency,
+      displayCurrency,
+      exchangeRates
+    );
+    const spendingConverted = convertAmount(
+      inc.spending_amount || 0,
+      inc.currency,
+      displayCurrency,
+      exchangeRates
+    );
+
+    allTimeReceived += totalConverted;
+    allTimeSavedSplit += savedConverted;
+    allTimeSpendingSplit += spendingConverted;
+    allTimeCount += 1;
+
+    if (inc.income_date && inc.income_date.startsWith(currentMonth)) {
+      thisMonthReceived += totalConverted;
+      thisMonthSavedSplit += savedConverted;
+      thisMonthSpendingSplit += spendingConverted;
+      thisMonthCount += 1;
+    }
+  }
+
+  return {
+    allTimeReceived,
+    allTimeSavedSplit,
+    allTimeSpendingSplit,
+    allTimeUnallocated: Math.max(
+      0,
+      allTimeReceived - allTimeSavedSplit - allTimeSpendingSplit
+    ),
+    allTimeCount,
+    thisMonthReceived,
+    thisMonthSavedSplit,
+    thisMonthSpendingSplit,
+    thisMonthUnallocated: Math.max(
+      0,
+      thisMonthReceived - thisMonthSavedSplit - thisMonthSpendingSplit
+    ),
+    thisMonthCount,
+  };
+}
+
+/**
+ * Filters income records by month ('ALL' or 'YYYY-MM') and note/source search.
+ */
+export function filterIncomes(incomes = [], { month = 'ALL', search = '' } = {}) {
+  const q = search.trim().toLowerCase();
+  return incomes.filter((inc) => {
+    if (month && month !== 'ALL') {
+      if (!inc?.income_date || !inc.income_date.startsWith(month)) {
+        return false;
+      }
+    }
+    if (q) {
+      const sourceText = String(inc?.source || '').toLowerCase();
+      const noteText = String(inc?.note || '').toLowerCase();
+      if (!sourceText.includes(q) && !noteText.includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
 }
 
 /**

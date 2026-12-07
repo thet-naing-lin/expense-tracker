@@ -54,7 +54,7 @@ npm run build
 
 1. Go to [supabase.com](https://supabase.com/) and create a new project.
 2. Open **SQL Editor** → **New Query**, paste the entire contents of [`schema.sql`](./schema.sql), and click **Run**.
-   - This creates (or safely upgrades) `public.savings_goals`, `public.expenses`, and `public.user_settings`, sets up automatic `updated_at` triggers, auto-provisions default settings on sign-up, and enables strict **Row Level Security (RLS)** policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE` scoped to `auth.uid() = user_id`).
+   - This creates (or safely upgrades) `public.savings_goals`, `public.expenses`, `public.incomes`, and `public.user_settings`, sets up automatic `updated_at` triggers, auto-provisions default settings on sign-up, and enables strict **Row Level Security (RLS)** policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE` scoped to `auth.uid() = user_id`).
 3. Open **Project Settings** → **API** (or **Data API** / **API Keys**):
    - Copy your **Project URL** into `VITE_SUPABASE_URL`.
    - Copy your **anon public** key into `VITE_SUPABASE_ANON_KEY`.
