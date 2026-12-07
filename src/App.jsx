@@ -124,6 +124,7 @@ function AppContent() {
   );
   const [spendingBudgetEntries, setSpendingBudgetEntries] = useState([]);
   const [schemaNeedsUpdate, setSchemaNeedsUpdate] = useState(false);
+  const [missingClientTimestamp, setMissingClientTimestamp] = useState(false);
 
   const snapshotRef = useRef({
     expenses: [],
@@ -131,6 +132,7 @@ function AppContent() {
     savingsGoals: [],
     settings: createDefaultSettingsSnapshot(),
     schemaNeedsUpdate: false,
+    missingClientTimestamp: false,
     lastSyncedAt: null,
   });
   const lastSyncedSettingsRef = useRef(createDefaultSettingsSnapshot());
@@ -186,6 +188,25 @@ function AppContent() {
     setToast({ message, type, id: Date.now() });
   }, []);
 
+  const showConflictToast = useCallback(
+    (conflicts) => {
+      if (!Array.isArray(conflicts) || conflicts.length === 0) return;
+      if (conflicts.length === 1) {
+        const res = conflicts[0]?.resolution;
+        if (res === 'remote_wins' || res === 'merged_remote_wins') {
+          showToast(t('toastSyncConflictRemoteWon'));
+          return;
+        }
+        if (res === 'local_wins' || res === 'merged_local_wins') {
+          showToast(t('toastSyncConflictLocalWon'));
+          return;
+        }
+      }
+      showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+    },
+    [showToast, t]
+  );
+
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
@@ -219,6 +240,7 @@ function AppContent() {
     setSpendingBudgetConfig(DEFAULT_BUDGET_CONFIG);
     setSpendingBudgetEntries([]);
     setSchemaNeedsUpdate(false);
+    setMissingClientTimestamp(false);
     setPendingSyncCount(0);
     setSyncReauthRequired(false);
     const emptySettings = createDefaultSettingsSnapshot();
@@ -228,6 +250,7 @@ function AppContent() {
       savingsGoals: [],
       settings: emptySettings,
       schemaNeedsUpdate: false,
+      missingClientTimestamp: false,
       lastSyncedAt: null,
     };
     lastSyncedSettingsRef.current = emptySettings;
@@ -262,6 +285,7 @@ function AppContent() {
       );
       setSpendingBudgetEntries(nextSettings.spending_budget_entries || []);
       setSchemaNeedsUpdate(Boolean(snapshot.schemaNeedsUpdate));
+      setMissingClientTimestamp(Boolean(snapshot.missingClientTimestamp));
 
       snapshotRef.current = {
         expenses: nextExpenses,
@@ -269,6 +293,7 @@ function AppContent() {
         savingsGoals: nextGoals,
         settings: nextSettings,
         schemaNeedsUpdate: Boolean(snapshot.schemaNeedsUpdate),
+        missingClientTimestamp: Boolean(snapshot.missingClientTimestamp),
         lastSyncedAt: snapshot.lastSyncedAt || snapshotRef.current.lastSyncedAt,
       };
       if (fromServer) {
@@ -412,9 +437,7 @@ function AppContent() {
         } else if (result.status === 'synced') {
           setSyncReauthRequired(false);
           if (result.conflicts?.length > 0) {
-            showToast(
-              t('toastSyncConflictsResolved', { count: result.conflicts.length })
-            );
+            showConflictToast(result.conflicts);
           } else if (notifyOfflineSynced && pendingBefore.length > 0) {
             showToast(
               t('toastOfflineChangesSynced', { count: pendingBefore.length })
@@ -435,7 +458,7 @@ function AppContent() {
         setIsRefreshing(false);
       }
     },
-    [activeUserEmail, applySnapshotToState, showToast, t]
+    [activeUserEmail, applySnapshotToState, showConflictToast, showToast, t]
   );
 
   useEffect(() => {
@@ -448,6 +471,7 @@ function AppContent() {
     if (!activeUserId || isDemoMode) return undefined;
 
     async function handleReconnect() {
+      setIsOnline(isNavigatorOnline());
       if (!session && supabase) {
         try {
           const { data } = await supabase.auth.getSession();
@@ -465,22 +489,35 @@ function AppContent() {
       });
     }
 
+    function handleResume() {
+      const online = isNavigatorOnline();
+      setIsOnline(online);
+      if (online) {
+        handleReconnect();
+      }
+    }
+
     function handleVisibilityChange() {
-      if (document.visibilityState === 'visible' && isNavigatorOnline()) {
-        loadAccountData(activeUserId, { silent: true });
+      if (document.visibilityState === 'visible') {
+        handleResume();
       }
     }
 
     function handleWentOffline() {
+      setIsOnline(false);
       showToast(t('toastNowOffline'));
     }
 
     window.addEventListener('online', handleReconnect);
     window.addEventListener('offline', handleWentOffline);
+    window.addEventListener('focus', handleResume);
+    window.addEventListener('pageshow', handleResume);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       window.removeEventListener('online', handleReconnect);
       window.removeEventListener('offline', handleWentOffline);
+      window.removeEventListener('focus', handleResume);
+      window.removeEventListener('pageshow', handleResume);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [activeUserId, session, isDemoMode, loadAccountData, showToast, t]);
@@ -502,7 +539,7 @@ function AppContent() {
         silent: true,
         notifyOfflineSynced: true,
       });
-    }, 4000);
+    }, 1500);
 
     return () => clearTimeout(timer);
   }, [
@@ -758,7 +795,7 @@ function AppContent() {
         ['display_currency']
       );
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else if (synced) {
         showToast(t('toastCurrencySaved', { currency: saved.display_currency }));
       } else {
@@ -788,7 +825,7 @@ function AppContent() {
       );
       setCurrencyModalOpen(false);
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else {
         showToast(synced ? t('toastRatesSynced') : t('toastSavedOffline'));
       }
@@ -824,7 +861,7 @@ function AppContent() {
       );
       setMonthlyGoalModalOpen(false);
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else if (!synced) {
         showToast(t('toastSavedOffline'));
       } else {
@@ -893,7 +930,7 @@ function AppContent() {
       );
       if (!keepOpen) setMonthlyBudgetModalOpen(false);
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else {
         showToast(synced ? t(toastKey) : t('toastSavedOffline'));
       }
@@ -916,7 +953,7 @@ function AppContent() {
         ['custom_categories']
       );
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else {
         showToast(synced ? t('toastCategoriesSynced') : t('toastSavedOffline'));
       }
@@ -1024,7 +1061,7 @@ function AppContent() {
       setGoalModalOpen(false);
       setEditingGoal(null);
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else if (!synced) {
         showToast(t('toastSavedOffline'));
       } else {
@@ -1156,7 +1193,7 @@ function AppContent() {
       setPresetExpenseDraft(null);
 
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else if (!synced) {
         showToast(t('toastSavedOffline'));
       } else if (editingExpense) {
@@ -1517,7 +1554,7 @@ function AppContent() {
       const hasSplit =
         cleanIncome.saved_amount > 0 || cleanIncome.spending_amount > 0;
       if (conflicts.length > 0) {
-        showToast(t('toastSyncConflictsResolved', { count: conflicts.length }));
+        showConflictToast(conflicts);
       } else if (!synced) {
         showToast(t('toastSavedOffline'));
       } else {
@@ -1943,7 +1980,10 @@ function AppContent() {
 
         {schemaNeedsUpdate && (
           <StatusBanner tone="amber" icon={AlertTriangle} boldMessage={false}>
-            <strong>{t('schemaBannerPrefix')}</strong> {t('schemaBannerBody')}
+            <strong>{t('schemaBannerPrefix')}</strong>{' '}
+            {missingClientTimestamp
+              ? t('schemaClientTimestampBanner')
+              : t('schemaBannerBody')}
           </StatusBanner>
         )}
 

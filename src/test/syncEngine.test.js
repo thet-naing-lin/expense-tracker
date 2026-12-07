@@ -577,4 +577,60 @@ describe('Offline outbox & multi-device conflict resolution', () => {
     expect(cached.expenses).toHaveLength(2);
     expect(await getOutboxOps('u1')).toHaveLength(0);
   });
+
+  it('flags missingClientTimestamp when Supabase does not have client_updated_at yet', async () => {
+    const mockLegacyClient = {
+      from: vi.fn((table) =>
+        createQueryChain({
+          execute: (state) => {
+            if (table === 'expenses' && state.op === 'select') {
+              // First call selects client_updated_at -> simulate missing column
+              if (!mockLegacyClient._didFailOnce) {
+                mockLegacyClient._didFailOnce = true;
+                return {
+                  data: null,
+                  error: {
+                    code: '42703',
+                    message: 'column expenses.client_updated_at does not exist',
+                  },
+                };
+              }
+              return { data: [], error: null };
+            }
+            if (table === 'user_settings') {
+              return {
+                data: {
+                  user_id: 'u1',
+                  display_currency: 'USD',
+                  exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+                  monthly_savings_goal: 0,
+                  monthly_savings_goal_currency: 'USD',
+                  monthly_spending_budget: 0,
+                  monthly_spending_budget_currency: 'USD',
+                  spending_budget_config: {
+                    period_type: 'monthly',
+                    start_date: null,
+                    end_date: null,
+                  },
+                  spending_budget_entries: [],
+                  custom_categories: [],
+                  updated_at: '2026-12-07T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: [], error: null };
+          },
+        })
+      ),
+    };
+
+    const res = await syncAccount('u1', {
+      email: 'user@example.com',
+      client: mockLegacyClient,
+    });
+    expect(res.status).toBe('synced');
+    expect(res.snapshot.schemaNeedsUpdate).toBe(true);
+    expect(res.snapshot.missingClientTimestamp).toBe(true);
+  });
 });
