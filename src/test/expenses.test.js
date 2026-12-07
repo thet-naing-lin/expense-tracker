@@ -587,25 +587,44 @@ describe('expense & savings utilities', () => {
     expect(breakdown.daysRemaining).toBe(7); // Dec 8..14 inclusive
     expect(breakdown.dailyAllowance).toBeCloseTo(450000 / 7, 4);
 
-    // Week by Week shows Week 1 (300k) -> Week 2 (+300k added = 600k cumulative)
+    // Week by Week carries forward remaining balance:
+    // Week 1 (300k available - 50k spent = 250k left)
+    // Week 2 (250k carryover + 300k added = 550k available - 100k spent = 450k left)
     expect(breakdown.weeks).toHaveLength(2);
     expect(breakdown.weeks[0].addedBudget).toBe(300000);
+    expect(breakdown.weeks[0].openingBalance).toBe(0);
+    expect(breakdown.weeks[0].availableBudget).toBe(300000);
     expect(breakdown.weeks[0].cumulativeBudget).toBe(300000);
     expect(breakdown.weeks[0].spent).toBe(50000);
     expect(breakdown.weeks[0].remainingBalance).toBe(250000);
+    expect(breakdown.weeks[0].percentUsed).toBeCloseTo((50000 / 300000) * 100, 4);
 
     expect(breakdown.weeks[1].isCurrentWeek).toBe(true);
     expect(breakdown.weeks[1].addedBudget).toBe(300000);
+    expect(breakdown.weeks[1].openingBalance).toBe(250000);
+    expect(breakdown.weeks[1].availableBudget).toBe(550000);
     expect(breakdown.weeks[1].cumulativeBudget).toBe(600000);
     expect(breakdown.weeks[1].spent).toBe(100000);
     expect(breakdown.weeks[1].remainingBalance).toBe(450000);
+    expect(breakdown.weeks[1].percentUsed).toBeCloseTo((100000 / 550000) * 100, 4);
 
-    // Day by Day shows Dec 1 (300k), Dec 2 (-50k spent -> 250k left), Dec 8 (+300k -> 600k budget, -100k spent -> 450k left)
+    // Day by Day carries forward remaining balance:
+    // Dec 1 (300k available -> 300k left), Dec 2 (300k available - 50k spent -> 250k left),
+    // Dec 3 (250k available - 0 -> 250k left), Dec 8 (250k + 300k = 550k available - 100k spent -> 450k left)
     expect(breakdown.days).toHaveLength(14);
     expect(breakdown.days[0].addedBudget).toBe(300000);
+    expect(breakdown.days[0].openingBalance).toBe(0);
+    expect(breakdown.days[0].availableBudget).toBe(300000);
+    expect(breakdown.days[1].openingBalance).toBe(300000);
+    expect(breakdown.days[1].availableBudget).toBe(300000);
     expect(breakdown.days[1].remainingBalance).toBe(250000);
+    expect(breakdown.days[2].openingBalance).toBe(250000);
+    expect(breakdown.days[2].availableBudget).toBe(250000);
+    expect(breakdown.days[2].remainingBalance).toBe(250000);
     const dec8 = breakdown.days.find((d) => d.date === '2026-12-08');
     expect(dec8.addedBudget).toBe(300000);
+    expect(dec8.openingBalance).toBe(250000);
+    expect(dec8.availableBudget).toBe(550000);
     expect(dec8.cumulativeBudget).toBe(600000);
     expect(dec8.spent).toBe(100000);
     expect(dec8.remainingBalance).toBe(450000);

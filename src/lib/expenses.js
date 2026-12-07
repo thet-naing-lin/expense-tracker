@@ -634,6 +634,10 @@ export function calculatePeriodBudgetBreakdown({
     const spent = spentByDay.get(date) || 0;
     const spentCount = spentCountByDay.get(date) || 0;
 
+    // Carry forward remaining balance from prior days before today's additions and spending.
+    const openingBalance = runningBudget - runningSpent;
+    const availableBudget = openingBalance + addedBudget;
+
     runningBudget += addedBudget;
     runningSpent += spent;
 
@@ -646,11 +650,13 @@ export function calculatePeriodBudgetBreakdown({
       shortLabel: dObj ? shortFormatter.format(dObj) : date,
       addedBudget,
       entriesAdded: dayEntries,
+      openingBalance,
+      availableBudget,
       cumulativeBudget: runningBudget,
       spent,
       spentCount,
       cumulativeSpent: runningSpent,
-      remainingBalance: runningBudget - runningSpent,
+      remainingBalance: availableBudget - spent,
       isToday: date === today,
       isFuture: date > today,
     });
@@ -664,11 +670,17 @@ export function calculatePeriodBudgetBreakdown({
     const addedBudget = slice.reduce((acc, d) => acc + d.addedBudget, 0);
     const spent = slice.reduce((acc, d) => acc + d.spent, 0);
     const spentCount = slice.reduce((acc, d) => acc + d.spentCount, 0);
+    const openingBalance = firstDay.openingBalance;
+    const availableBudget = openingBalance + addedBudget;
     const cumulativeBudget = lastDay.cumulativeBudget;
     const cumulativeSpent = lastDay.cumulativeSpent;
-    const remainingBalance = cumulativeBudget - cumulativeSpent;
+    const remainingBalance = availableBudget - spent;
     const percentUsed =
-      cumulativeBudget > 0 ? (cumulativeSpent / cumulativeBudget) * 100 : 0;
+      availableBudget > 0
+        ? (spent / availableBudget) * 100
+        : remainingBalance < 0
+          ? 100
+          : 0;
 
     weeks.push({
       weekNumber: weeks.length + 1,
@@ -676,6 +688,8 @@ export function calculatePeriodBudgetBreakdown({
       endDate: lastDay.date,
       rangeLabel: formatDateRangeLabel(firstDay.date, lastDay.date, locale),
       addedBudget,
+      openingBalance,
+      availableBudget,
       cumulativeBudget,
       spent,
       spentCount,

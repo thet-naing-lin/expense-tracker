@@ -459,15 +459,17 @@ export function BudgetBreakdownSection({
 
                     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                       <span className="tabular-nums">
-                        {t('cumulativeBudgetCol')}:{' '}
+                        {t('availableBudgetCol')}:{' '}
                         <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                          {formatMoney(week.cumulativeBudget, displayCurrency)}
+                          {formatMoney(week.availableBudget, displayCurrency)}
                         </strong>
                       </span>
                       <span className="tabular-nums">
                         {t('spentCol')}:{' '}
                         <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                          {formatMoney(week.spent, displayCurrency)}
+                          {week.spent > 0
+                            ? `-${formatMoney(week.spent, displayCurrency)}`
+                            : formatMoney(0, displayCurrency)}
                         </strong>
                       </span>
                     </div>
@@ -483,7 +485,7 @@ export function BudgetBreakdownSection({
                     <tr>
                       <th className="px-3 py-2">{t('dateCol')}</th>
                       <th className="px-3 py-2 text-right whitespace-nowrap">
-                        {t('cumulativeBudgetCol')}
+                        {t('availableBudgetCol')}
                       </th>
                       <th className="px-3 py-2 text-right whitespace-nowrap">
                         {t('spentCol')}
@@ -623,15 +625,15 @@ function FragmentRowGroup({
         </td>
         <td className="tabular-nums order-3 col-span-1 min-w-0 whitespace-nowrap text-xs font-medium text-slate-700 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right dark:text-slate-300">
           <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
-            {t('cumulativeBudgetCol')}
+            {t('availableBudgetCol')}
           </span>
-          {formatMoney(day.cumulativeBudget, displayCurrency)}
+          {formatMoney(day.availableBudget, displayCurrency)}
         </td>
         <td className="tabular-nums order-4 col-span-1 min-w-0 whitespace-nowrap text-center text-xs text-slate-600 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right dark:text-slate-300">
           <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
             {t('spentCol')}
           </span>
-          {day.spent > 0 ? formatMoney(day.spent, displayCurrency) : '—'}
+          {day.spent > 0 ? `-${formatMoney(day.spent, displayCurrency)}` : '—'}
         </td>
         <td
           className={`tabular-nums order-5 col-span-1 min-w-0 whitespace-nowrap text-right text-xs font-bold sm:order-none sm:table-cell sm:px-3 sm:py-2 ${

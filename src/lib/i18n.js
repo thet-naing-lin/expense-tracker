@@ -430,7 +430,7 @@ export const TRANSLATIONS = {
     weekNumberLabel: ({ num }) => `Week ${num}`,
     currentWeekBadge: 'Current',
     budgetIncreasedBadge: ({ amount }) => `+${amount} added`,
-    cumulativeBudgetCol: 'Budget',
+    availableBudgetCol: 'Available',
     spentCol: 'Spent',
     remainingCol: 'Left',
     noPeriodBudgetHint:
@@ -857,7 +857,7 @@ export const TRANSLATIONS = {
     weekNumberLabel: ({ num }) => `အပတ် ${num}`,
     currentWeekBadge: 'လက်ရှိ',
     budgetIncreasedBadge: ({ amount }) => `+${amount} တိုးပြီး`,
-    cumulativeBudgetCol: 'ဘတ်ဂျက်',
+    availableBudgetCol: 'သုံးနိုင်ငွေ',
     spentCol: 'သုံးငွေ',
     remainingCol: 'ကျန်',
     noPeriodBudgetHint:
@@ -1265,7 +1265,7 @@ export const TRANSLATIONS = {
     weekNumberLabel: ({ num }) => `第 ${num} 周`,
     currentWeekBadge: '本周',
     budgetIncreasedBadge: ({ amount }) => `+${amount} 追加`,
-    cumulativeBudgetCol: '预算',
+    availableBudgetCol: '可用',
     spentCol: '支出',
     remainingCol: '剩余',
     noPeriodBudgetHint: '设置每周、每月、不限结束日或自定义预算，或追加预算后即可查看按周与按天的剩余额度。',
