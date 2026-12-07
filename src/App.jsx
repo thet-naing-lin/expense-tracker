@@ -21,6 +21,7 @@ import {
 } from './components/NavigationTabs.jsx';
 import { SavingsGoalModal } from './components/SavingsGoalModal.jsx';
 import { SavingsSection } from './components/SavingsSection.jsx';
+import { StatusBanner } from './components/StatusBanner.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
 import { Toast } from './components/Toast.jsx';
 import {
@@ -1889,66 +1890,61 @@ function AppContent() {
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5 sm:px-6 sm:pt-6">
         {!isDemoMode && !isOnline && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <WifiOff
-                className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
-                aria-hidden="true"
-              />
-              {t('offlineBanner')}
-            </span>
-            {pendingSyncCount > 0 && (
-              <span className="rounded-full bg-amber-200/70 px-2.5 py-0.5 font-semibold dark:bg-amber-900/70">
-                {t('syncPendingBadge', { count: pendingSyncCount })}
-              </span>
-            )}
-          </div>
+          <StatusBanner
+            tone="amber"
+            icon={WifiOff}
+            action={
+              pendingSyncCount > 0 && (
+                <span className="inline-flex w-fit shrink-0 items-center self-start rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums sm:self-center dark:bg-amber-900/70">
+                  {t('syncPendingBadge', { count: pendingSyncCount })}
+                </span>
+              )
+            }
+          >
+            {t('offlineBanner')}
+          </StatusBanner>
         )}
 
         {!isDemoMode && isOnline && syncReauthRequired && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-100">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <RefreshCw
-                className="h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400"
-                aria-hidden="true"
-              />
-              {t('reauthBanner')}
-            </span>
-            <button
-              type="button"
-              onClick={handleReauthenticate}
-              className="rounded-lg bg-rose-600 px-3 py-1 font-semibold text-white transition hover:bg-rose-700 dark:bg-rose-500 dark:text-slate-950 dark:hover:bg-rose-400"
-            >
-              {t('reauthSignInBtn')}
-            </button>
-          </div>
+          <StatusBanner
+            tone="rose"
+            icon={RefreshCw}
+            action={
+              <button
+                type="button"
+                onClick={handleReauthenticate}
+                className="inline-flex min-h-[36px] w-full shrink-0 items-center justify-center rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 sm:min-h-0 sm:w-auto sm:rounded-lg sm:px-3 dark:bg-rose-500 dark:text-slate-950 dark:hover:bg-rose-400"
+              >
+                {t('reauthSignInBtn')}
+              </button>
+            }
+          >
+            {t('reauthBanner')}
+          </StatusBanner>
         )}
+
         {isDemoMode && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-              {t('demoBanner')}
-            </span>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
-            >
-              {t('exitDemo')}
-            </button>
-          </div>
+          <StatusBanner
+            tone="amber"
+            icon={Sparkles}
+            action={
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inline-flex w-fit shrink-0 items-center self-start rounded-lg bg-amber-200/70 px-2.5 py-1 font-semibold text-amber-950 transition hover:bg-amber-200 sm:self-center sm:bg-transparent sm:p-0 sm:underline sm:underline-offset-2 sm:hover:bg-transparent sm:hover:text-amber-700 dark:bg-amber-900/60 dark:text-amber-100 dark:hover:bg-amber-900 sm:dark:bg-transparent sm:dark:hover:text-amber-300"
+              >
+                {t('exitDemo')}
+              </button>
+            }
+          >
+            {t('demoBanner')}
+          </StatusBanner>
         )}
 
         {schemaNeedsUpdate && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
-            <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
-            <p>
-              <strong>{t('schemaBannerPrefix')}</strong> {t('schemaBannerBody')}
-            </p>
-          </div>
+          <StatusBanner tone="amber" icon={AlertTriangle} boldMessage={false}>
+            <strong>{t('schemaBannerPrefix')}</strong> {t('schemaBannerBody')}
+          </StatusBanner>
         )}
 
         {dataLoading ? (
