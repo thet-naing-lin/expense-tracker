@@ -783,13 +783,16 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(screen.getByText(/This Week's Spending/i)).toBeInTheDocument();
     expect(screen.getAllByText('750,000 MMK').length).toBeGreaterThan(0);
 
-    // Switch breakdown view to Day by Day and edit budget directly inside the budget table
+    // Verify breakdown defaults to Day by Day and edit budget directly inside the budget table
     const breakdownSection = screen.getByRole('region', {
       name: /week & day budget breakdown/i,
     });
-    await user.click(
+    expect(
       within(breakdownSection).getByRole('button', { name: /day by day/i })
-    );
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(breakdownSection).getByRole('button', { name: /week by week/i })
+    ).toHaveAttribute('aria-pressed', 'false');
     const budgetTable = within(breakdownSection).getByRole('table');
     expect(budgetTable).toBeInTheDocument();
 

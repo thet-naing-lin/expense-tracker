@@ -31,7 +31,7 @@ export function BudgetBreakdownSection({
   onSaveBudgetChange,
 }) {
   const { t, tCurrency, locale } = useI18n();
-  const [viewMode, setViewMode] = useState('week');
+  const [viewMode, setViewMode] = useState('day');
   const [showAllDays, setShowAllDays] = useState(false);
 
   // Inline day-table editor state
@@ -338,19 +338,6 @@ export function BudgetBreakdownSection({
             >
               <button
                 type="button"
-                aria-pressed={viewMode === 'week'}
-                onClick={() => setViewMode('week')}
-                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:h-8 ${
-                  viewMode === 'week'
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('weekByWeekLabel')}</span>
-              </button>
-              <button
-                type="button"
                 aria-pressed={viewMode === 'day'}
                 onClick={() => setViewMode('day')}
                 className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:h-8 ${
@@ -361,6 +348,19 @@ export function BudgetBreakdownSection({
               >
                 <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('dayByDayLabel')}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'week'}
+                onClick={() => setViewMode('week')}
+                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition sm:h-8 ${
+                  viewMode === 'week'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('weekByWeekLabel')}</span>
               </button>
             </div>
           </div>
