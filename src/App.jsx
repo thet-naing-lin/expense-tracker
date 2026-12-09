@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, Sparkles, WifiOff } from 'lucide-react';
 import { AuthView } from './components/AuthView.jsx';
 import { BudgetBreakdownSection } from './components/BudgetBreakdownSection.jsx';
@@ -147,6 +147,8 @@ function AppContent() {
   const [selectedSavingsSource, setSelectedSavingsSource] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('expenses');
+  const tabScrollPositionsRef = useRef({});
+  const pendingTabScrollRef = useRef(null);
 
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
@@ -2133,6 +2135,34 @@ function AppContent() {
     ]
   );
 
+  useLayoutEffect(() => {
+    if (pendingTabScrollRef.current === null) return;
+    const targetY = pendingTabScrollRef.current;
+    pendingTabScrollRef.current = null;
+    if (typeof window !== 'undefined' && window.scrollY !== targetY) {
+      window.scrollTo({ top: targetY, behavior: 'auto' });
+    }
+  }, [activeTab]);
+
+  function handleSelectTab(nextTab) {
+    if (typeof window === 'undefined') {
+      setActiveTab(nextTab);
+      return;
+    }
+
+    if (nextTab === activeTab) {
+      tabScrollPositionsRef.current[activeTab] = 0;
+      if (window.scrollY > 0) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    tabScrollPositionsRef.current[activeTab] = window.scrollY;
+    pendingTabScrollRef.current = tabScrollPositionsRef.current[nextTab] ?? 0;
+    setActiveTab(nextTab);
+  }
+
   function handleOpenBudgetModal(
     initialMode = 'set',
     presetDate = null,
@@ -2321,12 +2351,7 @@ function AppContent() {
           <>
             <TabletViewTabs
               activeTab={activeTab}
-              onSelectTab={(nextTab) => {
-                setActiveTab(nextTab);
-                if (typeof window !== 'undefined' && window.scrollY > 80) {
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-              }}
+              onSelectTab={handleSelectTab}
               expenseCount={filteredExpenses.length}
             />
 
@@ -2544,12 +2569,7 @@ function AppContent() {
       {/* Mobile bottom navigation dock + Add Expense button */}
       <MobileBottomBar
         activeTab={activeTab}
-        onSelectTab={(nextTab) => {
-          setActiveTab(nextTab);
-          if (typeof window !== 'undefined' && window.scrollY > 80) {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        }}
+        onSelectTab={handleSelectTab}
         onOpenAdd={() => handleOpenAddModal()}
       />
 

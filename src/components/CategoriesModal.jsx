@@ -7,6 +7,7 @@ import {
 } from '../lib/constants.js';
 import { validateCustomCategoryInput } from '../lib/expenseService.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { useScrollLock } from '../lib/useScrollLock.js';
 import { CategoryBadge, CategoryIcon } from './CategoryIcon.jsx';
 
 export function CategoriesModal({
@@ -20,6 +21,7 @@ export function CategoriesModal({
   saving,
 }) {
   const { t } = useI18n();
+  useScrollLock(isOpen);
   const [editingName, setEditingName] = useState(null);
   const [name, setName] = useState('');
   const [color, setColor] = useState(CUSTOM_CATEGORY_COLORS[0]);
@@ -138,7 +140,7 @@ export function CategoriesModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
+      className="fixed inset-0 z-[60] flex items-end justify-center overscroll-none bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="categories-modal-title"
@@ -146,7 +148,7 @@ export function CategoriesModal({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
+      <div className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-1 flex items-center justify-between">
           <h2
             id="categories-modal-title"
