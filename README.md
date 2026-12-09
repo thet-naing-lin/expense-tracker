@@ -15,7 +15,7 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
   - Summary cards (**Total Spent** excluding savings, **This Month's Spending**, **Total Saved**, **Top Category**) and responsive charts (Spending Donut, Spending Bar, and **Savings vs. Spending** monthly comparison via Recharts).
   - **Savings Hub**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), and record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow.
   - Backup export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel) or **JSON** for either filtered or all records.
-- **Mobile-First UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile, dark/light theme toggle, and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
+- **Mobile-First UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile, warm old-book paper light theme / dark mode toggle, and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
 
 ---
 
