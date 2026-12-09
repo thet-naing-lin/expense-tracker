@@ -139,8 +139,8 @@ export function CategoryChart({
   const hasAnyExtraSeries = visibleComparison.some(
     (item) => item.chartExtraSaved > 0 || (item.extraSaved ?? 0) !== 0
   );
-  const gridStroke = isDark ? '#1e293b' : '#e2e8f0';
-  const tickColor = isDark ? '#94a3b8' : '#64748b';
+  const gridStroke = isDark ? '#1e293b' : '#ddd0ae';
+  const tickColor = isDark ? '#94a3b8' : '#675a44';
 
   const localizedBreakdown = breakdown.map((item) => ({
     ...item,
@@ -310,7 +310,7 @@ export function CategoryChart({
                     cursor={{
                       fill: isDark
                         ? 'rgba(148, 163, 184, 0.08)'
-                        : 'rgba(15, 23, 42, 0.04)',
+                        : 'rgba(34, 27, 18, 0.05)',
                     }}
                     content={
                       <ComparisonTooltip
@@ -427,7 +427,7 @@ export function CategoryChart({
                     cursor={{
                       fill: isDark
                         ? 'rgba(148, 163, 184, 0.08)'
-                        : 'rgba(15, 23, 42, 0.04)',
+                        : 'rgba(34, 27, 18, 0.05)',
                     }}
                     content={
                       <CategoryTooltip

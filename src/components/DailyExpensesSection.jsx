@@ -70,8 +70,8 @@ export function DailyExpensesSection({
   const { t, locale } = useI18n();
   const [showAllDays, setShowAllDays] = useState(false);
 
-  const gridStroke = isDark ? '#1e293b' : '#e2e8f0';
-  const tickColor = isDark ? '#94a3b8' : '#64748b';
+  const gridStroke = isDark ? '#1e293b' : '#ddd0ae';
+  const tickColor = isDark ? '#94a3b8' : '#675a44';
 
   const {
     days = [],
@@ -243,7 +243,7 @@ export function DailyExpensesSection({
                   cursor={{
                     fill: isDark
                       ? 'rgba(148, 163, 184, 0.08)'
-                      : 'rgba(15, 23, 42, 0.04)',
+                      : 'rgba(34, 27, 18, 0.05)',
                   }}
                   content={
                     <DailyTooltip
@@ -276,7 +276,7 @@ export function DailyExpensesSection({
                     const dimmed = selectedDate !== 'ALL' && !isSelected;
                     let fill = '#f97316';
                     if (isSelected) {
-                      fill = isDark ? '#34d399' : '#0f172a';
+                      fill = isDark ? '#34d399' : '#221b12';
                     } else if (entry.isToday) {
                       fill = '#ea580c';
                     }
