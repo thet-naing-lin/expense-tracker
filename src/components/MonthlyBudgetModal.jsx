@@ -247,6 +247,18 @@ export function MonthlyBudgetModal({
     }
   }
 
+  function getMaterializedBaseEntries() {
+    if (budgetEntries.length > 0) return budgetEntries;
+    const legacyEntries = budgetBreakdown?.entriesInPeriod || [];
+    return legacyEntries.map((e, idx) => ({
+      ...e,
+      id:
+        e.id === 'legacy-budget'
+          ? `budget-${Date.now()}-${idx}`
+          : e.id || `budget-${Date.now()}-${idx}`,
+    }));
+  }
+
   async function handleDeleteSingleEntry(entryId) {
     setError('');
     const nextEntries = budgetEntries.filter((e) => e.id !== entryId);
@@ -294,6 +306,7 @@ export function MonthlyBudgetModal({
       }
 
       const isEditing = Boolean(editingEntryId);
+      const baseEntries = getMaterializedBaseEntries();
       const updatedEntry = {
         id: editingEntryId || `budget-${Date.now()}`,
         amount: Number(numericAmount.toFixed(4)),
@@ -303,10 +316,10 @@ export function MonthlyBudgetModal({
         created_at: new Date().toISOString(),
       };
       const nextEntries = isEditing
-        ? budgetEntries.map((item) =>
+        ? baseEntries.map((item) =>
             item.id === editingEntryId ? { ...item, ...updatedEntry } : item
           )
-        : [...budgetEntries, updatedEntry];
+        : [...baseEntries, updatedEntry];
       const nextTotalInDisplay = sumBudgetEntriesInPeriod(
         nextEntries,
         previewPeriod.startDate,

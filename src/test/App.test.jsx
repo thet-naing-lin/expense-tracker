@@ -1150,4 +1150,132 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     ).not.toBeInTheDocument();
     expect(screen.getAllByText('2,250,000 MMK').length).toBeGreaterThan(0);
   });
+
+  it('records a linked spending expense and budget top-up in one step when withdrawing from savings', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    const summarySection = screen.getByRole('region', {
+      name: /spending and savings summary/i,
+    });
+    const parseUsd = (text) => Number(text.replace(/[^0-9.-]/g, ''));
+
+    const spentCard = within(summarySection)
+      .getByText(/Total Spent/i)
+      .closest('div').parentElement;
+    const savedCard = within(summarySection)
+      .getByText(/Total Saved/i)
+      .closest('div').parentElement;
+
+    const initialSpent = parseUsd(
+      within(spentCard).getByText(/^\$/).textContent
+    );
+    const initialSaved = parseUsd(
+      within(savedCard).getByText(/^\$/).textContent
+    );
+
+    // Withdraw $50 directly from Emergency Fund card
+    const emergencyCard = screen.getByText('Emergency Fund').closest('article');
+    await user.click(
+      within(emergencyCard).getByRole('button', { name: /withdraw/i })
+    );
+
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^amount$/i), '50');
+    await user.click(within(dialog).getByRole('radio', { name: 'USD' }));
+
+    // Enable single combined checkbox "Also record as spending & fund budget" -> choose Food
+    await user.click(
+      within(dialog).getByLabelText(/also record as spending & fund budget/i)
+    );
+    const spendCatGroup = within(dialog).getByRole('radiogroup', {
+      name: /spending category/i,
+    });
+    await user.click(within(spendCatGroup).getByRole('radio', { name: 'Food' }));
+    await user.type(within(dialog).getByLabelText(/note/i), 'Emergency lunch');
+    await user.click(
+      within(dialog).getByRole('button', { name: /save expense/i })
+    );
+
+    // Total Spent increased by $50 and Total Saved decreased by $50
+    const updatedSpent = parseUsd(
+      within(spentCard).getByText(/^\$/).textContent
+    );
+    const updatedSaved = parseUsd(
+      within(savedCard).getByText(/^\$/).textContent
+    );
+    expect(updatedSpent).toBeCloseTo(initialSpent + 50, 2);
+    expect(updatedSaved).toBeCloseTo(initialSaved - 50, 2);
+
+    // Budget increased from $500.00 to $550.00
+    expect(within(summarySection).getByText('$550.00')).toBeInTheDocument();
+
+    // Both the Savings Withdrawal and the Food Expense appear with the note
+    expect(
+      screen.getAllByText('Emergency lunch').length
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByText(/Withdrawal, expense & budget top-up recorded/i)
+    ).toBeInTheDocument();
+
+    // Delete the Savings Withdrawal row and verify the linked budget top-up is removed too
+    const deleteSavingsButtons = screen.getAllByRole('button', {
+      name: /delete savings expense/i,
+    });
+    await user.click(deleteSavingsButtons[0]);
+    await user.click(
+      screen.getAllByRole('button', { name: /confirm delete expense/i })[0]
+    );
+
+    const savedAfterDelete = parseUsd(
+      within(savedCard).getByText(/^\$/).textContent
+    );
+    expect(savedAfterDelete).toBeCloseTo(initialSaved, 2);
+    expect(within(summarySection).queryByText('$550.00')).not.toBeInTheDocument();
+    expect(within(summarySection).getByText('$500.00')).toBeInTheDocument();
+  });
+
+  it('prevents withdrawing from empty General Savings and guides user to a funded savings pot', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    const addButtons = screen.getAllByRole('button', { name: /add expense/i });
+    await user.click(addButtons[0]);
+
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^amount$/i), '50');
+    await user.click(within(dialog).getByRole('radio', { name: 'USD' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Savings' }));
+    await user.click(within(dialog).getByRole('radio', { name: /withdraw/i }));
+
+    // General Savings starts with $0.00 in demo; submitting while General Savings is selected should block with a clear hint
+    await user.click(
+      within(dialog).getByRole('button', { name: /save expense/i })
+    );
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      /General Savings only has \$0\.00 available/i
+    );
+
+    // Selecting Emergency Fund ($445.00) lets the withdrawal succeed and deducts from Emergency Fund
+    const potCombobox = within(dialog).getByRole('combobox', {
+      name: /savings goal \/ pot/i,
+    });
+    await selectDropdownOption(user, potCombobox, /Emergency Fund/i);
+    await user.click(
+      within(dialog).getByRole('button', { name: /save expense/i })
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const emergencyCard = screen.getByText('Emergency Fund').closest('article');
+    expect(within(emergencyCard).getByText('$395.00')).toBeInTheDocument();
+  });
 });

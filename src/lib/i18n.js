@@ -326,6 +326,18 @@ export const TRANSLATIONS = {
       "Added to your pot & total savings, excluded from this month's goal progress.",
     savingsGoalPotLabel: 'Savings Goal / Pot',
     generalSavingsUnassigned: 'General Savings',
+    availableInPotLabel: ({ amount }) => `Available in selected pot: ${amount}`,
+    insufficientSavingsPotError: ({ pot, available, suggested }) =>
+      suggested
+        ? `${pot} only has ${available} available. Choose a savings pot with enough balance (e.g. ${suggested}).`
+        : `${pot} only has ${available} available to withdraw.`,
+    withdrawFollowUpTitle: 'Use withdrawn money',
+    withdrawAlsoSpendLabel: 'Also record as spending & fund budget',
+    withdrawAlsoSpendHint:
+      'Logs a matching expense and adds it to your spending budget so your remaining budget stays neutral.',
+    withdrawSpendCategoryLabel: 'Spending Category',
+    fromSavingsWithdrawalNote: 'From savings withdrawal',
+    fromSavingsGoalNote: ({ goal }) => `From ${goal} savings`,
     noteLabel: 'Note',
     optionalLabel: '(optional)',
     notePlaceholderSavings: 'e.g., Monthly transfer, emergency buffer...',
@@ -497,6 +509,10 @@ export const TRANSLATIONS = {
     toastEntryUpdated: 'Entry updated.',
     toastDepositAdded: 'Savings deposit added.',
     toastWithdrawalAdded: 'Savings withdrawal recorded.',
+    toastWithdrawalAndExpenseAdded: 'Withdrawal & spending expense recorded.',
+    toastWithdrawalAndBudgetAdded: 'Withdrawal & budget top-up recorded.',
+    toastWithdrawalExpenseBudgetAdded:
+      'Withdrawal, expense & budget top-up recorded.',
     toastExpenseAdded: 'Expense added.',
     toastDepositSaved: 'Savings deposit saved.',
     toastWithdrawalSaved: 'Savings withdrawal saved.',
@@ -833,6 +849,19 @@ export const TRANSLATIONS = {
       'စုစုပေါင်း စုငွေနှင့် ပန်းတိုင်အိုးထဲ ထည့်သော်လည်း လစဉ်ပန်းတိုင်တွင် မတွက်ပါ။',
     savingsGoalPotLabel: 'စုငွေပန်းတိုင်',
     generalSavingsUnassigned: 'အထွေထွေ စုငွေ',
+    availableInPotLabel: ({ amount }) =>
+      `ရွေးထားသောအိုးထဲရှိ လက်ကျန်: ${amount}`,
+    insufficientSavingsPotError: ({ pot, available, suggested }) =>
+      suggested
+        ? `${pot} တွင် လက်ကျန်ငွေ ${available} သာရှိပါသည်။ လုံလောက်သော စုငွေအိုးကို ရွေးချယ်ပါ (ဥပမာ - ${suggested})။`
+        : `${pot} တွင် ထုတ်ယူရန် ${available} သာရှိပါသည်။`,
+    withdrawFollowUpTitle: 'ထုတ်ယူငွေ အသုံးပြုမှု',
+    withdrawAlsoSpendLabel: 'အသုံးစရိတ်မှတ်တမ်းနှင့် ဘတ်ဂျက်ထဲပါ တစ်ခါတည်း ထည့်မည်',
+    withdrawAlsoSpendHint:
+      'အသုံးစရိတ်မှတ်တမ်းနှင့် လက်ရှိဘတ်ဂျက်ထဲသို့ပါ တစ်ပါတည်း ထည့်ပေးမည်ဖြစ်၍ ကျန်ဘတ်ဂျက်ကို မထိခိုက်စေပါ။',
+    withdrawSpendCategoryLabel: 'အသုံးစရိတ် အမျိုးအစား',
+    fromSavingsWithdrawalNote: 'စုငွေထုတ်ယူမှုမှ',
+    fromSavingsGoalNote: ({ goal }) => `${goal} စုငွေမှ`,
     noteLabel: 'မှတ်ချက်',
     optionalLabel: '(မထည့်လည်းရ)',
     notePlaceholderSavings: 'ဥပမာ - လစဉ်စုငွေ၊ အရေးပေါ်ရန်ပုံငွေ...',
@@ -993,6 +1022,12 @@ export const TRANSLATIONS = {
     toastEntryUpdated: 'မှတ်တမ်း ပြင်ဆင်ပြီးပါပြီ။',
     toastDepositAdded: 'စုငွေသွင်းခြင်း ထည့်ပြီးပါပြီ။',
     toastWithdrawalAdded: 'စုငွေထုတ်ခြင်း မှတ်တမ်းတင်ပြီးပါပြီ။',
+    toastWithdrawalAndExpenseAdded:
+      'စုငွေထုတ်ခြင်းနှင့် အသုံးစရိတ် မှတ်တမ်းတင်ပြီးပါပြီ။',
+    toastWithdrawalAndBudgetAdded:
+      'စုငွေထုတ်ခြင်းနှင့် ဘတ်ဂျက်ထပ်တိုးခြင်း မှတ်တမ်းတင်ပြီးပါပြီ။',
+    toastWithdrawalExpenseBudgetAdded:
+      'စုငွေထုတ်ခြင်း၊ အသုံးစရိတ်နှင့် ဘတ်ဂျက်ထပ်တိုး မှတ်တမ်းတင်ပြီးပါပြီ။',
     toastExpenseAdded: 'အသုံးစရိတ် ထည့်ပြီးပါပြီ။',
     toastDepositSaved: 'စုငွေသွင်းခြင်း သိမ်းပြီးပါပြီ။',
     toastWithdrawalSaved: 'စုငွေထုတ်ခြင်း သိမ်းပြီးပါပြီ။',
@@ -1316,6 +1351,17 @@ export const TRANSLATIONS = {
     extraSavingSourceHint: '计入存钱罐与累计储蓄，但不计入本月目标进度。',
     savingsGoalPotLabel: '关联储蓄目标',
     generalSavingsUnassigned: '通用储蓄',
+    availableInPotLabel: ({ amount }) => `所选储蓄账户可用余额：${amount}`,
+    insufficientSavingsPotError: ({ pot, available, suggested }) =>
+      suggested
+        ? `${pot} 当前仅剩 ${available}。请选择余额充足的储蓄目标（例如：${suggested}）。`
+        : `${pot} 当前仅剩 ${available} 可供取出。`,
+    withdrawFollowUpTitle: '取出资金去向',
+    withdrawAlsoSpendLabel: '同时记为支出并计入预算额度',
+    withdrawAlsoSpendHint: '自动记录支出并追加到当前支出预算，不会减少您原有的可用预算。',
+    withdrawSpendCategoryLabel: '支出分类',
+    fromSavingsWithdrawalNote: '来自储蓄取出',
+    fromSavingsGoalNote: ({ goal }) => `来自「${goal}」储蓄`,
     noteLabel: '备注',
     optionalLabel: '（选填）',
     notePlaceholderSavings: '例如：每月定存、应急储备...',
@@ -1466,6 +1512,9 @@ export const TRANSLATIONS = {
     toastEntryUpdated: '记录已更新。',
     toastDepositAdded: '储蓄存入已添加。',
     toastWithdrawalAdded: '储蓄取出已记录。',
+    toastWithdrawalAndExpenseAdded: '储蓄取出与支出已同时记录。',
+    toastWithdrawalAndBudgetAdded: '储蓄取出与预算追加已同时记录。',
+    toastWithdrawalExpenseBudgetAdded: '储蓄取出、支出与预算追加已同时记录。',
     toastExpenseAdded: '支出已添加。',
     toastDepositSaved: '储蓄存入已保存。',
     toastWithdrawalSaved: '储蓄取出已保存。',

@@ -1082,14 +1082,11 @@ export function calculateSavingsGoalsSummary(
 
     let monthlyPercent = 0;
     let extraPercent = 0;
-    if (targetInDisplay > 0 && positiveCombined > 0) {
-      if (positiveCombined > targetInDisplay) {
-        monthlyPercent = (positiveMonthly / positiveCombined) * 100;
-        extraPercent = (positiveExtra / positiveCombined) * 100;
-      } else {
-        monthlyPercent = (positiveMonthly / targetInDisplay) * 100;
-        extraPercent = (positiveExtra / targetInDisplay) * 100;
-      }
+    if (targetInDisplay > 0 && totals.netSaved > 0 && positiveCombined > 0) {
+      const effectiveNet = Math.min(totals.netSaved, targetInDisplay);
+      const totalBarPct = (effectiveNet / targetInDisplay) * 100;
+      monthlyPercent = (positiveMonthly / positiveCombined) * totalBarPct;
+      extraPercent = (positiveExtra / positiveCombined) * totalBarPct;
     }
 
     return {

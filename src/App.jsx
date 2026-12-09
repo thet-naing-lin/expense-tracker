@@ -1082,6 +1082,13 @@ function AppContent() {
             e.savings_goal_id === goalId ? { ...e, savings_goal_id: null } : e
           )
         );
+        setIncomes((prev) =>
+          prev.map((inc) =>
+            inc.savings_goal_id === goalId
+              ? { ...inc, savings_goal_id: null }
+              : inc
+          )
+        );
         showToast(t('toastGoalDeleted'));
         return;
       }
@@ -1092,12 +1099,18 @@ function AppContent() {
       const nextExpenses = snapshotRef.current.expenses.map((e) =>
         e.savings_goal_id === goalId ? { ...e, savings_goal_id: null } : e
       );
+      const nextIncomes = snapshotRef.current.incomes.map((inc) =>
+        inc.savings_goal_id === goalId
+          ? { ...inc, savings_goal_id: null }
+          : inc
+      );
 
       const { synced } = await commitHybridWrite({
         nextSnapshot: {
           ...snapshotRef.current,
           savingsGoals: nextGoals,
           expenses: nextExpenses,
+          incomes: nextIncomes,
         },
         ops: [
           {
@@ -1116,11 +1129,183 @@ function AppContent() {
     }
   }
 
+  function getBudgetEntriesForTopUp(shouldMaterializeLegacy = false) {
+    const rawEntries = isDemoMode
+      ? spendingBudgetEntries
+      : snapshotRef.current.settings?.spending_budget_entries ||
+        spendingBudgetEntries;
+    const base = Array.isArray(rawEntries) ? rawEntries : [];
+    if (!shouldMaterializeLegacy || base.length > 0) {
+      return base;
+    }
+    const legacyAmount = Number(
+      isDemoMode
+        ? monthlySpendingBudget
+        : snapshotRef.current.settings?.monthly_spending_budget ??
+          monthlySpendingBudget
+    );
+    if (!Number.isFinite(legacyAmount) || legacyAmount <= 0) {
+      return base;
+    }
+    const legacyCurrency = isDemoMode
+      ? monthlySpendingBudgetCurrency
+      : snapshotRef.current.settings?.monthly_spending_budget_currency ??
+        monthlySpendingBudgetCurrency;
+    const activePeriod = resolveActiveBudgetPeriod(spendingBudgetConfig, todayDate);
+    return [
+      {
+        id: `budget-legacy-${activePeriod.startDate}`,
+        amount: Number(legacyAmount.toFixed(4)),
+        currency: legacyCurrency || displayCurrency,
+        entry_date: activePeriod.startDate,
+        note: '',
+        created_at: new Date().toISOString(),
+      },
+    ];
+  }
+
+  function findLinkedBudgetEntryId(entries, expense, allExpensesList = []) {
+    if (!Array.isArray(entries) || !expense?.id) return null;
+    const exactId = `budget-sav-${expense.id}`;
+    if (entries.some((entry) => entry.id === exactId)) {
+      return exactId;
+    }
+    if (
+      expense.category === 'Savings' &&
+      expense.savings_type === 'withdrawal'
+    ) {
+      const ownedBudgetIds = new Set(
+        (Array.isArray(allExpensesList) ? allExpensesList : [])
+          .filter((item) => item?.id && item.id !== expense.id)
+          .map((item) => `budget-sav-${item.id}`)
+      );
+      const legacyMatch = entries.find(
+        (entry) =>
+          typeof entry.id === 'string' &&
+          entry.id.startsWith('budget-sav-') &&
+          !ownedBudgetIds.has(entry.id) &&
+          entry.entry_date === expense.expense_date &&
+          Number(entry.amount) === Number(expense.amount) &&
+          entry.currency === expense.currency
+      );
+      return legacyMatch?.id || null;
+    }
+    return null;
+  }
+
   async function handleSaveExpense(payload) {
     setSavingExpense(true);
     try {
-      const clean = sanitizeExpensePayload(payload);
-      const now = new Date().toISOString();
+      const {
+        alsoRecordExpense = false,
+        withdrawalExpenseCategory = null,
+        alsoAddToBudget = false,
+        ...rawExpensePayload
+      } = payload || {};
+      const clean = sanitizeExpensePayload(rawExpensePayload);
+      const ts = Date.now();
+      const now = new Date(ts).toISOString();
+      const expenseId = editingExpense
+        ? editingExpense.id
+        : isDemoMode
+          ? `demo-${ts}`
+          : generateUuid();
+
+      const isNewWithdrawal =
+        !editingExpense &&
+        clean.category === 'Savings' &&
+        clean.savings_type === 'withdrawal';
+      const shouldRecordLinkedSpend =
+        isNewWithdrawal &&
+        Boolean(alsoRecordExpense) &&
+        Boolean(withdrawalExpenseCategory) &&
+        withdrawalExpenseCategory !== 'Savings';
+      const shouldAddToBudget = isNewWithdrawal && Boolean(alsoAddToBudget);
+
+      const goalName = clean.savings_goal_id
+        ? savingsGoals.find((g) => g.id === clean.savings_goal_id)?.name || null
+        : null;
+      const defaultWithdrawalRefNote = goalName
+        ? t('fromSavingsGoalNote', { goal: goalName })
+        : t('fromSavingsWithdrawalNote');
+      const linkedSpendNote = (clean.note || defaultWithdrawalRefNote).slice(
+        0,
+        500
+      );
+      const linkedBudgetNote = (
+        clean.note
+          ? `${defaultWithdrawalRefNote}: ${clean.note}`
+          : defaultWithdrawalRefNote
+      ).slice(0, 200);
+
+      const linkedSpendPayload = shouldRecordLinkedSpend
+        ? sanitizeExpensePayload({
+            amount: clean.amount,
+            currency: clean.currency,
+            category: withdrawalExpenseCategory,
+            expense_date: clean.expense_date,
+            note: linkedSpendNote,
+          })
+        : null;
+
+      const existingBudgetEntries = getBudgetEntriesForTopUp(shouldAddToBudget);
+      let budgetSettingsOverrides = null;
+
+      if (shouldAddToBudget) {
+        const nextBudgetEntries = [
+          ...existingBudgetEntries,
+          {
+            id: `budget-sav-${expenseId}`,
+            amount: clean.amount,
+            currency: clean.currency,
+            entry_date: clean.expense_date,
+            note: linkedBudgetNote,
+            created_at: now,
+          },
+        ];
+        budgetSettingsOverrides = computeUpdatedBudgetSettings(nextBudgetEntries);
+      } else if (editingExpense) {
+        const allExpensesList = isDemoMode
+          ? expenses
+          : snapshotRef.current.expenses;
+        const linkedBudgetId = findLinkedBudgetEntryId(
+          existingBudgetEntries,
+          editingExpense,
+          allExpensesList
+        );
+        if (linkedBudgetId) {
+          const keepsWithdrawal =
+            clean.category === 'Savings' && clean.savings_type === 'withdrawal';
+          const nextBudgetEntries = keepsWithdrawal
+            ? existingBudgetEntries.map((entry) =>
+                entry.id === linkedBudgetId
+                  ? {
+                      ...entry,
+                      amount: clean.amount,
+                      currency: clean.currency,
+                      entry_date: clean.expense_date,
+                      note: linkedBudgetNote,
+                    }
+                  : entry
+              )
+            : existingBudgetEntries.filter(
+                (entry) => entry.id !== linkedBudgetId
+              );
+          budgetSettingsOverrides =
+            computeUpdatedBudgetSettings(nextBudgetEntries);
+        }
+      }
+
+      const withdrawalToastKey =
+        shouldRecordLinkedSpend && shouldAddToBudget
+          ? 'toastWithdrawalExpenseBudgetAdded'
+          : shouldRecordLinkedSpend
+            ? 'toastWithdrawalAndExpenseAdded'
+            : shouldAddToBudget
+              ? 'toastWithdrawalAndBudgetAdded'
+              : isDemoMode
+                ? 'toastWithdrawalAdded'
+                : 'toastWithdrawalSaved';
 
       if (isDemoMode) {
         if (editingExpense) {
@@ -1134,18 +1319,38 @@ function AppContent() {
           showToast(t('toastEntryUpdated'));
         } else {
           const created = {
-            id: `demo-${Date.now()}`,
+            id: expenseId,
             user_id: 'demo-user',
             ...clean,
             created_at: now,
           };
-          setExpenses((prev) => sortExpensesNewestFirst([created, ...prev]));
+          const additions = [created];
+          if (linkedSpendPayload) {
+            additions.unshift({
+              id: `demo-spend-${ts}`,
+              user_id: 'demo-user',
+              ...linkedSpendPayload,
+              created_at: new Date(ts + 1).toISOString(),
+            });
+          }
+          setExpenses((prev) => sortExpensesNewestFirst([...additions, ...prev]));
           showToast(
             clean.category === 'Savings'
               ? clean.savings_type === 'withdrawal'
-                ? t('toastWithdrawalAdded')
+                ? t(withdrawalToastKey)
                 : t('toastDepositAdded')
               : t('toastExpenseAdded')
+          );
+        }
+        if (budgetSettingsOverrides) {
+          setSpendingBudgetEntries(
+            budgetSettingsOverrides.spending_budget_entries
+          );
+          setMonthlySpendingBudget(
+            budgetSettingsOverrides.monthly_spending_budget
+          );
+          setMonthlySpendingBudgetCurrency(
+            budgetSettingsOverrides.monthly_spending_budget_currency
           );
         }
         setExpenseModalOpen(false);
@@ -1154,7 +1359,6 @@ function AppContent() {
         return;
       }
 
-      const expenseId = editingExpense ? editingExpense.id : generateUuid();
       const nextExpense = editingExpense
         ? { ...editingExpense, ...clean, updated_at: now }
         : {
@@ -1165,27 +1369,70 @@ function AppContent() {
             updated_at: now,
           };
 
-      const nextExpenses = editingExpense
+      const queuedOps = [
+        {
+          entity: 'expense',
+          action: editingExpense ? 'update' : 'create',
+          recordId: expenseId,
+          payload: clean,
+          baseUpdatedAt: editingExpense?.updated_at || null,
+          clientUpdatedAt: now,
+        },
+      ];
+
+      let nextExpenses = editingExpense
         ? snapshotRef.current.expenses.map((item) =>
             item.id === expenseId ? nextExpense : item
           )
         : [nextExpense, ...snapshotRef.current.expenses];
 
+      if (linkedSpendPayload) {
+        const spendId = generateUuid();
+        const spendTime = new Date(ts + 1).toISOString();
+        const createdSpend = {
+          id: spendId,
+          user_id: activeUserId,
+          ...linkedSpendPayload,
+          created_at: spendTime,
+          updated_at: spendTime,
+        };
+        nextExpenses = [createdSpend, ...nextExpenses];
+        queuedOps.push({
+          entity: 'expense',
+          action: 'create',
+          recordId: spendId,
+          payload: linkedSpendPayload,
+          baseUpdatedAt: null,
+          clientUpdatedAt: spendTime,
+        });
+      }
+
+      let nextSettings = snapshotRef.current.settings;
+      if (budgetSettingsOverrides) {
+        nextSettings = buildNextSettings(budgetSettingsOverrides);
+        queuedOps.push({
+          entity: 'user_settings',
+          action: 'upsert',
+          payload: nextSettings,
+          baseData: lastSyncedSettingsRef.current || snapshotRef.current.settings,
+          changedKeys: [
+            'spending_budget_config',
+            'spending_budget_entries',
+            'monthly_spending_budget',
+            'monthly_spending_budget_currency',
+          ],
+          clientUpdatedAt: nextSettings.updated_at,
+        });
+      }
+
       const { synced, conflicts } = await commitHybridWrite({
         nextSnapshot: {
           ...snapshotRef.current,
           expenses: nextExpenses,
+          settings: nextSettings,
         },
-        ops: [
-          {
-            entity: 'expense',
-            action: editingExpense ? 'update' : 'create',
-            recordId: expenseId,
-            payload: clean,
-            baseUpdatedAt: editingExpense?.updated_at || null,
-            clientUpdatedAt: now,
-          },
-        ],
+        ops: queuedOps,
+        fromServerSettings: Boolean(budgetSettingsOverrides),
       });
 
       setExpenseModalOpen(false);
@@ -1202,7 +1449,7 @@ function AppContent() {
         showToast(
           clean.category === 'Savings'
             ? clean.savings_type === 'withdrawal'
-              ? t('toastWithdrawalSaved')
+              ? t(withdrawalToastKey)
               : t('toastDepositSaved')
             : t('toastExpenseSaved')
         );
@@ -1216,6 +1463,7 @@ function AppContent() {
     setDeletingId(expenseId);
     try {
       if (isDemoMode) {
+        const deletedExpense = expenses.find((item) => item.id === expenseId);
         setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
         setIncomes((prev) =>
           prev.map((inc) =>
@@ -1224,10 +1472,29 @@ function AppContent() {
               : inc
           )
         );
+        const linkedBudgetId = findLinkedBudgetEntryId(
+          spendingBudgetEntries,
+          deletedExpense || { id: expenseId },
+          expenses
+        );
+        if (linkedBudgetId) {
+          const nextEntries = spendingBudgetEntries.filter(
+            (entry) => entry.id !== linkedBudgetId
+          );
+          const budgetOverrides = computeUpdatedBudgetSettings(nextEntries);
+          setSpendingBudgetEntries(budgetOverrides.spending_budget_entries);
+          setMonthlySpendingBudget(budgetOverrides.monthly_spending_budget);
+          setMonthlySpendingBudgetCurrency(
+            budgetOverrides.monthly_spending_budget_currency
+          );
+        }
         showToast(t('toastEntryDeleted'));
         return;
       }
 
+      const deletedExpense = snapshotRef.current.expenses.find(
+        (item) => item.id === expenseId
+      );
       const nextExpenses = snapshotRef.current.expenses.filter(
         (item) => item.id !== expenseId
       );
@@ -1237,19 +1504,54 @@ function AppContent() {
           : inc
       );
 
+      const queuedOps = [
+        {
+          entity: 'expense',
+          action: 'delete',
+          recordId: expenseId,
+        },
+      ];
+
+      let nextSettings = snapshotRef.current.settings;
+      const existingEntries =
+        nextSettings?.spending_budget_entries || spendingBudgetEntries;
+      const linkedBudgetId = findLinkedBudgetEntryId(
+        existingEntries,
+        deletedExpense || { id: expenseId },
+        snapshotRef.current.expenses
+      );
+      let budgetUpdated = false;
+      if (linkedBudgetId) {
+        const nextEntries = existingEntries.filter(
+          (entry) => entry.id !== linkedBudgetId
+        );
+        const budgetOverrides = computeUpdatedBudgetSettings(nextEntries);
+        nextSettings = buildNextSettings(budgetOverrides);
+        budgetUpdated = true;
+        queuedOps.push({
+          entity: 'user_settings',
+          action: 'upsert',
+          payload: nextSettings,
+          baseData: lastSyncedSettingsRef.current || snapshotRef.current.settings,
+          changedKeys: [
+            'spending_budget_config',
+            'spending_budget_entries',
+            'monthly_spending_budget',
+            'monthly_spending_budget_currency',
+          ],
+          clientUpdatedAt: nextSettings.updated_at,
+        });
+      }
+
       const { synced } = await commitHybridWrite({
         nextSnapshot: {
           ...snapshotRef.current,
           expenses: nextExpenses,
           incomes: nextIncomes,
+          settings: nextSettings,
         },
-        ops: [
-          {
-            entity: 'expense',
-            action: 'delete',
-            recordId: expenseId,
-          },
-        ],
+        ops: queuedOps,
+        fromServerSettings: budgetUpdated,
       });
 
       showToast(synced ? t('toastEntryDeleted') : t('toastSavedOffline'));
@@ -1382,10 +1684,9 @@ function AppContent() {
 
       // 2. Linked Spending Budget entry
       const prevBudgetEntryId = editingIncome?.linked_budget_entry_id || null;
-      const existingBudgetEntries = isDemoMode
-        ? spendingBudgetEntries
-        : snapshotRef.current.settings?.spending_budget_entries ||
-          spendingBudgetEntries;
+      const existingBudgetEntries = getBudgetEntriesForTopUp(
+        cleanIncome.spending_amount > 0
+      );
       const hasPrevBudgetEntry = Boolean(
         prevBudgetEntryId &&
           existingBudgetEntries.some((entry) => entry.id === prevBudgetEntryId)
@@ -2257,6 +2558,7 @@ function AppContent() {
         editingExpense={editingExpense}
         presetDraft={presetExpenseDraft}
         savingsGoals={savingsGoals}
+        goalsSummary={goalsSummary}
         customCategories={customCategories}
         selectedCategoryOverride={selectedCategoryOverride}
         onOpenManageCategories={() => {

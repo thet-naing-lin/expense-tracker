@@ -732,4 +732,35 @@ describe('expense & savings utilities', () => {
     expect(json.incomes[0].saved_amount).toBe(20000);
     expect(json.incomes[0].spending_amount).toBe(20000);
   });
+
+  it('caps savings goal dual-bar percentages at netSaved when one source is negative', () => {
+    const goals = [
+      { id: 'g1', name: 'Emergency', target_amount: 1000, currency: 'USD' },
+    ];
+    const exps = [
+      {
+        id: 'e1',
+        amount: 300,
+        currency: 'USD',
+        category: 'Savings',
+        savings_type: 'deposit',
+        savings_source: 'extra',
+        savings_goal_id: 'g1',
+      },
+      {
+        id: 'e2',
+        amount: 100,
+        currency: 'USD',
+        category: 'Savings',
+        savings_type: 'withdrawal',
+        savings_source: 'monthly',
+        savings_goal_id: 'g1',
+      },
+    ];
+    const summary = calculateSavingsGoalsSummary(goals, exps, 'USD', sampleRates);
+    expect(summary.goals[0].netSaved).toBeCloseTo(200, 4);
+    expect(summary.goals[0].progressPercent).toBeCloseTo(20, 4);
+    expect(summary.goals[0].monthlyPercent).toBeCloseTo(0, 4);
+    expect(summary.goals[0].extraPercent).toBeCloseTo(20, 4);
+  });
 });
