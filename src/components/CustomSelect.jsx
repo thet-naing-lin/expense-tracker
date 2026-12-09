@@ -192,7 +192,7 @@ export function CustomSelect({
         id={listboxId}
         role="listbox"
         ariaLabel={ariaLabel}
-        className="max-h-64 overflow-y-auto p-1"
+        className="max-h-64 overflow-y-auto overscroll-contain p-1"
       >
         {options.map((opt, idx) => {
           const isSelected = opt.value === value;

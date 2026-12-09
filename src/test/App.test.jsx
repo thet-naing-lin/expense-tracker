@@ -1278,4 +1278,117 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     const emergencyCard = screen.getByText('Emergency Fund').closest('article');
     expect(within(emergencyCard).getByText('$395.00')).toBeInTheDocument();
   });
+
+  it('locks background page scrolling while modals or the mobile header menu are open', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+    expect(document.documentElement.style.overflow).toBe('');
+
+    // Open Add Expense modal -> background scroll locked
+    const addButtons = screen.getAllByRole('button', { name: /add expense/i });
+    await user.click(addButtons[0]);
+    const expenseModal = screen.getByRole('dialog');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.documentElement.style.overscrollBehavior).toBe('none');
+    expect(expenseModal).toHaveClass('overscroll-none');
+
+    // Open stacked Categories modal from inside ExpenseModal -> remains locked
+    await user.click(
+      within(expenseModal).getByRole('button', { name: /manage/i })
+    );
+    expect(screen.getAllByRole('dialog')).toHaveLength(2);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
+    // Close Categories modal -> ExpenseModal is still open, so background stays locked
+    await user.click(
+      screen.getByRole('button', { name: /close categories modal/i })
+    );
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
+    // Close ExpenseModal -> background scroll unlocked
+    await user.click(
+      within(expenseModal).getByRole('button', { name: /close modal/i })
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.documentElement.style.overflow).toBe('');
+
+    // Open mobile header menu -> background scroll locked; close -> unlocked
+    await user.click(
+      screen.getByRole('button', { name: /open menu/i })
+    );
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    await user.click(screen.getByTestId('mobile-menu-backdrop'));
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('preserves and restores each tab scroll position when switching mobile tabs', async () => {
+    const user = userEvent.setup();
+    let mockScrollY = 0;
+    const origScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const scrollToSpy = vi
+      .spyOn(window, 'scrollTo')
+      .mockImplementation((arg1, arg2) => {
+        if (typeof arg1 === 'object' && arg1 !== null) {
+          mockScrollY = arg1.top ?? 0;
+        } else if (typeof arg2 === 'number') {
+          mockScrollY = arg2;
+        }
+      });
+
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get: () => mockScrollY,
+    });
+
+    try {
+      render(<App />);
+
+      await user.click(
+        await screen.findByRole('button', { name: /preview local demo/i })
+      );
+
+      const mobileNav = screen.getByRole('navigation', {
+        name: /mobile navigation/i,
+      });
+
+      // Scroll down on Expenses tab, then switch to Budget
+      mockScrollY = 920;
+      await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, behavior: 'auto' });
+      expect(mockScrollY).toBe(0);
+
+      // Scroll inside Budget, switch to Savings, then return to Expenses
+      mockScrollY = 240;
+      await user.click(within(mobileNav).getByRole('button', { name: /savings/i }));
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, behavior: 'auto' });
+
+      await user.click(within(mobileNav).getByRole('button', { name: /expenses/i }));
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 920, behavior: 'auto' });
+      expect(mockScrollY).toBe(920);
+
+      // Returning to Budget restores Budget's scroll position (240)
+      await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 240, behavior: 'auto' });
+      expect(mockScrollY).toBe(240);
+
+      // Tapping the already-active tab smoothly scrolls back to top
+      await user.click(within(mobileNav).getByRole('button', { name: /budget/i }));
+      expect(scrollToSpy).toHaveBeenLastCalledWith({
+        top: 0,
+        behavior: 'smooth',
+      });
+    } finally {
+      scrollToSpy.mockRestore();
+      if (origScrollY) {
+        Object.defineProperty(window, 'scrollY', origScrollY);
+      } else {
+        delete window.scrollY;
+      }
+    }
+  });
 });

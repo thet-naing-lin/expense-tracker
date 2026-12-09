@@ -17,6 +17,7 @@ import {
 import { CURRENCY_LIST } from "../lib/constants.js";
 import { LANGUAGES } from "../lib/i18n.js";
 import { useI18n } from "../lib/I18nContext.jsx";
+import { useScrollLock } from "../lib/useScrollLock.js";
 import { CustomSelect } from "./CustomSelect.jsx";
 import { LanguageSelect } from "./LanguageSelect.jsx";
 import { ThemeToggle } from "./ThemeToggle.jsx";
@@ -41,6 +42,7 @@ export function Header({
 }) {
   const { language, setLanguage, t, tCurrency } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useScrollLock(mobileMenuOpen);
   const menuTriggerRef = useRef(null);
   const mobileMenuRef = useRef(null);
   const mobileBackdropRef = useRef(null);
@@ -300,7 +302,7 @@ export function Header({
               <div
                 ref={mobileBackdropRef}
                 data-testid="mobile-menu-backdrop"
-                className="fixed inset-0 top-14 z-20 bg-slate-900/20 backdrop-blur-[1px] sm:top-16 xl:hidden dark:bg-slate-950/50"
+                className="fixed inset-0 top-14 z-20 touch-none overscroll-none bg-slate-900/20 backdrop-blur-[1px] sm:top-16 xl:hidden dark:bg-slate-950/50"
                 aria-hidden="true"
                 onClick={() => setMobileMenuOpen(false)}
               />,

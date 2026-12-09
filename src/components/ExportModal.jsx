@@ -7,6 +7,7 @@ import {
   triggerFileDownload,
 } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { useScrollLock } from '../lib/useScrollLock.js';
 
 export function ExportModal({
   isOpen,
@@ -20,6 +21,7 @@ export function ExportModal({
   onExported,
 }) {
   const { t } = useI18n();
+  useScrollLock(isOpen);
   const [scope, setScope] = useState('filtered');
 
   useEffect(() => {
@@ -72,7 +74,7 @@ export function ExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
+      className="fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
@@ -80,7 +82,7 @@ export function ExportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
+      <div className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-1 flex items-center justify-between">
           <h2
             id="export-modal-title"

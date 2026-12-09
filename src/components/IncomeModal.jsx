@@ -8,6 +8,7 @@ import {
 import { convertAmount, formatMoney } from '../lib/currency.js';
 import { getTodayLocalDate } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { useScrollLock } from '../lib/useScrollLock.js';
 import { CustomDatePicker } from './CustomDatePicker.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
 
@@ -40,6 +41,7 @@ export function IncomeModal({
   saving,
 }) {
   const { t } = useI18n();
+  useScrollLock(isOpen);
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency || 'USD');
   const [incomeDate, setIncomeDate] = useState(getTodayLocalDate());
@@ -208,7 +210,7 @@ export function IncomeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
+      className="fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="income-modal-title"
@@ -216,7 +218,7 @@ export function IncomeModal({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6 sm:pb-6 dark:border dark:border-slate-800 dark:bg-slate-900">
+      <div className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6 sm:pb-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
