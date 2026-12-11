@@ -297,6 +297,32 @@ export function mergeUserSettings({
     });
   }
 
+  const baseHistory = Array.isArray(base?.spending_budget_config?.history)
+    ? base.spending_budget_config.history
+    : [];
+  const localHistory = Array.isArray(localSettings?.spending_budget_config?.history)
+    ? localSettings.spending_budget_config.history
+    : [];
+  const remoteHistory = Array.isArray(remoteSettings?.spending_budget_config?.history)
+    ? remoteSettings.spending_budget_config.history
+    : [];
+  if (baseHistory.length > 0 || localHistory.length > 0 || remoteHistory.length > 0) {
+    const historyMerge = mergeArrayByKey({
+      baseList: baseHistory,
+      localList: localHistory,
+      remoteList: remoteHistory,
+      getKey: (item) => String(item?.id || ''),
+      localNewerThanRemote,
+    });
+    const nextCfg = { ...(merged.spending_budget_config || { period_type: 'monthly', start_date: null, end_date: null }) };
+    if (historyMerge.merged.length > 0) {
+      nextCfg.history = historyMerge.merged;
+    } else {
+      delete nextCfg.history;
+    }
+    merged.spending_budget_config = nextCfg;
+  }
+
   return { merged, conflicts };
 }
 

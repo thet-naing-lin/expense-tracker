@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildBudgetCycleHistory,
   buildExpensesCSV,
   buildExpensesJSON,
   calculateDailySpendingSummary,
@@ -678,6 +679,162 @@ describe('expense & savings utilities', () => {
     expect(ongoingBreakdown.avgDailySpend).toBeCloseTo(30000, 4);
     expect(ongoingBreakdown.estimatedDaysLeft).toBe(15);
     expect(ongoingBreakdown.estimatedRunOutDate).toBe('2026-12-20');
+  });
+
+  it('isolates same-day ended/restarted cycles by cycle_id and timestamps and builds cycle history', () => {
+    const cutoffBefore = '2026-12-11T04:00:00.000Z';
+    const closedAt = '2026-12-11T11:30:00.000Z';
+    const startedAt = '2026-12-11T11:30:00.001Z';
+    const afterStart = '2026-12-11T12:00:00.000Z';
+
+    const budgetConfig = {
+      period_type: 'ongoing',
+      start_date: '2026-12-11',
+      end_date: null,
+      cycle_id: 'cycle-2',
+      started_at: startedAt,
+      history: [
+        {
+          id: 'cycle-1',
+          period_type: 'ongoing',
+          start_date: '2026-12-05',
+          end_date: '2026-12-11',
+          closed_at: closedAt,
+          closed_reason: 'used_up',
+        },
+      ],
+    };
+
+    const budgetEntries = [
+      {
+        id: 'b-old-1',
+        amount: 81000,
+        currency: 'MMK',
+        entry_date: '2026-12-05',
+        note: 'Initial',
+        cycle_id: 'cycle-1',
+      },
+      {
+        id: 'b-old-2',
+        amount: 31000,
+        currency: 'MMK',
+        entry_date: '2026-12-11',
+        note: 'Top-up before end',
+        cycle_id: 'cycle-1',
+      },
+      {
+        id: 'b-new-1',
+        amount: 50000,
+        currency: 'MMK',
+        entry_date: '2026-12-11',
+        note: 'New cycle start',
+        cycle_id: 'cycle-2',
+        created_at: startedAt,
+      },
+    ];
+
+    const allExpenses = [
+      {
+        id: 'e-old-1',
+        amount: 81000,
+        currency: 'MMK',
+        category: 'Food',
+        expense_date: '2026-12-08',
+        created_at: '2026-12-08T08:00:00.000Z',
+      },
+      {
+        id: 'e-old-2',
+        amount: 41000,
+        currency: 'MMK',
+        category: 'Shopping',
+        expense_date: '2026-12-11',
+        created_at: cutoffBefore,
+      },
+      {
+        id: 'e-new-1',
+        amount: 10000,
+        currency: 'MMK',
+        category: 'Food',
+        expense_date: '2026-12-11',
+        created_at: afterStart,
+      },
+    ];
+
+    const activeBreakdown = calculatePeriodBudgetBreakdown({
+      allExpenses,
+      budgetConfig,
+      budgetEntries,
+      displayCurrency: 'MMK',
+      exchangeRates: sampleRates,
+      today: '2026-12-11',
+    });
+
+    expect(activeBreakdown.totalBudget).toBe(50000);
+    expect(activeBreakdown.totalSpent).toBe(10000);
+    expect(activeBreakdown.remaining).toBe(40000);
+
+    const history = buildBudgetCycleHistory({
+      allExpenses,
+      budgetConfig,
+      budgetEntries,
+      displayCurrency: 'MMK',
+      exchangeRates: sampleRates,
+      today: '2026-12-15',
+    });
+
+    expect(history).toHaveLength(1);
+    expect(history[0].id).toBe('cycle-1');
+    expect(history[0].closedReason).toBe('used_up');
+    expect(history[0].breakdown.isArchived).toBe(true);
+    expect(history[0].breakdown.isOpenEnded).toBe(false);
+    expect(history[0].breakdown.totalDays).toBe(7);
+    expect(history[0].breakdown.daysElapsed).toBe(7);
+    expect(history[0].breakdown.totalBudget).toBe(112000);
+    expect(history[0].breakdown.totalSpent).toBe(122000);
+    expect(history[0].breakdown.overAmount).toBe(10000);
+  });
+
+  it('auto-discovers prior monthly cycles with untagged budget entries in history', () => {
+    const history = buildBudgetCycleHistory({
+      allExpenses: [
+        {
+          id: 'nov-exp',
+          amount: 200,
+          currency: 'USD',
+          category: 'Food',
+          expense_date: '2026-11-10',
+        },
+      ],
+      budgetConfig: { period_type: 'monthly', start_date: null, end_date: null },
+      budgetEntries: [
+        {
+          id: 'nov-b',
+          amount: 500,
+          currency: 'USD',
+          entry_date: '2026-11-01',
+          note: 'Nov budget',
+        },
+        {
+          id: 'dec-b',
+          amount: 600,
+          currency: 'USD',
+          entry_date: '2026-12-01',
+          note: 'Dec budget',
+        },
+      ],
+      displayCurrency: 'USD',
+      exchangeRates: sampleRates,
+      today: '2026-12-11',
+    });
+
+    expect(history).toHaveLength(1);
+    expect(history[0].periodType).toBe('monthly');
+    expect(history[0].startDate).toBe('2026-11-01');
+    expect(history[0].endDate).toBe('2026-11-30');
+    expect(history[0].isAutoDerived).toBe(true);
+    expect(history[0].breakdown.totalBudget).toBe(500);
+    expect(history[0].breakdown.totalSpent).toBe(200);
+    expect(history[0].breakdown.remaining).toBe(300);
   });
 
   it('computes multi-currency income and split stats, includes income months, and exports incomes in JSON', () => {

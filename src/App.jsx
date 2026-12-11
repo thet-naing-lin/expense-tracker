@@ -6,6 +6,7 @@ import { CategoriesModal } from './components/CategoriesModal.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
 import { CurrencySettingsModal } from './components/CurrencySettingsModal.jsx';
 import { DailyExpensesSection } from './components/DailyExpensesSection.jsx';
+import { EndBudgetCycleModal } from './components/EndBudgetCycleModal.jsx';
 import { ExpenseList } from './components/ExpenseList.jsx';
 import { ExpenseModal } from './components/ExpenseModal.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
@@ -29,6 +30,7 @@ import {
   DEFAULT_EXCHANGE_RATES,
   getKnownCategoryNames,
 } from './lib/constants.js';
+import { convertAmount } from './lib/currency.js';
 import {
   createInitialDemoExpenses,
   createInitialDemoIncomes,
@@ -62,6 +64,7 @@ import {
   syncAccount,
 } from './lib/syncEngine.js';
 import {
+  buildBudgetCycleHistory,
   calculateDailySpendingSummary,
   calculateDashboardStats,
   calculateIncomeStats,
@@ -147,8 +150,10 @@ function AppContent() {
   const [selectedSavingsSource, setSelectedSavingsSource] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('expenses');
+  const [expenseScrollRequest, setExpenseScrollRequest] = useState(0);
   const tabScrollPositionsRef = useRef({});
   const pendingTabScrollRef = useRef(null);
+  const expenseSectionRef = useRef(null);
 
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
@@ -171,6 +176,7 @@ function AppContent() {
   const [savingMonthlyGoal, setSavingMonthlyGoal] = useState(false);
 
   const [monthlyBudgetModalOpen, setMonthlyBudgetModalOpen] = useState(false);
+  const [endCycleModalOpen, setEndCycleModalOpen] = useState(false);
   const [monthlyBudgetInitialMode, setMonthlyBudgetInitialMode] = useState('set');
   const [monthlyBudgetPresetDate, setMonthlyBudgetPresetDate] = useState(null);
   const [monthlyBudgetWeekRange, setMonthlyBudgetWeekRange] = useState(null);
@@ -900,11 +906,15 @@ function AppContent() {
             ? 'toastBudgetEntryUpdated'
             : actionType === 'deleteEntry'
               ? 'toastBudgetEntryDeleted'
-              : actionType === 'clear' || monthly_spending_budget <= 0
-                ? 'toastMonthlyBudgetCleared'
-                : isDemoMode
-                  ? 'toastMonthlyBudgetUpdated'
-                  : 'toastMonthlyBudgetSynced';
+              : actionType === 'endCycle'
+                ? 'toastCycleEndedStartedNew'
+                : actionType === 'deleteHistory'
+                  ? 'toastHistoryCycleRemoved'
+                  : actionType === 'clear' || monthly_spending_budget <= 0
+                    ? 'toastMonthlyBudgetCleared'
+                    : isDemoMode
+                      ? 'toastMonthlyBudgetUpdated'
+                      : 'toastMonthlyBudgetSynced';
 
       if (isDemoMode) {
         setSpendingBudgetConfig(nextConfig);
@@ -939,6 +949,158 @@ function AppContent() {
     } finally {
       setSavingMonthlyBudget(false);
     }
+  }
+
+  async function handleEndBudgetCycle({
+    closeDate,
+    nextPeriodType,
+    nextStartDate,
+    nextEndDate,
+    sameDayCutoff,
+    startingAmount,
+    startingCurrency,
+    startingNote,
+  }) {
+    const nowMs = Date.now();
+    const closedAtIso = new Date(nowMs).toISOString();
+    const nextStartedAtIso = sameDayCutoff
+      ? new Date(nowMs + 1).toISOString()
+      : null;
+    const archivedCycleId =
+      spendingBudgetConfig?.cycle_id || `cycle-${nowMs}`;
+    const newCycleId = `cycle-${nowMs + 2}`;
+
+    const hadLegacyOnly =
+      spendingBudgetEntries.length === 0 && budgetBreakdown?.totalBudget > 0;
+    const baseEntries = getBudgetEntriesForTopUp(hadLegacyOnly);
+    const closingIds = new Set(
+      (budgetBreakdown?.entriesInPeriod || [])
+        .filter((e) => e.id !== 'legacy-budget')
+        .map((e) => e.id)
+    );
+
+    const stampedEntries = baseEntries.map((entry, idx) => {
+      const matchesLegacy = hadLegacyOnly && idx === 0;
+      if (closingIds.has(entry.id) || matchesLegacy) {
+        return { ...entry, cycle_id: archivedCycleId };
+      }
+      return entry;
+    });
+
+    const activeStartDate = budgetBreakdown?.period?.startDate || closeDate;
+    const archivedRecord = {
+      id: archivedCycleId,
+      period_type: spendingBudgetConfig?.period_type || 'ongoing',
+      start_date: activeStartDate,
+      end_date: closeDate >= activeStartDate ? closeDate : activeStartDate,
+      closed_reason:
+        budgetBreakdown?.isOverBudget || budgetBreakdown?.remaining <= 0
+          ? 'used_up'
+          : 'manual',
+      ...(spendingBudgetConfig?.started_at
+        ? { started_at: spendingBudgetConfig.started_at }
+        : {}),
+      ...(sameDayCutoff ? { closed_at: closedAtIso } : {}),
+    };
+
+    const existingHistory = Array.isArray(spendingBudgetConfig?.history)
+      ? spendingBudgetConfig.history
+      : [];
+    const nextHistory = [
+      archivedRecord,
+      ...existingHistory.filter((item) => item.id !== archivedCycleId),
+    ].slice(0, 100);
+
+    const nextConfig = {
+      period_type: nextPeriodType,
+      start_date: nextPeriodType === 'monthly' ? null : nextStartDate,
+      end_date: nextPeriodType === 'custom' ? nextEndDate : null,
+      cycle_id: newCycleId,
+      ...(nextStartedAtIso ? { started_at: nextStartedAtIso } : {}),
+      history: nextHistory,
+    };
+
+    const nextEntries =
+      startingAmount > 0
+        ? [
+            ...stampedEntries,
+            {
+              id: isDemoMode
+                ? `budget-${nowMs + 3}`
+                : `budget-${generateUuid()}`,
+              amount: startingAmount,
+              currency: startingCurrency || displayCurrency,
+              entry_date: nextStartDate,
+              note: startingNote || '',
+              created_at: nextStartedAtIso || new Date(nowMs + 1).toISOString(),
+              cycle_id: newCycleId,
+            },
+          ]
+        : stampedEntries;
+
+    const nextTotalInDisplay =
+      startingAmount > 0
+        ? convertAmount(
+            startingAmount,
+            startingCurrency || displayCurrency,
+            displayCurrency,
+            exchangeRates
+          )
+        : 0;
+
+    await handleSaveMonthlyBudget({
+      spending_budget_config: nextConfig,
+      spending_budget_entries: nextEntries,
+      monthly_spending_budget: Number(nextTotalInDisplay.toFixed(4)),
+      monthly_spending_budget_currency: displayCurrency,
+      actionType: 'endCycle',
+    });
+    setEndCycleModalOpen(false);
+  }
+
+  async function handleDeleteHistoryCycle(historyId) {
+    const existingHistory = Array.isArray(spendingBudgetConfig?.history)
+      ? spendingBudgetConfig.history
+      : [];
+    const nextHistory = existingHistory.filter((item) => item.id !== historyId);
+    const nextConfig = { ...spendingBudgetConfig };
+    if (nextHistory.length > 0) {
+      nextConfig.history = nextHistory;
+    } else {
+      delete nextConfig.history;
+    }
+
+    const nextEntries = spendingBudgetEntries.filter(
+      (entry) => entry.cycle_id !== historyId
+    );
+    const activeCycleId = nextConfig.cycle_id || null;
+    const activePeriod = resolveActiveBudgetPeriod(
+      nextConfig,
+      todayDate,
+      nextEntries
+        .filter((e) => !e?.cycle_id || e.cycle_id === activeCycleId)
+        .map((e) => e.entry_date)
+    );
+    const nextTotal = sumBudgetEntriesInPeriod(
+      nextEntries,
+      activePeriod.startDate,
+      activePeriod.endDate,
+      displayCurrency,
+      exchangeRates,
+      {
+        cycleId: activeCycleId,
+        startedAt: nextConfig.started_at || null,
+      }
+    );
+
+    await handleSaveMonthlyBudget({
+      spending_budget_config: nextConfig,
+      spending_budget_entries: nextEntries,
+      monthly_spending_budget: Number(nextTotal.toFixed(4)),
+      monthly_spending_budget_currency: displayCurrency,
+      actionType: 'deleteHistory',
+      keepOpen: true,
+    });
   }
 
   async function handleSaveCustomCategories(nextCategories) {
@@ -1263,6 +1425,9 @@ function AppContent() {
             entry_date: clean.expense_date,
             note: linkedBudgetNote,
             created_at: now,
+            ...(spendingBudgetConfig?.cycle_id
+              ? { cycle_id: spendingBudgetConfig.cycle_id }
+              : {}),
           },
         ];
         budgetSettingsOverrides = computeUpdatedBudgetSettings(nextBudgetEntries);
@@ -1565,17 +1730,24 @@ function AppContent() {
   }
 
   function computeUpdatedBudgetSettings(nextEntries) {
+    const activeCycleId = spendingBudgetConfig?.cycle_id || null;
     const activePeriod = resolveActiveBudgetPeriod(
       spendingBudgetConfig,
       todayDate,
-      nextEntries.map((item) => item.entry_date)
+      nextEntries
+        .filter((item) => !item?.cycle_id || item.cycle_id === activeCycleId)
+        .map((item) => item.entry_date)
     );
     const nextTotal = sumBudgetEntriesInPeriod(
       nextEntries,
       activePeriod.startDate,
       activePeriod.endDate,
       displayCurrency,
-      exchangeRates
+      exchangeRates,
+      {
+        cycleId: activeCycleId,
+        startedAt: spendingBudgetConfig?.started_at || null,
+      }
     );
     const roundedTotal = Number(nextTotal.toFixed(4));
     return {
@@ -1726,6 +1898,9 @@ function AppContent() {
               entry_date: cleanIncome.income_date,
               note: budgetNote,
               created_at: now,
+              ...(spendingBudgetConfig?.cycle_id
+                ? { cycle_id: spendingBudgetConfig.cycle_id }
+                : {}),
             },
           ];
           budgetChanged = true;
@@ -2135,6 +2310,28 @@ function AppContent() {
     ]
   );
 
+  const budgetCycleHistory = useMemo(
+    () =>
+      buildBudgetCycleHistory({
+        allExpenses: expenses,
+        budgetConfig: spendingBudgetConfig,
+        budgetEntries: spendingBudgetEntries,
+        displayCurrency,
+        exchangeRates,
+        today: todayDate,
+        locale,
+      }),
+    [
+      expenses,
+      spendingBudgetConfig,
+      spendingBudgetEntries,
+      displayCurrency,
+      exchangeRates,
+      todayDate,
+      locale,
+    ]
+  );
+
   useLayoutEffect(() => {
     if (pendingTabScrollRef.current === null) return;
     const targetY = pendingTabScrollRef.current;
@@ -2143,6 +2340,14 @@ function AppContent() {
       window.scrollTo({ top: targetY, behavior: 'auto' });
     }
   }, [activeTab]);
+
+  useLayoutEffect(() => {
+    if (expenseScrollRequest === 0) return;
+    const el = expenseSectionRef.current;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [expenseScrollRequest]);
 
   function handleSelectTab(nextTab) {
     if (typeof window === 'undefined') {
@@ -2161,6 +2366,29 @@ function AppContent() {
     tabScrollPositionsRef.current[activeTab] = window.scrollY;
     pendingTabScrollRef.current = tabScrollPositionsRef.current[nextTab] ?? 0;
     setActiveTab(nextTab);
+  }
+
+  function handleNavigateToExpenseDay(date) {
+    if (!date) return;
+    const targetMonth = date.slice(0, 7);
+    if (selectedMonth !== 'ALL' && selectedMonth !== targetMonth) {
+      setSelectedMonth(availableMonths.includes(targetMonth) ? targetMonth : 'ALL');
+    }
+    if (availableMonths.includes(targetMonth)) {
+      setDailyMonth(targetMonth);
+    }
+    setSelectedDate(date);
+    setSelectedCategory('ALL');
+    setSelectedSavingsSource('ALL');
+    setSearchQuery('');
+    if (activeTab !== 'expenses' && activeTab !== 'all') {
+      if (typeof window !== 'undefined') {
+        tabScrollPositionsRef.current[activeTab] = window.scrollY;
+      }
+      pendingTabScrollRef.current = null;
+      setActiveTab('expenses');
+    }
+    setExpenseScrollRequest((prev) => prev + 1);
   }
 
   function handleOpenBudgetModal(
@@ -2410,11 +2638,15 @@ function AppContent() {
                 budgetBreakdown={budgetBreakdown}
                 budgetConfig={spendingBudgetConfig}
                 budgetEntries={spendingBudgetEntries}
+                cycleHistory={budgetCycleHistory}
                 displayCurrency={displayCurrency}
                 exchangeRates={exchangeRates}
                 savingBudget={savingMonthlyBudget}
                 onOpenBudgetModal={handleOpenBudgetModal}
+                onOpenEndCycle={() => setEndCycleModalOpen(true)}
+                onDeleteHistoryCycle={handleDeleteHistoryCycle}
                 onSaveBudgetChange={handleSaveMonthlyBudget}
+                onSelectDay={handleNavigateToExpenseDay}
               />
             </div>
 
@@ -2506,10 +2738,11 @@ function AppContent() {
             </div>
 
             <div
+              ref={expenseSectionRef}
               className={
                 activeTab === 'expenses' || activeTab === 'all'
-                  ? 'space-y-5'
-                  : 'hidden space-y-5 xl:block'
+                  ? 'scroll-mt-20 space-y-5'
+                  : 'hidden scroll-mt-20 space-y-5 xl:block'
               }
             >
               <FilterBar
@@ -2674,7 +2907,21 @@ function AppContent() {
           }
         }}
         onSave={handleSaveMonthlyBudget}
+        onRequestEndCycle={() => setEndCycleModalOpen(true)}
         saving={savingMonthlyBudget}
+      />
+
+      <EndBudgetCycleModal
+        isOpen={endCycleModalOpen}
+        budgetBreakdown={budgetBreakdown}
+        budgetConfig={spendingBudgetConfig}
+        displayCurrency={displayCurrency}
+        exchangeRates={exchangeRates}
+        saving={savingMonthlyBudget}
+        onClose={() => {
+          if (!savingMonthlyBudget) setEndCycleModalOpen(false);
+        }}
+        onConfirm={handleEndBudgetCycle}
       />
 
       <CurrencySettingsModal

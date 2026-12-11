@@ -523,6 +523,79 @@ export function resolveActiveBudgetPeriod(
   };
 }
 
+function passesCycleTimestampBounds(
+  itemDate,
+  createdAt,
+  { startDate, endDate, startedAt = null, closedAt = null }
+) {
+  if (!createdAt) return true;
+  const createdMs = Date.parse(createdAt);
+  if (!Number.isFinite(createdMs)) return true;
+
+  if (startedAt && itemDate === startDate) {
+    const startedMs = Date.parse(startedAt);
+    if (
+      Number.isFinite(startedMs) &&
+      getTodayLocalDate(new Date(startedMs)) === startDate &&
+      createdMs < startedMs
+    ) {
+      return false;
+    }
+  }
+
+  if (closedAt && itemDate === endDate) {
+    const closedMs = Date.parse(closedAt);
+    if (
+      Number.isFinite(closedMs) &&
+      getTodayLocalDate(new Date(closedMs)) === endDate &&
+      createdMs > closedMs
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function filterBudgetEntriesForCycle(
+  entries,
+  { startDate, endDate, cycleId = null, startedAt = null, closedAt = null }
+) {
+  return (Array.isArray(entries) ? entries : []).filter((entry) => {
+    if (!entry?.entry_date) return false;
+    if (entry.cycle_id) {
+      if (!cycleId || entry.cycle_id !== cycleId) return false;
+      return entry.entry_date >= startDate && entry.entry_date <= endDate;
+    }
+    if (entry.entry_date < startDate || entry.entry_date > endDate) {
+      return false;
+    }
+    return passesCycleTimestampBounds(entry.entry_date, entry.created_at, {
+      startDate,
+      endDate,
+      startedAt,
+      closedAt,
+    });
+  });
+}
+
+export function filterExpensesForCycle(
+  allExpenses,
+  { startDate, endDate, startedAt = null, closedAt = null }
+) {
+  return (Array.isArray(allExpenses) ? allExpenses : []).filter((exp) => {
+    if (isSavingsEntry(exp)) return false;
+    const dateStr = exp?.expense_date;
+    if (!dateStr || dateStr < startDate || dateStr > endDate) return false;
+    return passesCycleTimestampBounds(dateStr, exp.created_at, {
+      startDate,
+      endDate,
+      startedAt,
+      closedAt,
+    });
+  });
+}
+
 /**
  * Sums budget entries whose entry_date falls inside [startDate, endDate] in displayCurrency.
  */
@@ -531,26 +604,27 @@ export function sumBudgetEntriesInPeriod(
   startDate,
   endDate,
   displayCurrency,
-  exchangeRates
+  exchangeRates,
+  options = {}
 ) {
-  return (Array.isArray(entries) ? entries : []).reduce((acc, item) => {
-    if (
-      !item?.entry_date ||
-      item.entry_date < startDate ||
-      item.entry_date > endDate
-    ) {
-      return acc;
-    }
-    return (
+  const matching = filterBudgetEntriesForCycle(entries, {
+    startDate,
+    endDate,
+    cycleId: options?.cycleId || null,
+    startedAt: options?.startedAt || null,
+    closedAt: options?.closedAt || null,
+  });
+  return matching.reduce(
+    (acc, item) =>
       acc +
-      convertAmount(item.amount, item.currency, displayCurrency, exchangeRates)
-    );
-  }, 0);
+      convertAmount(item.amount, item.currency, displayCurrency, exchangeRates),
+    0
+  );
 }
 
 /**
  * Computes period spending, cumulative budget increases, week-by-week buckets,
- * and day-by-day ledger balances for the active budget cycle.
+ * and day-by-day ledger balances for the active (or archived) budget cycle.
  */
 export function calculatePeriodBudgetBreakdown({
   allExpenses = [],
@@ -562,26 +636,62 @@ export function calculatePeriodBudgetBreakdown({
   exchangeRates,
   today = getTodayLocalDate(),
   locale = 'en-US',
+  cycleOverride = null,
 } = {}) {
+  const isArchived = Boolean(cycleOverride);
+  const activeCycleId = isArchived
+    ? cycleOverride?.id || null
+    : budgetConfig?.cycle_id || null;
+  const startedAt = isArchived
+    ? cycleOverride?.started_at || null
+    : budgetConfig?.started_at || null;
+  const closedAt = isArchived ? cycleOverride?.closed_at || null : null;
+
   const entryDates = (Array.isArray(budgetEntries) ? budgetEntries : [])
+    .filter((e) => !e?.cycle_id || (activeCycleId && e.cycle_id === activeCycleId))
     .map((e) => e?.entry_date)
     .filter(Boolean);
-  const period = resolveActiveBudgetPeriod(budgetConfig, today, entryDates);
+
+  const period = isArchived
+    ? {
+        periodType: cycleOverride.period_type || 'ongoing',
+        isOpenEnded: false,
+        isArchived: true,
+        startDate: cycleOverride.start_date,
+        endDate: cycleOverride.end_date,
+        totalDays: Math.max(
+          1,
+          diffLocalDays(cycleOverride.start_date, cycleOverride.end_date) + 1
+        ),
+        cycleId: activeCycleId,
+        startedAt,
+        closedAt,
+        closedReason: cycleOverride.closed_reason || 'manual',
+      }
+    : {
+        ...resolveActiveBudgetPeriod(budgetConfig, today, entryDates),
+        isArchived: false,
+        cycleId: activeCycleId,
+        startedAt,
+        closedAt: null,
+      };
+
   const { startDate, endDate, totalDays, periodType, isOpenEnded = false } =
     period;
 
-  const entriesInPeriod = (Array.isArray(budgetEntries) ? budgetEntries : []).filter(
-    (entry) =>
-      entry?.entry_date &&
-      entry.entry_date >= startDate &&
-      entry.entry_date <= endDate
-  );
+  const entriesInPeriod = filterBudgetEntriesForCycle(budgetEntries, {
+    startDate,
+    endDate,
+    cycleId: activeCycleId,
+    startedAt,
+    closedAt,
+  });
 
   // Backward compatibility: if no entries array exists yet, fall back to legacy single amount
   const hasStoredEntries =
     Array.isArray(budgetEntries) && budgetEntries.length > 0;
   const effectiveEntries =
-    !hasStoredEntries && Number(legacyMonthlyBudget) > 0
+    !isArchived && !hasStoredEntries && Number(legacyMonthlyBudget) > 0
       ? [
           {
             id: 'legacy-budget',
@@ -604,10 +714,15 @@ export function calculatePeriodBudgetBreakdown({
   const spentCountByDay = new Map();
   let totalSpentCount = 0;
 
-  for (const exp of allExpenses) {
-    if (isSavingsEntry(exp)) continue;
-    const dateStr = exp?.expense_date;
-    if (!dateStr || dateStr < startDate || dateStr > endDate) continue;
+  const cycleExpenses = filterExpensesForCycle(allExpenses, {
+    startDate,
+    endDate,
+    startedAt,
+    closedAt,
+  });
+
+  for (const exp of cycleExpenses) {
+    const dateStr = exp.expense_date;
     const converted = convertAmount(
       exp.amount,
       exp.currency,
@@ -722,21 +837,24 @@ export function calculatePeriodBudgetBreakdown({
   const percentUsed = hasBudget ? (totalSpent / totalBudget) * 100 : 0;
 
   let daysRemaining = 0;
-  if (!isOpenEnded && today <= endDate) {
+  if (!isArchived && !isOpenEnded && today <= endDate) {
     const effectiveStart = today >= startDate ? today : startDate;
     daysRemaining = Math.max(1, diffLocalDays(effectiveStart, endDate) + 1);
   }
   const dailyAllowance =
-    !isOpenEnded && remaining > 0 && daysRemaining > 0
+    !isArchived && !isOpenEnded && remaining > 0 && daysRemaining > 0
       ? remaining / daysRemaining
       : 0;
 
-  const daysElapsed =
-    today >= startDate ? Math.max(1, diffLocalDays(startDate, today) + 1) : 0;
+  const daysElapsed = isArchived
+    ? totalDays
+    : today >= startDate
+      ? Math.max(1, diffLocalDays(startDate, today) + 1)
+      : 0;
   const avgDailySpend =
     daysElapsed > 0 && totalSpent > 0 ? totalSpent / daysElapsed : 0;
   const estimatedDaysLeft =
-    isOpenEnded && avgDailySpend > 0 && remaining > 0
+    !isArchived && isOpenEnded && avgDailySpend > 0 && remaining > 0
       ? Math.floor(remaining / avgDailySpend)
       : null;
   const estimatedRunOutDate =
@@ -748,6 +866,9 @@ export function calculatePeriodBudgetBreakdown({
     period,
     periodType,
     isOpenEnded,
+    isArchived,
+    closedReason: period.closedReason || null,
+    totalDays,
     rangeLabel: formatDateRangeLabel(startDate, endDate, locale),
     entriesInPeriod: effectiveEntries,
     hasBudget,
@@ -769,6 +890,120 @@ export function calculatePeriodBudgetBreakdown({
     weeks,
     days,
   };
+}
+
+/**
+ * Builds newest-first history of explicitly archived cycles plus prior monthly/weekly
+ * cycles that had recorded budget entries.
+ */
+export function buildBudgetCycleHistory({
+  allExpenses = [],
+  budgetConfig,
+  budgetEntries = [],
+  displayCurrency,
+  exchangeRates,
+  today = getTodayLocalDate(),
+  locale = 'en-US',
+} = {}) {
+  const archivedList = Array.isArray(budgetConfig?.history)
+    ? budgetConfig.history
+    : [];
+  const entries = Array.isArray(budgetEntries) ? budgetEntries : [];
+  const activePeriod = resolveActiveBudgetPeriod(budgetConfig, today);
+  const currentMonth = today.slice(0, 7);
+
+  const cycleDescriptors = archivedList.map((item) => ({
+    ...item,
+    isAutoDerived: false,
+  }));
+
+  const seenRanges = new Set(
+    cycleDescriptors.map((c) => `${c.start_date}..${c.end_date}`)
+  );
+
+  // Auto-discover prior monthly cycles when currently on monthly (or for untagged pre-active entries)
+  const periodType = budgetConfig?.period_type || 'monthly';
+  if (periodType === 'monthly') {
+    const monthsWithEntries = new Set();
+    for (const entry of entries) {
+      if (entry?.cycle_id || !entry?.entry_date) continue;
+      const ym = entry.entry_date.slice(0, 7);
+      if (ym < currentMonth) {
+        monthsWithEntries.add(ym);
+      }
+    }
+    for (const ym of monthsWithEntries) {
+      const [y, m] = ym.split('-').map(Number);
+      const lastDay = y && m ? new Date(y, m, 0).getDate() : 30;
+      const startDate = `${ym}-01`;
+      const endDate = `${ym}-${String(lastDay).padStart(2, '0')}`;
+      const rangeKey = `${startDate}..${endDate}`;
+      if (seenRanges.has(rangeKey)) continue;
+      seenRanges.add(rangeKey);
+      cycleDescriptors.push({
+        id: `auto-month-${ym}`,
+        period_type: 'monthly',
+        start_date: startDate,
+        end_date: endDate,
+        closed_reason: 'auto',
+        isAutoDerived: true,
+      });
+    }
+  } else if (periodType === 'weekly' && budgetConfig?.start_date) {
+    const anchor = budgetConfig.start_date;
+    const seenWeeks = new Set();
+    for (const entry of entries) {
+      if (entry?.cycle_id || !entry?.entry_date) continue;
+      if (entry.entry_date < anchor || entry.entry_date >= activePeriod.startDate) {
+        continue;
+      }
+      const idx = Math.floor(diffLocalDays(anchor, entry.entry_date) / 7);
+      const startDate = addDaysToLocalDate(anchor, idx * 7);
+      const endDate = addDaysToLocalDate(startDate, 6);
+      const rangeKey = `${startDate}..${endDate}`;
+      if (seenRanges.has(rangeKey) || seenWeeks.has(rangeKey)) continue;
+      seenWeeks.add(rangeKey);
+      cycleDescriptors.push({
+        id: `auto-week-${startDate}`,
+        period_type: 'weekly',
+        start_date: startDate,
+        end_date: endDate,
+        closed_reason: 'auto',
+        isAutoDerived: true,
+      });
+    }
+  }
+
+  const summaries = cycleDescriptors.map((cycle) => {
+    const breakdown = calculatePeriodBudgetBreakdown({
+      allExpenses,
+      budgetConfig,
+      budgetEntries: entries,
+      displayCurrency,
+      exchangeRates,
+      today,
+      locale,
+      cycleOverride: cycle,
+    });
+    return {
+      id: cycle.id,
+      periodType: cycle.period_type || 'ongoing',
+      startDate: cycle.start_date,
+      endDate: cycle.end_date,
+      startedAt: cycle.started_at || null,
+      closedAt: cycle.closed_at || null,
+      closedReason: cycle.closed_reason || 'manual',
+      label: cycle.label || '',
+      isAutoDerived: Boolean(cycle.isAutoDerived),
+      breakdown,
+    };
+  });
+
+  return summaries.sort((a, b) => {
+    const endCmp = b.endDate.localeCompare(a.endDate);
+    if (endCmp !== 0) return endCmp;
+    return String(b.closedAt || '').localeCompare(String(a.closedAt || ''));
+  });
 }
 
 /**

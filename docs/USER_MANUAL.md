@@ -1,0 +1,589 @@
+# Expense Tracker — User Manual
+
+**Last updated:** December 2026
+
+Expense Tracker keeps your daily spending, income, savings, and budgets in one place.
+Use it on your phone and computer with the same account — your data syncs
+automatically and the app keeps working when you are offline.
+
+> **New here?** Start with [Quick start](#quick-start-5-minutes), then read only the
+> sections you need.
+
+---
+
+## Contents
+
+1. [What you can do](#what-you-can-do)
+2. [Quick start (5 minutes)](#quick-start-5-minutes)
+3. [Sign in and set up](#1-sign-in-and-set-up)
+4. [Find your way around](#2-find-your-way-around)
+5. [Add, edit, and find expenses](#3-add-edit-and-find-expenses)
+6. [Budgets](#4-budgets)
+7. [Income and automatic splits](#5-income-and-automatic-splits)
+8. [Savings](#6-savings)
+9. [Analytics](#7-analytics)
+10. [Currencies and exchange rates](#8-currencies-and-exchange-rates)
+11. [Categories](#9-categories)
+12. [Export a backup](#10-export-a-backup)
+13. [Offline and sync](#11-offline-and-sync)
+14. [Theme and language](#12-theme-and-language)
+15. [Troubleshooting](#13-troubleshooting)
+16. [Privacy and your data](#14-privacy-and-your-data)
+17. [Glossary](#glossary)
+18. [Quick reference](#quick-reference)
+
+---
+
+## What you can do
+
+- **Track spending in five currencies** — MMK, USD, THB, SGD, and TWD.
+  Each entry keeps its original amount and currency.
+- **See everything in one currency** — switch the display currency and all totals,
+  charts, and equivalents update instantly.
+- **Set spending budgets** — monthly, weekly, ongoing, or a custom date range,
+  and archive finished cycles to review anytime.
+- **Record income and split it** — send part to savings and part to your spending
+  budget in one step.
+- **Build savings** — set a monthly savings goal and create pots such as
+  Emergency Fund or Travel.
+- **Understand your habits** — category breakdown, savings-vs-spending chart, and a
+  day-by-day view.
+- **Make it yours** — custom categories, light/dark theme, and English, Burmese,
+  or Chinese.
+- **Take your data with you** — export everything to CSV or JSON.
+- **Use it anywhere** — install it on your phone, use it offline, and sync when
+  you reconnect.
+
+---
+
+## Quick start (5 minutes)
+
+1. **Create an account** (or sign in) with your email and password.
+2. **Pick your display currency** from the pill in the header.
+3. **Check the exchange rates** under **Currency Settings** (menu, or **Rates** on a
+   wide screen).
+4. **Add your first expense** with the **+** button.
+5. **Set a monthly budget** and a **monthly savings goal** so the app can show
+   progress.
+
+That is all you need for daily use. The rest of this manual explains each area in
+more detail.
+
+---
+
+## 1. Sign in and set up
+
+### Create your account
+
+1. Open the app in your browser.
+2. Select the **Create Account** tab.
+3. Enter your **email** and a **password** (at least 6 characters).
+4. Select **Create Free Account**.
+5. If the app asks you to confirm your email, open the message in your inbox and
+   follow the link. Then return and sign in.
+
+### Sign in
+
+1. Select the **Sign In** tab.
+2. Enter the same email and password.
+3. Select **Sign In**.
+
+Your expenses, savings, budgets, categories, and currency settings are tied to this
+account. Use the same account on every device.
+
+### First-time setup (recommended)
+
+| Task | Where to find it |
+| --- | --- |
+| Choose the currency you think in | Currency pill in the header |
+| Set your exchange rates | **Menu → Currency Settings** (or **Rates** on a wide screen) |
+| Set a spending budget | The **Monthly Budget** card on the Expenses tab, or the **Budget** tab |
+| Set a monthly savings goal | **Savings** tab → **Set Monthly Goal** |
+| Add your own categories | **Categories** (menu or header) |
+| Switch to dark mode | Sun/moon button in the header |
+
+### Install it on your phone (optional but recommended)
+
+- **iPhone / Safari:** Share → **Add to Home Screen**.
+- **Android / Chrome:** Menu (⋮) → **Add to Home screen** / **Install app**.
+
+It then opens like a normal app, without the browser bar.
+
+---
+
+## 2. Find your way around
+
+### The header
+
+The header is your control center. On a phone it shows the app name, the display
+currency, refresh, theme, and a menu. On a tablet you also see buttons for
+Categories, Rates, Export, and Add Expense. On a wide computer screen you get the
+same buttons plus the language selector and sign out, so the menu is not shown.
+
+| Control | What it does |
+| --- | --- |
+| **Currency pill** (e.g. `USD`) | Changes the currency used for all totals and charts |
+| **Refresh** (circular arrow) | Fetches the latest data from your account |
+| **Sun / moon** | Switches between light (paper) and dark theme |
+| **Menu** (☰, phones and tablets) | Language, Categories, Currency Settings, Export, Sync Now, Sign out |
+| **+** (bottom bar, phone) | Adds a new expense |
+| **Add Expense** (tablet/desktop) | Adds a new expense |
+
+### The main tabs
+
+On a phone, use the bottom bar. On a tablet, use the tabs at the top. On a wide
+computer screen, every section is shown on one page.
+
+| Tab | What is there |
+| --- | --- |
+| **Expenses** | Summary cards, search and filters, and your expense list |
+| **Budget** | Income and splits, spending budget, and the week/day breakdown |
+| **Analytics** | Category chart, savings-vs-spending chart, and day-by-day spending |
+| **Savings** | Monthly savings goal, progress history, and savings pots |
+| **All** | Everything in one long page (tablet) |
+
+The **+** button in the middle of the bottom bar is always available on a phone.
+
+---
+
+## 3. Add, edit, and find expenses
+
+### Add an expense
+
+1. Tap **+** (phone) or **Add Expense** (tablet/desktop).
+2. Enter the **amount**.
+3. Check the **date** — it defaults to today.
+4. Choose the **currency** you actually paid in.
+5. Choose a **category**.
+6. Add a **note** if you want to remember the details (for example, "lunch with
+   team").
+7. Tap **Save Expense**.
+
+If the entry currency is different from your display currency, the form shows the
+converted value "at your current exchange rate". The original amount is always
+kept.
+
+> **Tip:** Received money instead of spending it? Use the
+> **Received money instead? Record Income** link at the top of the form.
+
+### Edit or delete an entry
+
+- **Edit:** tap the pencil icon on the entry, change what you need, then
+  **Save Changes**.
+- **Delete:** tap the trash icon, then tap the check mark to confirm. Deleting is
+  permanent; export a backup first if you are unsure.
+
+### Find an entry
+
+At the top of the **Expenses** tab you can:
+
+- **Search notes** — for example, "taxi", "rent", or "coffee".
+- **Choose a month** — or use the **This Month / All Months** shortcut.
+- **Choose a category** — including **Savings**.
+- **Choose a savings source** — **Monthly** or **Extra**, when Savings is selected.
+- **Switch the list style** — **By Day** groups entries under dates; **List** shows
+  one flat list.
+- **Clear filters** to return to everything.
+
+The count under the filters tells you how many entries match.
+
+> **Tip:** You can also filter by a single day from **Analytics → Day-by-Day
+> Expenses**, or by tapping any date in **Budget → Week & Day Budget Breakdown →
+> Day by Day**. A date chip appears above the list; tap the **×** on it to clear it.
+
+---
+
+## 4. Budgets
+
+A budget is the amount you plan to spend in a period. The app compares it with
+your actual spending and shows what is left.
+
+### Set your spending budget
+
+1. Open the **Budget** tab, or tap the **Monthly Budget** card on the Expenses tab.
+2. Choose a **Budget Cycle** (see the table below).
+3. Choose **Set Total** to replace the amount, or **Add Top-Up (+)** to add more.
+4. Enter the amount and an optional note.
+5. Tap **Save Budget**.
+
+### Choose a budget cycle
+
+| Cycle | Best for |
+| --- | --- |
+| **Monthly** | A normal monthly allowance |
+| **Weekly** | Week-by-week pocket money |
+| **Ongoing** | An open-ended budget that started on a date and has no end |
+| **Custom** | A fixed start and end date, such as a trip or a project |
+
+### Set Total vs Add Top-Up
+
+- **Set Total** replaces the planned budget for the current cycle.
+- **Add Top-Up (+)** adds money on top of what is already planned — useful when
+  you receive extra cash mid-month.
+
+Every top-up is listed under **Budget Entries in Cycle**, where you can edit or
+remove it.
+
+### Read the breakdown
+
+The **Week & Day Budget Breakdown** shows:
+
+- **Cycle Budget** — total planned for the period.
+- **Cycle Spent** — what you have spent so far.
+- **Remaining** — what is left, plus the daily allowance (or, for **Ongoing**
+  cycles, your estimated run-out date and daily average).
+- **Day by Day** (default view) — available, spent, and left for each day.
+  - Tap **+** on a day to add a budget entry inline, or the **pencil** to edit or
+    remove existing entries for that day.
+  - Tap any **date** or row to jump straight to the **Expenses** tab filtered to
+    that day's spending.
+  - On cycles longer than 14 days, future days with no entries are collapsed; tap
+    **Show all days** / **Show up to today** to expand or collapse them.
+- **Week by Week** — available, spent, and left for each week. Tap **Edit** on a
+  week to adjust or top up that week's budget.
+- **History** — appears when you have past cycles to review.
+
+<p align="center">
+  <img src="images/budget-breakdown-after.png" alt="Day-by-day budget breakdown on a phone, showing available, spent, and remaining amounts" width="330" />
+</p>
+
+> **Tip:** When you withdraw money from savings and spend it, the withdrawal form
+> offers **Also record as spending & fund budget**. This keeps your remaining
+> budget neutral instead of making the withdrawal look like overspending.
+
+### End a cycle and start a new one
+
+When an **Ongoing** or **Custom** cycle wraps up—or anytime your active budget
+reaches **100%** or goes **over budget**—you can archive the current cycle and
+start fresh without losing past numbers:
+
+1. Tap **End Cycle** in the breakdown header, **End Cycle & Start New** on the
+   amber "budget used up" banner, or **End Cycle & Start New** inside the
+   **Spending Budget** form.
+2. Check the summary of the cycle being archived, then pick **Close Current Cycle On**.
+3. Choose the **New Cycle Type** (**Ongoing**, **Weekly**, **Monthly**, or
+   **Custom**).
+4. If the new cycle is not **Monthly**, choose when to **Start New Cycle**:
+   - **Today** (same day as closing) — starts from this moment onward, so earlier
+     expenses and budget entries today stay in the archived cycle with zero
+     overlap.
+   - **Tomorrow** — starts cleanly on the next day.
+   - **Custom** — pick a specific **Cycle Start** date (and **Cycle End** date
+     if the new cycle is **Custom**).
+5. Optionally enter a **Starting Budget (Optional)**, currency, and note for the
+   new cycle, or leave it at `0` to set later.
+6. Tap **End & Start New Cycle**.
+
+### View or remove past cycles
+
+1. In **Week & Day Budget Breakdown**, tap **History** (or look under
+   **Past Budget Cycles** if your new cycle does not have a budget yet).
+2. Past cycles include both cycles you ended manually (**Ended** or **Budget
+   used up**) and earlier **Monthly** or **Weekly** periods that had budget
+   entries (**Previous period**).
+3. Tap a cycle (or **View**) to inspect its full read-only **Day by Day** and
+   **Week by Week** breakdown (marked **Past Cycle**), including total days and
+   daily average spending. Tap **Back to Active** to return to your current cycle.
+4. To remove a manually ended cycle from history, tap the **trash** icon next to
+   it. This removes the archived cycle and its budget entries; your recorded
+   expenses are not deleted.
+
+Archived cycle history syncs across your devices alongside your budget settings.
+
+---
+
+## 5. Income and automatic splits
+
+Record money you receive and decide immediately how much goes to savings and how
+much is available to spend.
+
+### Record income
+
+1. Open the **Budget** tab.
+2. Tap **Record Income**.
+3. Enter the **amount**, **date**, and **currency**.
+4. Choose or type a **source** — for example, Pocket Money, Salary, Allowance,
+   Freelance, Gift, Bonus, or Other.
+5. Set the **split** (optional):
+   - **50% / 50%** — half to savings, half to spending.
+   - **Save All** — all to savings.
+   - **Spend All** — all to the spending budget.
+   - **No Split** — record the income only.
+   - Or type your own **Save (Savings)** and **Set Aside (Spending)** amounts.
+6. Add a note if you like.
+7. Tap **Save Income**.
+
+The **Unallocated** line shows any part of the income you have not assigned.
+
+### What the split creates
+
+- The **Save (Savings)** part becomes a savings deposit.
+- The **Set Aside (Spending)** part becomes a spending budget top-up.
+- Both appear in their sections automatically, so you do not need to enter them
+  again.
+
+You can edit or delete an income record later; the list is on the same **Budget**
+tab.
+
+---
+
+## 6. Savings
+
+### Set a monthly savings goal
+
+1. Open the **Savings** tab.
+2. Tap **Set Monthly Goal** (or **Edit Monthly Goal**).
+3. Enter the amount and choose the currency.
+4. Tap **Save Monthly Goal**.
+
+The Savings Hub then shows your progress, the amount still to go, and a short
+history of which months you hit the goal. Only savings marked as **Monthly** count
+toward this goal.
+
+### Create a savings pot
+
+Pots keep money separated for a purpose.
+
+1. Tap **New Savings Goal**.
+2. Enter a **name** — for example, Emergency Fund, Japan Trip, or New Laptop.
+3. Enter a **target amount**.
+4. Choose an accent color.
+5. Tap **Create Goal**.
+
+### Deposit money
+
+1. On the pot, tap **Deposit**.
+2. Enter the amount, date, and currency.
+3. Choose the **Saving Source**:
+   - **Monthly Saving** — counts toward your monthly goal and savings rate.
+   - **Other / Extra** — adds to the pot and total savings, but not to this month's
+     goal.
+4. Add a note and save.
+
+You can also use **Add Expense → Savings → Deposit (+)** and choose the pot there.
+
+### Withdraw money
+
+1. On the pot, tap **Withdraw**.
+2. Enter the amount and date.
+3. Choose the pot. You cannot withdraw more than that pot has available.
+4. If you are about to spend the money, tick **Also record as spending & fund
+   budget** and choose a spending category.
+
+If the pot does not have enough, the app suggests another pot with a sufficient
+balance.
+
+### Monthly vs Extra
+
+| Source | Counts toward monthly goal | Adds to pot | Included in savings rate |
+| --- | --- | --- | --- |
+| **Monthly** | Yes | Yes | Yes |
+| **Other / Extra** | No | Yes (pot, if selected) | No |
+
+Money that is not assigned to a pot appears as **General savings**.
+
+### Edit or delete a pot
+
+- Use the pencil to rename a pot or change its target and color.
+- Use the trash icon, then confirm, to delete a pot. Its past deposits and
+  withdrawals are kept; they simply become unassigned.
+
+---
+
+## 7. Analytics
+
+### Charts
+
+- **Spending Breakdown** — a donut chart of spending by category. Savings are
+  excluded so the chart reflects actual spending.
+- **Savings vs. Spending** — bars comparing what you saved and what you spent each
+  month. Switch between **6M**, **12M**, and **All**.
+
+### Day-by-Day Expenses
+
+This section shows one month at a time:
+
+- **Today** — how much you spent today.
+- **Avg / Active Day** — average spending on days when you spent something.
+- **Peak Day** — your highest-spending day.
+- **Daily bars** — taller bars mean more spending.
+
+Use the arrows to change month, or **Today** to jump back. Tap a bar or a day to
+filter the expense list to that date; tap **Show all days** to clear it.
+
+---
+
+## 8. Currencies and exchange rates
+
+### Change the display currency
+
+Tap the currency pill in the header (for example, `USD`) and choose another
+currency. All summary cards, charts, and converted equivalents update immediately.
+Original entry amounts never change.
+
+### Edit exchange rates
+
+1. Open **Currency Settings** (in the menu, or the **Rates** button on wider
+   screens).
+2. Rates are shown as **1 USD = X**. Update any currency you use.
+3. Check the **Quick Cross-Rate Preview** to see the result in your display
+   currency.
+4. Tap **Save Rates**.
+
+Saved rates sync to your other devices. **Reset Defaults** restores the built-in
+rates.
+
+> **Note:** Rates are entered by you, not downloaded live. Update them when the
+> real rate changes significantly, otherwise converted totals will drift.
+
+---
+
+## 9. Categories
+
+The app comes with seven built-in categories: **Food, Transport, Bills, Shopping,
+Health, Savings, and Other**.
+
+### Add a custom category
+
+1. Open **Categories** (in the menu, or the header button on wider screens).
+2. Under **Add New Category**, enter a name.
+3. Pick a color and an icon.
+4. Tap **Add Category**.
+
+Custom categories appear in the expense form immediately and sync across devices.
+
+### Rename or remove
+
+- **Rename:** tap the category, change the name, and save. Past entries using that
+  category are updated too.
+- **Remove:** tap **Remove** and confirm. The category disappears from the picker,
+  but older entries that used it keep their label, so your history is not lost.
+
+---
+
+## 10. Export a backup
+
+1. Open **Export** (in the menu, or the header button on wider screens).
+2. Choose **Filtered View** (only the entries matching your current filters) or
+   **All Records**.
+3. Choose a format:
+   - **Download CSV** — opens in Excel, Numbers, or Google Sheets. Text is
+     UTF-8 encoded, so Burmese, Thai, and Chinese characters display correctly.
+   - **Download JSON** — a complete structured copy, including exchange rates.
+4. The file downloads to your usual Downloads folder.
+
+Exports include original amounts, savings goals, and converted equivalents in your
+display currency. Export regularly if the data matters to you.
+
+---
+
+## 11. Offline and sync
+
+### When you are offline
+
+- A banner explains that you are offline.
+- You can keep adding, editing, and deleting entries.
+- Changes are stored on this device and marked as pending.
+- The app retries automatically when the connection returns.
+
+### When you come back online
+
+- Pending changes sync automatically. A message tells you how many were synced.
+- You can also force a sync with **Sync Now** (in the menu, or the refresh button
+  on a wide screen).
+- If your session expired while offline, the app asks you to **Sign In to Sync**.
+  Sign in again and your pending changes are sent.
+
+### Using more than one device
+
+- Sign in with the same account everywhere.
+- Keep both devices online and tap refresh if a change does not appear right away.
+- If the same entry was edited on two devices, the newer edit wins. A short message
+  tells you when this happens.
+
+> **Important:** Data waiting to sync lives in this browser. Avoid clearing site
+> data or using private browsing until pending changes have synced.
+
+---
+
+## 12. Theme and language
+
+- **Theme:** tap the sun/moon button in the header. The choice is remembered on
+  this device.
+- **Language:** open **Menu** and choose **English**, **မြန်မာ** (Burmese), or
+  **中文** (Chinese). On a wide screen the language selector is in the header.
+  The choice is remembered on this device.
+
+Changing language or theme does not change your data.
+
+---
+
+## 13. Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| I cannot sign in | Check the email and password. If you just registered, confirm your email first. Passwords need at least 6 characters. |
+| My data is missing on another device | Make sure you are signed in to the same account, you are online, and you tapped refresh. |
+| Totals look wrong | Check the display currency and the exchange rates. A rate of `1 USD = 4500 MMK`, for example, strongly affects converted totals. |
+| The budget says I overspent | Check the budget cycle and any top-ups. A weekly or custom cycle can reset on a different date than you expect. |
+| I cannot withdraw from a pot | The amount is larger than the pot's available balance. Withdraw less or choose another pot. |
+| Changes are not syncing | Look for the offline banner or a pending count. Reconnect, then use **Sync Now** (in the menu, or the refresh button on a wide screen). If asked, sign in again to sync. |
+| A category disappeared | Removing a custom category hides it from the picker. Old entries keep the label; add the category again if you need it. |
+| A banner says the database needs an upgrade | This is a setup task for the person who runs the app, not something you can fix from your account. Ask them to run the latest `schema.sql` in Supabase. |
+| I forgot my password | Password reset is not available inside the app yet. Ask the person who set up the app to reset it for you. |
+
+---
+
+## 14. Privacy and your data
+
+- Your records are linked to your account and protected by database rules, so other
+  users cannot read or change them.
+- Your email and password are handled by the app's authentication service; the
+  password is never shown back to you.
+- **Sign out** when using a shared device (menu, or the header icon on a wide
+  screen).
+- Export a backup before deleting entries or clearing browser data.
+- Demo/preview mode (when shown) keeps sample data only in that browser session and
+  never syncs.
+
+---
+
+## Glossary
+
+| Word | Meaning |
+| --- | --- |
+| **Display currency** | The currency used for totals and charts. Original amounts are kept. |
+| **Cycle** | The period a budget covers: monthly, weekly, ongoing, or custom. |
+| **Past cycle** | A finished or ended budget cycle saved in **History** for read-only review. |
+| **Top-up** | Money added to a budget in the middle of a cycle. |
+| **Pot** | A savings goal with its own balance, such as Emergency Fund. |
+| **Deposit** | Money moved into savings. |
+| **Withdrawal** | Money moved out of savings. |
+| **Monthly saving** | A deposit that counts toward your monthly goal. |
+| **Extra saving** | A deposit that adds to savings but not to this month's goal. |
+| **Split** | Dividing received income between savings and spending budget. |
+| **Unallocated** | Income you have not assigned to savings or spending. |
+
+---
+
+## Quick reference
+
+| I want to… | Go to |
+| --- | --- |
+| Add an expense | **+** (phone) or **Add Expense** |
+| Find an old expense | **Expenses** tab → search and filters |
+| Change what currency I see | Currency pill in the header |
+| Update exchange rates | **Currency Settings** (menu) or **Rates** (header) |
+| Set or change my budget | **Budget** tab, or the **Monthly Budget** card |
+| End a budget cycle & start fresh | **Budget** tab → **End Cycle** (or inside **Spending Budget**) |
+| Review past budget cycles | **Budget** tab → **Week & Day Budget Breakdown → History** |
+| Jump to a day's expenses from a budget | **Budget** tab → **Day by Day** → tap any date |
+| Record salary or pocket money | **Budget** tab → **Record Income** |
+| Set a monthly savings target | **Savings** tab → **Set Monthly Goal** |
+| Create a savings pot | **Savings** tab → **New Savings Goal** |
+| See where my money goes | **Analytics** tab |
+| Add a custom category | **Categories** (menu or header) |
+| Back up my data | **Export** (menu or header) |
+| Switch language | **Menu** → English / မြန်မာ / 中文, or the header selector on a wide screen |
+| Switch light/dark | Sun/moon button |
+| Sign out | **Menu → Sign out**, or the header icon on a wide screen |

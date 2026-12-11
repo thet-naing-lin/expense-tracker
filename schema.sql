@@ -56,7 +56,8 @@ begin
 end;
 $$;
 
--- Validate that spending_budget_config JSONB has a supported period_type and optional YYYY-MM-DD dates
+-- Validate that spending_budget_config JSONB has a supported period_type, optional YYYY-MM-DD dates,
+-- and optional cycle_id / started_at / history archived cycle metadata
 create or replace function public.is_valid_spending_budget_config(cfg jsonb)
 returns boolean
 language plpgsql
@@ -177,7 +178,8 @@ begin
 end;
 $$;
 
--- Validate that spending_budget_config JSONB has a supported period_type and optional YYYY-MM-DD dates
+-- Validate that spending_budget_config JSONB has a supported period_type, optional YYYY-MM-DD dates,
+-- and optional cycle_id / started_at / history archived cycle metadata
 create or replace function public.is_valid_spending_budget_config(cfg jsonb)
 returns boolean
 language plpgsql

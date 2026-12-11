@@ -1391,4 +1391,155 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       }
     }
   });
+
+  it('ends an over-budget ongoing cycle, starts a fresh cycle, and lets the user inspect past cycle history', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Switch to Ongoing cycle with a $10.00 budget so demo expenses exceed it
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const budgetDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    await user.click(
+      within(budgetDialog).getByRole('radio', { name: /ongoing/i })
+    );
+    const amountInput = within(budgetDialog).getByLabelText(/planned budget/i);
+    await user.clear(amountInput);
+    await user.type(amountInput, '10');
+    await user.click(
+      within(budgetDialog).getByRole('button', { name: /save budget/i })
+    );
+
+    const breakdownSection = screen.getByRole('region', {
+      name: /week & day budget breakdown/i,
+    });
+    expect(
+      within(breakdownSection).getByText(/add a top-up or end this cycle/i)
+    ).toBeInTheDocument();
+
+    // End current cycle and start a new Ongoing cycle today with $250.00
+    await user.click(
+      within(breakdownSection).getByRole('button', {
+        name: /end cycle & start new/i,
+      })
+    );
+
+    const endDialog = screen.getByRole('dialog', {
+      name: /end cycle & start new/i,
+    });
+    await user.type(
+      within(endDialog).getByLabelText(/starting budget/i),
+      '250'
+    );
+    await user.click(
+      within(endDialog).getByRole('button', {
+        name: /end & start new cycle/i,
+      })
+    );
+
+    // Active cycle should now show $250.00 budget and $0.00 spent
+    expect(
+      within(breakdownSection).getAllByText('$250.00').length
+    ).toBeGreaterThan(0);
+    expect(within(breakdownSection).getByText('0.0%')).toBeInTheDocument();
+
+    // Open Past Cycles History (1) and inspect the archived cycle
+    await user.click(
+      within(breakdownSection).getByRole('button', { name: /history \(1\)/i })
+    );
+    expect(
+      within(breakdownSection).getAllByText('$10.00').length
+    ).toBeGreaterThan(0);
+
+    await user.click(
+      within(breakdownSection).getByRole('button', { name: /^view$/i })
+    );
+    expect(
+      within(breakdownSection).getByText(/past cycle/i)
+    ).toBeInTheDocument();
+
+    // Return to Active cycle
+    await user.click(
+      within(breakdownSection).getByRole('button', { name: /back to active/i })
+    );
+    expect(
+      within(breakdownSection).getAllByText('$250.00').length
+    ).toBeGreaterThan(0);
+
+    // Delete archived history cycle
+    await user.click(
+      within(breakdownSection).getByRole('button', { name: /history \(1\)/i })
+    );
+    await user.click(
+      within(breakdownSection).getByRole('button', {
+        name: /remove past cycle/i,
+      })
+    );
+    expect(
+      within(breakdownSection).queryByRole('button', { name: /history/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('navigates from a budget day row to that day in the expense table', async () => {
+    const user = userEvent.setup();
+    const scrollIntoViewSpy = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoViewSpy;
+
+    try {
+      render(<App />);
+
+      await user.click(
+        await screen.findByRole('button', { name: /preview local demo/i })
+      );
+
+      // Switch to Budget tab on mobile/tablet navigation first
+      const mobileNav = screen.getByRole('navigation', {
+        name: /mobile navigation/i,
+      });
+      await user.click(
+        within(mobileNav).getByRole('button', { name: /budget/i })
+      );
+      expect(
+        within(mobileNav).getByRole('button', { name: /budget/i })
+      ).toHaveAttribute('aria-pressed', 'true');
+
+      // Click the first (most recent / Today) day in the budget breakdown table
+      const breakdownSection = screen.getByRole('region', {
+        name: /week & day budget breakdown/i,
+      });
+      const budgetTable = within(breakdownSection).getByRole('table');
+      const viewDayButtons = within(budgetTable).getAllByRole('button', {
+        name: /view expenses for/i,
+      });
+      await user.click(viewDayButtons[0]);
+
+      // Switches to Expenses tab, filters expenses to that day, and scrolls to the expense section
+      expect(
+        within(mobileNav).getByRole('button', { name: /expenses/i })
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        screen.getByRole('button', { name: /clear date filter/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByText(/shan noodles & iced coffee/i).length
+      ).toBeGreaterThan(0);
+      expect(
+        screen.queryByText(/bts skytrain & grab ride/i)
+      ).not.toBeInTheDocument();
+      expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
 });

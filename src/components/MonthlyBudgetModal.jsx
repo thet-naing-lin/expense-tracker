@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Flag, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
 import {
   addDaysToLocalDate,
+  filterBudgetEntriesForCycle,
   formatExpenseDate,
   getTodayLocalDate,
   resolveActiveBudgetPeriod,
@@ -33,6 +34,7 @@ export function MonthlyBudgetModal({
   exchangeRates,
   onClose,
   onSave,
+  onRequestEndCycle,
   saving,
 }) {
   const { t, tCurrency, locale } = useI18n();
@@ -133,7 +135,18 @@ export function MonthlyBudgetModal({
 
   if (!isOpen) return null;
 
+  const isSameConfiguredCycle =
+    periodType === (budgetConfig?.period_type || 'monthly') &&
+    (periodType === 'monthly' || startDate === budgetConfig?.start_date);
+  const activeCycleId = isSameConfiguredCycle
+    ? budgetConfig?.cycle_id || null
+    : null;
+  const activeStartedAt = isSameConfiguredCycle
+    ? budgetConfig?.started_at || null
+    : null;
+
   const entryDates = (Array.isArray(budgetEntries) ? budgetEntries : [])
+    .filter((e) => !e?.cycle_id || (activeCycleId && e.cycle_id === activeCycleId))
     .map((e) => e?.entry_date)
     .filter(Boolean);
 
@@ -147,16 +160,14 @@ export function MonthlyBudgetModal({
     entryDates
   );
 
-  const entriesOutsidePeriod = budgetEntries.filter(
-    (e) =>
-      e.entry_date < previewPeriod.startDate ||
-      e.entry_date > previewPeriod.endDate
-  );
-  const entriesInPreviewPeriod = budgetEntries.filter(
-    (e) =>
-      e.entry_date >= previewPeriod.startDate &&
-      e.entry_date <= previewPeriod.endDate
-  );
+  const entriesInPreviewPeriod = filterBudgetEntriesForCycle(budgetEntries, {
+    startDate: previewPeriod.startDate,
+    endDate: previewPeriod.endDate,
+    cycleId: activeCycleId,
+    startedAt: activeStartedAt,
+  });
+  const previewIds = new Set(entriesInPreviewPeriod.map((e) => e.id));
+  const entriesOutsidePeriod = budgetEntries.filter((e) => !previewIds.has(e.id));
 
   const numericAmount = amount.trim() === '' ? 0 : Number(amount);
   const showPreview =
@@ -165,17 +176,26 @@ export function MonthlyBudgetModal({
     currency !== displayCurrency;
 
   function buildNextConfig() {
-    if (periodType === 'monthly') {
-      return { period_type: 'monthly', start_date: null, end_date: null };
+    const base =
+      periodType === 'monthly'
+        ? { period_type: 'monthly', start_date: null, end_date: null }
+        : periodType === 'custom'
+          ? {
+              period_type: 'custom',
+              start_date: startDate,
+              end_date: endDate,
+            }
+          : { period_type: periodType, start_date: startDate, end_date: null };
+    if (activeCycleId) {
+      base.cycle_id = activeCycleId;
     }
-    if (periodType === 'custom') {
-      return {
-        period_type: 'custom',
-        start_date: startDate,
-        end_date: endDate,
-      };
+    if (activeStartedAt) {
+      base.started_at = activeStartedAt;
     }
-    return { period_type: periodType, start_date: startDate, end_date: null };
+    if (Array.isArray(budgetConfig?.history) && budgetConfig.history.length > 0) {
+      base.history = budgetConfig.history;
+    }
+    return base;
   }
 
   function handleSelectPeriod(nextType) {
@@ -213,7 +233,8 @@ export function MonthlyBudgetModal({
         previewPeriod.startDate,
         previewPeriod.endDate,
         displayCurrency,
-        exchangeRates
+        exchangeRates,
+        { cycleId: activeCycleId, startedAt: activeStartedAt }
       );
       setAmount(String(Number(sum.toFixed(2))));
       setCurrency(displayCurrency);
@@ -269,7 +290,8 @@ export function MonthlyBudgetModal({
       previewPeriod.startDate,
       previewPeriod.endDate,
       displayCurrency,
-      exchangeRates
+      exchangeRates,
+      { cycleId: activeCycleId, startedAt: activeStartedAt }
     );
     if (editingEntryId === entryId) {
       setEditingEntryId(null);
@@ -316,6 +338,7 @@ export function MonthlyBudgetModal({
         entry_date: entryDate || today,
         note: note.trim().slice(0, 200),
         created_at: new Date().toISOString(),
+        ...(activeCycleId ? { cycle_id: activeCycleId } : {}),
       };
       const nextEntries = isEditing
         ? baseEntries.map((item) =>
@@ -327,7 +350,8 @@ export function MonthlyBudgetModal({
         previewPeriod.startDate,
         previewPeriod.endDate,
         displayCurrency,
-        exchangeRates
+        exchangeRates,
+        { cycleId: activeCycleId, startedAt: activeStartedAt }
       );
 
       try {
@@ -363,7 +387,8 @@ export function MonthlyBudgetModal({
         previewPeriod.startDate,
         previewPeriod.endDate,
         displayCurrency,
-        exchangeRates
+        exchangeRates,
+        { cycleId: activeCycleId, startedAt: activeStartedAt }
       );
       try {
         await onSave({
@@ -391,6 +416,7 @@ export function MonthlyBudgetModal({
               entry_date: previewPeriod.startDate,
               note: note.trim().slice(0, 200),
               created_at: new Date().toISOString(),
+              ...(activeCycleId ? { cycle_id: activeCycleId } : {}),
             },
           ];
 
@@ -517,18 +543,34 @@ export function MonthlyBudgetModal({
               </div>
             )}
 
-            <p className="mt-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              {periodType === 'ongoing'
-                ? t('ongoingCycleHint', {
-                    start: formatExpenseDate(previewPeriod.startDate, locale),
-                    days: previewPeriod.totalDays,
-                  })
-                : t('activeCycleRange', {
-                    start: formatExpenseDate(previewPeriod.startDate, locale),
-                    end: formatExpenseDate(previewPeriod.endDate, locale),
-                    days: previewPeriod.totalDays,
-                  })}
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {periodType === 'ongoing'
+                  ? t('ongoingCycleHint', {
+                      start: formatExpenseDate(previewPeriod.startDate, locale),
+                      days: previewPeriod.totalDays,
+                    })
+                  : t('activeCycleRange', {
+                      start: formatExpenseDate(previewPeriod.startDate, locale),
+                      end: formatExpenseDate(previewPeriod.endDate, locale),
+                      days: previewPeriod.totalDays,
+                    })}
+              </p>
+              {onRequestEndCycle && budgetBreakdown?.hasBudget && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    onClose();
+                    onRequestEndCycle();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/50"
+                >
+                  <Flag className="h-3 w-3" aria-hidden="true" />
+                  <span>{t('endCycleAndStartNewBtn')}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Update Mode: Set Total vs Add Top-Up */}
@@ -658,7 +700,7 @@ export function MonthlyBudgetModal({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder={t('budgetNotePlaceholder')}
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
                 />
               </div>
             </div>

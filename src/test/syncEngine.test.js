@@ -212,6 +212,83 @@ describe('Offline outbox & multi-device conflict resolution', () => {
     ]);
   });
 
+  it('merges spending_budget_config.history arrays across devices without losing archived cycles', () => {
+    const baseSettings = {
+      display_currency: 'MMK',
+      exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+      monthly_savings_goal: 0,
+      monthly_savings_goal_currency: 'MMK',
+      monthly_spending_budget: 100000,
+      monthly_spending_budget_currency: 'MMK',
+      spending_budget_config: {
+        period_type: 'ongoing',
+        start_date: '2026-12-01',
+        end_date: null,
+        history: [
+          {
+            id: 'cycle-0',
+            period_type: 'ongoing',
+            start_date: '2026-11-20',
+            end_date: '2026-11-30',
+            closed_reason: 'used_up',
+          },
+        ],
+      },
+      spending_budget_entries: [],
+      custom_categories: [],
+      updated_at: '2026-12-07T08:00:00.000Z',
+    };
+
+    const localSettings = {
+      ...baseSettings,
+      spending_budget_config: {
+        ...baseSettings.spending_budget_config,
+        history: [
+          ...baseSettings.spending_budget_config.history,
+          {
+            id: 'cycle-local',
+            period_type: 'ongoing',
+            start_date: '2026-12-01',
+            end_date: '2026-12-05',
+            closed_reason: 'manual',
+          },
+        ],
+      },
+    };
+
+    const remoteSettings = {
+      ...baseSettings,
+      spending_budget_config: {
+        ...baseSettings.spending_budget_config,
+        history: [
+          ...baseSettings.spending_budget_config.history,
+          {
+            id: 'cycle-remote',
+            period_type: 'ongoing',
+            start_date: '2026-12-06',
+            end_date: '2026-12-10',
+            closed_reason: 'used_up',
+          },
+        ],
+      },
+      updated_at: '2026-12-10T10:00:00.000Z',
+    };
+
+    const { merged } = mergeUserSettings({
+      baseSettings,
+      localSettings,
+      remoteSettings,
+      changedKeys: ['spending_budget_config'],
+      clientUpdatedAt: '2026-12-11T09:00:00.000Z',
+    });
+
+    expect(merged.spending_budget_config.history.map((c) => c.id)).toEqual([
+      'cycle-0',
+      'cycle-remote',
+      'cycle-local',
+    ]);
+  });
+
   it('resolves edit-vs-edit multi-device conflicts using Last-Write-Wins', async () => {
     // Case 1: Remote is newer -> remote wins, update is skipped
     await enqueueOutboxOp('u1', {
