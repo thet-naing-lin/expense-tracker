@@ -7,6 +7,7 @@ import {
   Plus,
   Receipt,
   Trash2,
+  Wallet,
   X,
 } from 'lucide-react';
 import { convertAmount, formatMoney } from '../lib/currency.js';
@@ -14,6 +15,8 @@ import {
   formatDailyHeadingDate,
   formatExpenseDate,
   groupExpensesByDate,
+  isBudgetEntry,
+  isIncomeSplitEntry,
   isSavingsEntry,
 } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
@@ -30,11 +33,21 @@ export function ExpenseList({
   customCategories = [],
   displayCurrency,
   exchangeRates,
+  hasBudgetEntries = false,
+  showBudgetEntries = true,
+  selectedCategory = 'ALL',
+  onToggleBudgetEntries,
   onEdit,
   onDelete,
+  onEditBudgetEntry,
+  onDeleteBudgetEntry,
+  onEditIncome,
+  onDeleteIncome,
   onOpenAdd,
   onClearFilters,
   deletingId,
+  deletingBudgetId = null,
+  deletingIncomeId = null,
 }) {
   const { t, tc, locale } = useI18n();
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -127,10 +140,121 @@ export function ExpenseList({
     { preserveDecimals = false } = {}
   ) {
     const formatted = formatMoney(value, currency, { preserveDecimals });
+    if (isBudgetEntry(expense) || isIncomeSplitEntry(expense)) {
+      return `+${formatted}`;
+    }
     if (!isSavingsEntry(expense)) return formatted;
     return expense.savings_type === 'withdrawal'
       ? `-${formatted}`
       : `+${formatted}`;
+  }
+
+  function getConvertedDisplayAmount(expense) {
+    if (
+      isIncomeSplitEntry(expense) &&
+      expense.saved_currency &&
+      expense.budget_currency &&
+      expense.saved_currency !== expense.budget_currency
+    ) {
+      return (
+        convertAmount(
+          expense.saved_amount,
+          expense.saved_currency,
+          displayCurrency,
+          exchangeRates
+        ) +
+        convertAmount(
+          expense.budget_amount,
+          expense.budget_currency,
+          displayCurrency,
+          exchangeRates
+        )
+      );
+    }
+    return convertAmount(
+      expense.amount,
+      expense.currency,
+      displayCurrency,
+      exchangeRates
+    );
+  }
+
+  function renderIncomeSplitMeta(expense) {
+    if (!isIncomeSplitEntry(expense)) return null;
+    const isExtra = expense.savings_source === 'extra';
+    const goalName = expense.savings_goal_id
+      ? goalNamesById.get(expense.savings_goal_id)
+      : null;
+
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-teal-800 dark:bg-teal-950/70 dark:text-teal-300">
+          {t('incomeSplitBadge')}
+        </span>
+        <span className="tabular-nums inline-flex items-center rounded-md bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60">
+          {t('splitSavedBadge', {
+            amount: formatMoney(
+              expense.saved_amount,
+              expense.saved_currency || expense.currency,
+              { preserveDecimals: true }
+            ),
+          })}
+        </span>
+        <span className="tabular-nums inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-200/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60">
+          {t('splitBudgetBadge', {
+            amount: formatMoney(
+              expense.budget_amount,
+              expense.budget_currency || expense.currency,
+              { preserveDecimals: true }
+            ),
+          })}
+        </span>
+        {isExtra && (
+          <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 dark:bg-violet-950/70 dark:text-violet-300">
+            {t('extraSavingBadge')}
+          </span>
+        )}
+        {goalName && (
+          <span
+            title={goalName}
+            className="inline-flex max-w-full items-center rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60"
+          >
+            <span className="truncate">→ {goalName}</span>
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  function renderBudgetMeta(expense) {
+    if (!isBudgetEntry(expense)) return null;
+    const sourceBadge =
+      expense.budget_source === 'income'
+        ? {
+            label: t('fromIncomeBadge'),
+            cls: 'bg-cyan-50 text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60',
+          }
+        : expense.budget_source === 'savings'
+          ? {
+              label: t('fromSavingsBadge'),
+              cls: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/70 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60',
+            }
+          : null;
+
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+          {t('budgetTopUpBadge')}
+        </span>
+        {sourceBadge && (
+          <span
+            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${sourceBadge.cls}`}
+          >
+            {sourceBadge.label}
+          </span>
+        )}
+      </div>
+    );
   }
 
   function renderSavingsMeta(expense) {
@@ -157,6 +281,17 @@ export function ExpenseList({
             {t('extraSavingBadge')}
           </span>
         )}
+        {Number(expense.funded_budget_amount) > 0 && (
+          <span className="tabular-nums inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-200/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60">
+            {t('fundedBudgetBadge', {
+              amount: formatMoney(
+                expense.funded_budget_amount,
+                expense.funded_budget_currency || expense.currency,
+                { preserveDecimals: true }
+              ),
+            })}
+          </span>
+        )}
         {goalName && (
           <span
             title={goalName}
@@ -170,8 +305,21 @@ export function ExpenseList({
   }
 
   function renderActionButtons(expense) {
+    const isBudget = isBudgetEntry(expense);
+    const isIncomeSplit = isIncomeSplitEntry(expense);
     const isConfirming = confirmDeleteId === expense.id;
-    const isDeleting = deletingId === expense.id;
+    const isDeleting = isBudget
+      ? deletingBudgetId === expense.budget_entry_id
+      : isIncomeSplit
+        ? deletingIncomeId === expense.income_id
+        : deletingId === expense.id;
+
+    if (isBudget && !onEditBudgetEntry && !onDeleteBudgetEntry) {
+      return null;
+    }
+    if (isIncomeSplit && !onEditIncome && !onDeleteIncome) {
+      return null;
+    }
 
     if (isConfirming) {
       return (
@@ -180,10 +328,22 @@ export function ExpenseList({
             type="button"
             disabled={isDeleting}
             onClick={async () => {
-              await onDelete(expense.id);
+              if (isBudget) {
+                await onDeleteBudgetEntry?.(expense.budget_entry_id);
+              } else if (isIncomeSplit) {
+                await onDeleteIncome?.(expense.income);
+              } else {
+                await onDelete(expense.id);
+              }
               setConfirmDeleteId(null);
             }}
-            aria-label="Confirm delete expense"
+            aria-label={
+              isBudget
+                ? 'Confirm delete budget entry'
+                : isIncomeSplit
+                  ? 'Confirm delete income split'
+                  : 'Confirm delete expense'
+            }
             className="inline-flex h-9 items-center gap-1 rounded-lg bg-rose-600 px-2.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -204,22 +364,48 @@ export function ExpenseList({
 
     return (
       <div className="inline-flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onEdit(expense)}
-          aria-label={`Edit ${expense.category} expense`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-        >
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirmDeleteId(expense.id)}
-          aria-label={`Delete ${expense.category} expense`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </button>
+        {((!isBudget && !isIncomeSplit) ||
+          (isBudget && onEditBudgetEntry) ||
+          (isIncomeSplit && onEditIncome)) && (
+          <button
+            type="button"
+            onClick={() =>
+              isBudget
+                ? onEditBudgetEntry(expense)
+                : isIncomeSplit
+                  ? onEditIncome(expense.income)
+                  : onEdit(expense)
+            }
+            aria-label={
+              isBudget
+                ? 'Edit budget entry'
+                : isIncomeSplit
+                  ? 'Edit income split'
+                  : `Edit ${expense.category} expense`
+            }
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+        {((!isBudget && !isIncomeSplit) ||
+          (isBudget && onDeleteBudgetEntry) ||
+          (isIncomeSplit && onDeleteIncome)) && (
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteId(expense.id)}
+            aria-label={
+              isBudget
+                ? 'Delete budget entry'
+                : isIncomeSplit
+                  ? 'Delete income split'
+                  : `Delete ${expense.category} expense`
+            }
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
     );
   }
@@ -227,6 +413,12 @@ export function ExpenseList({
   function renderDaySummaryBadges(group) {
     return (
       <div className="tabular-nums flex flex-wrap items-center gap-2 text-xs">
+        {group.budgetCount > 0 && (
+          <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+            {t('dayBudgetSummary')}: +
+            {formatMoney(group.budgetAddedTotal, displayCurrency)}
+          </span>
+        )}
         {group.savingsCount > 0 && (
           <span className="rounded-md bg-cyan-50 px-2 py-0.5 font-semibold text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300">
             {t('daySavedSummary')}: {group.netSaved >= 0 ? '+' : ''}
@@ -241,14 +433,14 @@ export function ExpenseList({
   }
 
   function renderMobileCard(expense) {
-    const converted = convertAmount(
-      expense.amount,
-      expense.currency,
-      displayCurrency,
-      exchangeRates
-    );
-    const isConverted = expense.currency !== displayCurrency;
-    const isSavings = isSavingsEntry(expense);
+    const converted = getConvertedDisplayAmount(expense);
+    const isConverted =
+      expense.currency !== displayCurrency ||
+      (isIncomeSplitEntry(expense) &&
+        expense.saved_currency !== expense.budget_currency);
+    const isBudget = isBudgetEntry(expense);
+    const isIncomeSplit = isIncomeSplitEntry(expense);
+    const isSavings = !isBudget && !isIncomeSplit && isSavingsEntry(expense);
     const isWithdrawal = isSavings && expense.savings_type === 'withdrawal';
 
     return (
@@ -261,6 +453,8 @@ export function ExpenseList({
             <CategoryIconBox
               category={expense.category}
               customCategories={customCategories}
+              isBudget={isBudget}
+              isIncomeSplit={isIncomeSplit}
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -278,11 +472,13 @@ export function ExpenseList({
           <div className="shrink-0 text-right">
             <p
               className={`tabular-nums text-base font-bold ${
-                isSavings
-                  ? isWithdrawal
-                    ? 'text-amber-700 dark:text-amber-400'
-                    : 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-slate-900 dark:text-slate-100'
+                isBudget || isIncomeSplit
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : isSavings
+                    ? isWithdrawal
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-slate-900 dark:text-slate-100'
               }`}
             >
               {isConverted
@@ -302,8 +498,10 @@ export function ExpenseList({
           </div>
         </div>
 
-        {(isSavings || expense.note) && (
+        {(isBudget || isIncomeSplit || isSavings || expense.note) && (
           <div className="mt-2.5 space-y-1.5">
+            {renderBudgetMeta(expense)}
+            {renderIncomeSplitMeta(expense)}
             {renderSavingsMeta(expense)}
             <p className="break-words text-sm text-slate-600 dark:text-slate-300">
               {expense.note || (
@@ -314,7 +512,7 @@ export function ExpenseList({
             </p>
           </div>
         )}
-        {!isSavings && !expense.note && (
+        {!isBudget && !isIncomeSplit && !isSavings && !expense.note && (
           <p className="mt-2 text-sm italic text-slate-400 dark:text-slate-500">
             {t('noNote')}
           </p>
@@ -331,14 +529,14 @@ export function ExpenseList({
   }
 
   function renderDesktopRow(expense) {
-    const converted = convertAmount(
-      expense.amount,
-      expense.currency,
-      displayCurrency,
-      exchangeRates
-    );
-    const isConverted = expense.currency !== displayCurrency;
-    const isSavings = isSavingsEntry(expense);
+    const converted = getConvertedDisplayAmount(expense);
+    const isConverted =
+      expense.currency !== displayCurrency ||
+      (isIncomeSplitEntry(expense) &&
+        expense.saved_currency !== expense.budget_currency);
+    const isBudget = isBudgetEntry(expense);
+    const isIncomeSplit = isIncomeSplitEntry(expense);
+    const isSavings = !isBudget && !isIncomeSplit && isSavingsEntry(expense);
     const isWithdrawal = isSavings && expense.savings_type === 'withdrawal';
 
     return (
@@ -353,7 +551,11 @@ export function ExpenseList({
           <CategoryBadge
             category={expense.category}
             customCategories={customCategories}
+            isBudget={isBudget}
+            isIncomeSplit={isIncomeSplit}
           />
+          {renderBudgetMeta(expense)}
+          {renderIncomeSplitMeta(expense)}
           {renderSavingsMeta(expense)}
         </td>
         <td className="max-w-xs px-4 py-3.5 text-slate-600 dark:text-slate-300">
@@ -372,11 +574,13 @@ export function ExpenseList({
         </td>
         <td
           className={`tabular-nums whitespace-nowrap px-4 py-3.5 text-right font-bold ${
-            isSavings
-              ? isWithdrawal
-                ? 'text-amber-700 dark:text-amber-400'
-                : 'text-emerald-700 dark:text-emerald-400'
-              : 'text-slate-900 dark:text-slate-100'
+            isBudget || isIncomeSplit
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : isSavings
+                ? isWithdrawal
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
+                : 'text-slate-900 dark:text-slate-100'
           }`}
         >
           {isConverted
@@ -392,10 +596,36 @@ export function ExpenseList({
     );
   }
 
+  const showBudgetToggle =
+    hasBudgetEntries &&
+    Boolean(onToggleBudgetEntries) &&
+    selectedCategory !== 'Budget';
+
   return (
     <section aria-label="Expense transactions" className="space-y-3">
-      {/* View Mode Switcher (Day-grouped vs Flat List) */}
-      <div className="flex items-center justify-end">
+      {/* View Mode Switcher (Day-grouped vs Flat List) & Budget Toggle */}
+      <div
+        className={`flex flex-wrap items-center gap-2 ${
+          showBudgetToggle ? 'justify-between' : 'justify-end'
+        }`}
+      >
+        {showBudgetToggle && (
+          <button
+            type="button"
+            onClick={onToggleBudgetEntries}
+            aria-pressed={showBudgetEntries}
+            aria-label={t('showBudgetEntriesAria')}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-xs transition ${
+              showBudgetEntries
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950'
+                : 'border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('showBudgetEntriesToggle')}</span>
+          </button>
+        )}
+
         <div
           role="group"
           aria-label={t('expenseListViewAria')}

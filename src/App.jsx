@@ -65,6 +65,7 @@ import {
 } from './lib/syncEngine.js';
 import {
   buildBudgetCycleHistory,
+  buildBudgetListItems,
   calculateDailySpendingSummary,
   calculateDashboardStats,
   calculateIncomeStats,
@@ -75,6 +76,7 @@ import {
   getAvailableMonths,
   getCurrentYearMonth,
   getTodayLocalDate,
+  mergeExpenseAndBudgetListItems,
   resolveActiveBudgetPeriod,
   sumBudgetEntriesInPeriod,
 } from './lib/expenses.js';
@@ -149,6 +151,7 @@ function AppContent() {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedSavingsSource, setSelectedSavingsSource] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showBudgetInList, setShowBudgetInList] = useState(true);
   const [activeTab, setActiveTab] = useState('expenses');
   const [expenseScrollRequest, setExpenseScrollRequest] = useState(0);
   const tabScrollPositionsRef = useRef({});
@@ -180,7 +183,10 @@ function AppContent() {
   const [monthlyBudgetInitialMode, setMonthlyBudgetInitialMode] = useState('set');
   const [monthlyBudgetPresetDate, setMonthlyBudgetPresetDate] = useState(null);
   const [monthlyBudgetWeekRange, setMonthlyBudgetWeekRange] = useState(null);
+  const [monthlyBudgetInitialEntryId, setMonthlyBudgetInitialEntryId] =
+    useState(null);
   const [savingMonthlyBudget, setSavingMonthlyBudget] = useState(false);
+  const [deletingBudgetId, setDeletingBudgetId] = useState(null);
 
   const [currencyModalOpen, setCurrencyModalOpen] = useState(false);
   const [savingRates, setSavingRates] = useState(false);
@@ -921,7 +927,12 @@ function AppContent() {
         setSpendingBudgetEntries(nextEntries);
         setMonthlySpendingBudget(monthly_spending_budget);
         setMonthlySpendingBudgetCurrency(monthly_spending_budget_currency);
-        if (!keepOpen) setMonthlyBudgetModalOpen(false);
+        if (!keepOpen) {
+          setMonthlyBudgetModalOpen(false);
+          setMonthlyBudgetPresetDate(null);
+          setMonthlyBudgetWeekRange(null);
+          setMonthlyBudgetInitialEntryId(null);
+        }
         showToast(t(toastKey));
         return;
       }
@@ -940,7 +951,12 @@ function AppContent() {
           'monthly_spending_budget_currency',
         ]
       );
-      if (!keepOpen) setMonthlyBudgetModalOpen(false);
+      if (!keepOpen) {
+        setMonthlyBudgetModalOpen(false);
+        setMonthlyBudgetPresetDate(null);
+        setMonthlyBudgetWeekRange(null);
+        setMonthlyBudgetInitialEntryId(null);
+      }
       if (conflicts.length > 0) {
         showConflictToast(conflicts);
       } else {
@@ -2164,8 +2180,14 @@ function AppContent() {
   const todayDate = getTodayLocalDate();
 
   const availableMonths = useMemo(
-    () => getAvailableMonths(expenses, currentMonth, incomes),
-    [expenses, currentMonth, incomes]
+    () =>
+      getAvailableMonths(
+        expenses,
+        currentMonth,
+        incomes,
+        spendingBudgetEntries
+      ),
+    [expenses, currentMonth, incomes, spendingBudgetEntries]
   );
 
   const incomeStats = useMemo(
@@ -2226,6 +2248,44 @@ function AppContent() {
       effectiveSavingsSource,
       searchQuery,
     ]
+  );
+
+  const budgetListItems = useMemo(
+    () => buildBudgetListItems(spendingBudgetEntries),
+    [spendingBudgetEntries]
+  );
+
+  const includeBudgetItems =
+    selectedCategory === 'Budget' ||
+    (selectedCategory === 'ALL' && showBudgetInList);
+
+  const filteredBudgetListItems = useMemo(() => {
+    if (!includeBudgetItems || budgetListItems.length === 0) return [];
+    return filterExpenses(budgetListItems, {
+      month: selectedMonth,
+      date: selectedDate,
+      category: selectedCategory,
+      savingsSource: effectiveSavingsSource,
+      search: searchQuery,
+    });
+  }, [
+    includeBudgetItems,
+    budgetListItems,
+    selectedMonth,
+    selectedDate,
+    selectedCategory,
+    effectiveSavingsSource,
+    searchQuery,
+  ]);
+
+  const expenseListItems = useMemo(
+    () =>
+      mergeExpenseAndBudgetListItems(
+        filteredExpenses,
+        filteredBudgetListItems,
+        incomes
+      ),
+    [filteredExpenses, filteredBudgetListItems, incomes]
   );
 
   const hasActiveFilters =
@@ -2394,12 +2454,51 @@ function AppContent() {
   function handleOpenBudgetModal(
     initialMode = 'set',
     presetDate = null,
-    weekRange = null
+    weekRange = null,
+    entryId = null
   ) {
     setMonthlyBudgetInitialMode(initialMode);
     setMonthlyBudgetPresetDate(presetDate);
     setMonthlyBudgetWeekRange(weekRange);
+    setMonthlyBudgetInitialEntryId(entryId);
     setMonthlyBudgetModalOpen(true);
+  }
+
+  function handleEditBudgetEntryFromList(budgetListItem) {
+    const entryId = budgetListItem?.budget_entry_id;
+    if (!entryId) return;
+    if (entryId.startsWith('budget-inc-')) {
+      const linkedIncome = incomes.find(
+        (inc) => inc.linked_budget_entry_id === entryId
+      );
+      if (linkedIncome) {
+        handleOpenIncomeModal(linkedIncome);
+        return;
+      }
+    }
+    handleOpenBudgetModal('add', budgetListItem.expense_date, null, entryId);
+  }
+
+  async function handleDeleteBudgetEntryFromList(budgetEntryId) {
+    if (!budgetEntryId) return;
+    setDeletingBudgetId(budgetEntryId);
+    try {
+      const existingEntries = isDemoMode
+        ? spendingBudgetEntries
+        : snapshotRef.current.settings?.spending_budget_entries ||
+          spendingBudgetEntries;
+      const nextEntries = existingEntries.filter(
+        (entry) => entry.id !== budgetEntryId
+      );
+      const budgetOverrides = computeUpdatedBudgetSettings(nextEntries);
+      await handleSaveMonthlyBudget({
+        ...budgetOverrides,
+        actionType: 'deleteEntry',
+        keepOpen: true,
+      });
+    } finally {
+      setDeletingBudgetId(null);
+    }
   }
 
   function handleClearFilters() {
@@ -2748,6 +2847,7 @@ function AppContent() {
               <FilterBar
                 availableMonths={availableMonths}
                 categories={knownCategories}
+                includeBudgetOption={budgetListItems.length > 0}
                 currentMonth={currentMonth}
                 selectedMonth={selectedMonth}
                 onSelectMonth={(nextMonth) => {
@@ -2777,22 +2877,37 @@ function AppContent() {
                 onChangeSearch={setSearchQuery}
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={handleClearFilters}
-                resultCount={filteredExpenses.length}
+                resultCount={expenseListItems.length}
               />
 
               <ExpenseList
-                expenses={filteredExpenses}
-                allExpensesCount={expenses.length}
-                filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${effectiveSavingsSource}|${searchQuery}`}
+                expenses={expenseListItems}
+                allExpensesCount={
+                  expenses.length +
+                  (includeBudgetItems ? budgetListItems.length : 0)
+                }
+                filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${effectiveSavingsSource}|${searchQuery}|${showBudgetInList}`}
                 savingsGoals={savingsGoals}
                 customCategories={customCategories}
                 displayCurrency={displayCurrency}
                 exchangeRates={exchangeRates}
+                hasBudgetEntries={budgetListItems.length > 0}
+                showBudgetEntries={showBudgetInList}
+                selectedCategory={selectedCategory}
+                onToggleBudgetEntries={() =>
+                  setShowBudgetInList((prev) => !prev)
+                }
                 onEdit={handleOpenEditModal}
                 onDelete={handleDeleteExpense}
+                onEditBudgetEntry={handleEditBudgetEntryFromList}
+                onDeleteBudgetEntry={handleDeleteBudgetEntryFromList}
+                onEditIncome={handleOpenIncomeModal}
+                onDeleteIncome={handleDeleteIncome}
                 onOpenAdd={() => handleOpenAddModal()}
                 onClearFilters={handleClearFilters}
                 deletingId={deletingId}
+                deletingBudgetId={deletingBudgetId}
+                deletingIncomeId={deletingIncomeId}
               />
             </div>
           </>
@@ -2894,6 +3009,7 @@ function AppContent() {
         initialMode={monthlyBudgetInitialMode}
         initialPresetDate={monthlyBudgetPresetDate}
         initialWeekRange={monthlyBudgetWeekRange}
+        initialEntryId={monthlyBudgetInitialEntryId}
         budgetConfig={spendingBudgetConfig}
         budgetEntries={spendingBudgetEntries}
         budgetBreakdown={budgetBreakdown}
@@ -2904,6 +3020,7 @@ function AppContent() {
             setMonthlyBudgetModalOpen(false);
             setMonthlyBudgetPresetDate(null);
             setMonthlyBudgetWeekRange(null);
+            setMonthlyBudgetInitialEntryId(null);
           }
         }}
         onSave={handleSaveMonthlyBudget}

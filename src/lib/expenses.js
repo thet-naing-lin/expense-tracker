@@ -69,7 +69,8 @@ export function formatDailyHeadingDate(dateStr, locale = 'en-US') {
 export function getAvailableMonths(
   expenses,
   currentMonth = getCurrentYearMonth(),
-  incomes = []
+  incomes = [],
+  budgetEntries = []
 ) {
   const months = new Set([currentMonth]);
   for (const exp of expenses) {
@@ -82,11 +83,214 @@ export function getAvailableMonths(
       months.add(inc.income_date.slice(0, 7));
     }
   }
+  for (const entry of budgetEntries) {
+    if (entry?.entry_date && entry.entry_date.length >= 7) {
+      months.add(entry.entry_date.slice(0, 7));
+    }
+  }
   return Array.from(months).sort((a, b) => b.localeCompare(a));
 }
 
 export function isSavingsEntry(expense) {
   return expense?.category === 'Savings';
+}
+
+export function isBudgetEntry(entry) {
+  return Boolean(entry?.is_budget_entry);
+}
+
+export function isIncomeSplitEntry(entry) {
+  return Boolean(entry?.is_income_split);
+}
+
+/**
+ * Projects `spending_budget_entries` into read-only display records for the Expense List
+ * without writing duplicate rows into the `expenses` store.
+ */
+export function buildBudgetListItems(budgetEntries = []) {
+  if (!Array.isArray(budgetEntries) || budgetEntries.length === 0) return [];
+  const items = [];
+  for (const entry of budgetEntries) {
+    const amount = Number(entry?.amount);
+    if (!entry?.id || !entry?.entry_date || !Number.isFinite(amount) || amount <= 0) {
+      continue;
+    }
+    const idStr = String(entry.id);
+    const budgetSource = idStr.startsWith('budget-inc-')
+      ? 'income'
+      : idStr.startsWith('budget-sav-')
+        ? 'savings'
+        : 'manual';
+    items.push({
+      id: `budget-list-${idStr}`,
+      budget_entry_id: idStr,
+      is_budget_entry: true,
+      budget_source: budgetSource,
+      amount,
+      currency: entry.currency || 'USD',
+      category: 'Budget',
+      expense_date: entry.entry_date,
+      note: entry.note || '',
+      created_at: entry.created_at || entry.entry_date,
+      cycle_id: entry.cycle_id || null,
+    });
+  }
+  return items;
+}
+
+/**
+ * Merges filtered expenses and projected budget entries in newest-first chronological order,
+ * combining linked Income splits (Savings deposit + Budget top-up) into one row and folding
+ * Savings withdrawal budget top-ups onto their withdrawal row when both halves are visible.
+ */
+export function mergeExpenseAndBudgetListItems(
+  expenseItems = [],
+  budgetItems = [],
+  incomes = []
+) {
+  if (!Array.isArray(budgetItems) || budgetItems.length === 0) {
+    return expenseItems;
+  }
+
+  const budgetById = new Map();
+  for (const item of budgetItems) {
+    if (item?.budget_entry_id) {
+      budgetById.set(item.budget_entry_id, item);
+    }
+  }
+
+  const expenseById = new Map();
+  for (const exp of expenseItems) {
+    if (exp?.id) {
+      expenseById.set(exp.id, exp);
+    }
+  }
+
+  const consumedBudgetIds = new Set();
+  const combinedItemsByExpenseId = new Map();
+
+  if (Array.isArray(incomes) && incomes.length > 0) {
+    for (const income of incomes) {
+      const savId = income?.linked_savings_expense_id;
+      const budId = income?.linked_budget_entry_id;
+      if (!savId || !budId) continue;
+
+      const savExp = expenseById.get(savId);
+      const budItem = budgetById.get(budId);
+      if (!savExp || !budItem || consumedBudgetIds.has(budId)) continue;
+      if ((savExp.expense_date || '') !== (budItem.expense_date || '')) continue;
+
+      consumedBudgetIds.add(budId);
+      const sameCurrency = savExp.currency === budItem.currency;
+      const combinedCreatedAt =
+        (savExp.created_at || '') >= (budItem.created_at || '')
+          ? savExp.created_at
+          : budItem.created_at;
+
+      combinedItemsByExpenseId.set(savId, {
+        id: `income-split-${income.id}`,
+        is_income_split: true,
+        income_id: income.id,
+        income,
+        income_source: income.source || '',
+        category: 'Income',
+        expense_date: savExp.expense_date || income.income_date,
+        created_at: combinedCreatedAt || savExp.expense_date,
+        note: savExp.note || budItem.note || income.note || '',
+        currency: savExp.currency,
+        amount: sameCurrency
+          ? Number(
+              (Number(savExp.amount || 0) + Number(budItem.amount || 0)).toFixed(
+                4
+              )
+            )
+          : Number(savExp.amount || 0),
+        saved_amount: Number(savExp.amount || 0),
+        saved_currency: savExp.currency,
+        budget_amount: Number(budItem.amount || 0),
+        budget_currency: budItem.currency,
+        savings_source:
+          savExp.savings_source || income.savings_source || 'extra',
+        savings_goal_id:
+          savExp.savings_goal_id || income.savings_goal_id || null,
+        linked_savings_expense_id: savId,
+        linked_budget_entry_id: budId,
+      });
+    }
+  }
+
+  const foldedBudgetByExpenseId = new Map();
+  const claimedSavExpenseIds = new Set(
+    expenseItems
+      .filter(
+        (exp) =>
+          exp?.category === 'Savings' &&
+          exp?.savings_type === 'withdrawal' &&
+          budgetById.has(`budget-sav-${exp.id}`)
+      )
+      .map((exp) => exp.id)
+  );
+
+  for (const exp of expenseItems) {
+    if (
+      !exp ||
+      combinedItemsByExpenseId.has(exp.id) ||
+      exp.category !== 'Savings' ||
+      exp.savings_type !== 'withdrawal'
+    ) {
+      continue;
+    }
+
+    let matchedBudget = budgetById.get(`budget-sav-${exp.id}`) || null;
+    if (!matchedBudget) {
+      matchedBudget =
+        budgetItems.find(
+          (b) =>
+            !consumedBudgetIds.has(b.budget_entry_id) &&
+            b.budget_entry_id?.startsWith('budget-sav-') &&
+            !claimedSavExpenseIds.has(
+              b.budget_entry_id.slice('budget-sav-'.length)
+            ) &&
+            b.expense_date === exp.expense_date &&
+            Number(b.amount) === Number(exp.amount) &&
+            b.currency === exp.currency
+        ) || null;
+    }
+
+    if (matchedBudget && !consumedBudgetIds.has(matchedBudget.budget_entry_id)) {
+      consumedBudgetIds.add(matchedBudget.budget_entry_id);
+      foldedBudgetByExpenseId.set(exp.id, matchedBudget);
+    }
+  }
+
+  const result = [];
+  for (const exp of expenseItems) {
+    if (combinedItemsByExpenseId.has(exp.id)) {
+      result.push(combinedItemsByExpenseId.get(exp.id));
+    } else if (foldedBudgetByExpenseId.has(exp.id)) {
+      const folded = foldedBudgetByExpenseId.get(exp.id);
+      result.push({
+        ...exp,
+        funded_budget_amount: Number(folded.amount || 0),
+        funded_budget_currency: folded.currency || exp.currency,
+        linked_budget_entry_id: folded.budget_entry_id,
+      });
+    } else {
+      result.push(exp);
+    }
+  }
+
+  for (const bud of budgetItems) {
+    if (!consumedBudgetIds.has(bud.budget_entry_id)) {
+      result.push(bud);
+    }
+  }
+
+  return result.sort((a, b) => {
+    const dateCmp = (b?.expense_date || '').localeCompare(a?.expense_date || '');
+    if (dateCmp !== 0) return dateCmp;
+    return (b?.created_at || '').localeCompare(a?.created_at || '');
+  });
 }
 
 export function getSavingsSource(expense) {
@@ -1205,12 +1409,35 @@ export function groupExpensesByDate(expenses, displayCurrency, exchangeRates) {
         spentCount: 0,
         netSaved: 0,
         savingsCount: 0,
+        budgetAddedTotal: 0,
+        budgetCount: 0,
       };
       byDate.set(date, group);
       groups.push(group);
     }
 
     group.items.push(exp);
+
+    if (isIncomeSplitEntry(exp)) {
+      const savedConverted = convertAmount(
+        exp.saved_amount,
+        exp.saved_currency || exp.currency,
+        displayCurrency,
+        exchangeRates
+      );
+      const budgetConverted = convertAmount(
+        exp.budget_amount,
+        exp.budget_currency || exp.currency,
+        displayCurrency,
+        exchangeRates
+      );
+      group.savingsCount += 1;
+      group.netSaved += savedConverted;
+      group.budgetCount += 1;
+      group.budgetAddedTotal += budgetConverted;
+      continue;
+    }
+
     const converted = convertAmount(
       exp.amount,
       exp.currency,
@@ -1218,10 +1445,22 @@ export function groupExpensesByDate(expenses, displayCurrency, exchangeRates) {
       exchangeRates
     );
 
-    if (isSavingsEntry(exp)) {
+    if (isBudgetEntry(exp)) {
+      group.budgetCount += 1;
+      group.budgetAddedTotal += converted;
+    } else if (isSavingsEntry(exp)) {
       group.savingsCount += 1;
       group.netSaved +=
         exp.savings_type === 'withdrawal' ? -converted : converted;
+      if (Number(exp.funded_budget_amount) > 0) {
+        group.budgetCount += 1;
+        group.budgetAddedTotal += convertAmount(
+          exp.funded_budget_amount,
+          exp.funded_budget_currency || exp.currency,
+          displayCurrency,
+          exchangeRates
+        );
+      }
     } else {
       group.spentCount += 1;
       group.spentTotal += converted;

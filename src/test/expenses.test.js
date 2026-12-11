@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBudgetCycleHistory,
+  buildBudgetListItems,
   buildExpensesCSV,
   buildExpensesJSON,
   calculateDailySpendingSummary,
@@ -13,6 +14,9 @@ import {
   filterExpenses,
   getAvailableMonths,
   groupExpensesByDate,
+  isBudgetEntry,
+  isIncomeSplitEntry,
+  mergeExpenseAndBudgetListItems,
   resolveActiveBudgetPeriod,
 } from '../lib/expenses.js';
 import { sanitizeExpensePayload } from '../lib/expenseService.js';
@@ -919,5 +923,205 @@ describe('expense & savings utilities', () => {
     expect(summary.goals[0].progressPercent).toBeCloseTo(20, 4);
     expect(summary.goals[0].monthlyPercent).toBeCloseTo(0, 4);
     expect(summary.goals[0].extraPercent).toBeCloseTo(20, 4);
+  });
+
+  it('projects budget entries into expense list items and groups them without inflating spentTotal', () => {
+    const budgetEntries = [
+      {
+        id: 'budget-1',
+        amount: 6000,
+        currency: 'MMK',
+        entry_date: '2026-12-07',
+        note: 'Kpay top-up',
+        created_at: '2026-12-07T10:00:00.000Z',
+      },
+      {
+        id: 'budget-inc-1',
+        amount: 20000,
+        currency: 'MMK',
+        entry_date: '2026-12-07',
+        note: 'Pocket Money: 40k split',
+        created_at: '2026-12-07T09:00:00.000Z',
+      },
+      {
+        id: 'budget-sav-1',
+        amount: 5000,
+        currency: 'MMK',
+        entry_date: '2026-12-09',
+        note: 'From Savings',
+        created_at: '2026-12-09T09:00:00.000Z',
+      },
+    ];
+
+    const budgetItems = buildBudgetListItems(budgetEntries);
+    expect(budgetItems).toHaveLength(3);
+    expect(budgetItems.every((item) => isBudgetEntry(item))).toBe(true);
+    expect(budgetItems.map((i) => i.budget_source)).toEqual([
+      'manual',
+      'income',
+      'savings',
+    ]);
+
+    const dayExpenses = [
+      {
+        id: 'exp-1',
+        amount: 33000,
+        currency: 'MMK',
+        category: 'Food',
+        expense_date: '2026-12-07',
+        created_at: '2026-12-07T11:00:00.000Z',
+      },
+      {
+        id: 'exp-2',
+        amount: 20000,
+        currency: 'MMK',
+        category: 'Savings',
+        savings_type: 'deposit',
+        expense_date: '2026-12-07',
+        created_at: '2026-12-07T08:00:00.000Z',
+      },
+    ];
+
+    const dec7BudgetOnly = filterExpenses(budgetItems, {
+      date: '2026-12-07',
+      category: 'Budget',
+      search: 'Kpay',
+    });
+    expect(dec7BudgetOnly).toHaveLength(1);
+    expect(dec7BudgetOnly[0].budget_entry_id).toBe('budget-1');
+
+    const merged = mergeExpenseAndBudgetListItems(
+      dayExpenses,
+      budgetItems.filter((i) => i.expense_date === '2026-12-07')
+    );
+    expect(merged).toHaveLength(4);
+    expect(merged[0].id).toBe('exp-1');
+    expect(merged[1].budget_entry_id).toBe('budget-1');
+
+    const groups = groupExpensesByDate(merged, 'MMK', sampleRates);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].spentTotal).toBe(33000);
+    expect(groups[0].netSaved).toBe(20000);
+    expect(groups[0].budgetAddedTotal).toBe(26000);
+    expect(groups[0].budgetCount).toBe(2);
+
+    expect(getAvailableMonths([], '2026-12', [], budgetEntries)).toEqual([
+      '2026-12',
+    ]);
+  });
+
+  it('combines linked Income split entries and folds Savings withdrawal budget top-ups into one row each', () => {
+    const expenses = [
+      {
+        id: 'exp-food',
+        amount: 33000,
+        currency: 'MMK',
+        category: 'Food',
+        expense_date: '2026-12-07',
+        created_at: '2026-12-07T11:00:00.000Z',
+      },
+      {
+        id: 'exp-sav-inc',
+        amount: 20000,
+        currency: 'MMK',
+        category: 'Savings',
+        savings_type: 'deposit',
+        savings_source: 'extra',
+        savings_goal_id: 'goal-1',
+        note: 'Pocket Money: Counter 40k',
+        expense_date: '2026-12-07',
+        created_at: '2026-12-07T08:00:00.000Z',
+      },
+      {
+        id: 'exp-other',
+        amount: 5000,
+        currency: 'MMK',
+        category: 'Other',
+        note: '1xbet from withdraw',
+        expense_date: '2026-12-09',
+        created_at: '2026-12-09T10:00:00.000Z',
+      },
+      {
+        id: 'exp-sav-wdr',
+        amount: 5000,
+        currency: 'MMK',
+        category: 'Savings',
+        savings_type: 'withdrawal',
+        savings_goal_id: 'goal-1',
+        note: '1xbet from withdraw',
+        expense_date: '2026-12-09',
+        created_at: '2026-12-09T09:00:00.000Z',
+      },
+    ];
+
+    const budgetItems = buildBudgetListItems([
+      {
+        id: 'budget-manual',
+        amount: 6000,
+        currency: 'MMK',
+        entry_date: '2026-12-07',
+        note: 'Kpay 6k',
+        created_at: '2026-12-07T10:00:00.000Z',
+      },
+      {
+        id: 'budget-inc-1',
+        amount: 20000,
+        currency: 'MMK',
+        entry_date: '2026-12-07',
+        note: 'Pocket Money: Counter 40k',
+        created_at: '2026-12-07T08:00:00.000Z',
+      },
+      {
+        id: 'budget-sav-exp-sav-wdr',
+        amount: 5000,
+        currency: 'MMK',
+        entry_date: '2026-12-09',
+        note: 'From Savings: 1xbet from withdraw',
+        created_at: '2026-12-09T09:00:00.000Z',
+      },
+    ]);
+
+    const incomes = [
+      {
+        id: 'inc-1',
+        amount: 40000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-07',
+        note: 'Counter 40k',
+        saved_amount: 20000,
+        spending_amount: 20000,
+        savings_source: 'extra',
+        savings_goal_id: 'goal-1',
+        linked_savings_expense_id: 'exp-sav-inc',
+        linked_budget_entry_id: 'budget-inc-1',
+      },
+    ];
+
+    const merged = mergeExpenseAndBudgetListItems(expenses, budgetItems, incomes);
+    // Dec 9: 2 rows (Other + Savings withdrawal with folded budget); Dec 7: 3 rows (Food + manual 6k + combined Income Split)
+    expect(merged).toHaveLength(5);
+
+    const combinedIncome = merged.find((item) => isIncomeSplitEntry(item));
+    expect(combinedIncome).toBeDefined();
+    expect(combinedIncome.amount).toBe(40000);
+    expect(combinedIncome.saved_amount).toBe(20000);
+    expect(combinedIncome.budget_amount).toBe(20000);
+
+    const foldedWithdrawal = merged.find((item) => item.id === 'exp-sav-wdr');
+    expect(foldedWithdrawal.funded_budget_amount).toBe(5000);
+
+    const groups = groupExpensesByDate(merged, 'MMK', sampleRates);
+    expect(groups).toHaveLength(2);
+    // Dec 9
+    expect(groups[0].items).toHaveLength(2);
+    expect(groups[0].spentTotal).toBe(5000);
+    expect(groups[0].netSaved).toBe(-5000);
+    expect(groups[0].budgetAddedTotal).toBe(5000);
+    // Dec 7
+    expect(groups[1].items).toHaveLength(3);
+    expect(groups[1].spentTotal).toBe(33000);
+    expect(groups[1].netSaved).toBe(20000);
+    expect(groups[1].budgetAddedTotal).toBe(26000);
   });
 });

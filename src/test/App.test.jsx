@@ -1542,4 +1542,207 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       Element.prototype.scrollIntoView = originalScrollIntoView;
     }
   });
+
+  it('shows budget table additions inside the expense list, supports filtering/toggling, and allows editing or deleting them', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Switch currency to MMK
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/display currency/i),
+      /^MMK\b/i
+    );
+
+    const summarySection = screen.getByRole('region', {
+      name: /spending and savings summary/i,
+    });
+    const spentCard = within(summarySection)
+      .getByText(/Total Spent/i)
+      .closest('div').parentElement;
+    const spentBefore = spentCard.textContent;
+
+    // Add a 6,000 MMK budget top-up directly in the Budget Breakdown table
+    const breakdownSection = screen.getByRole('region', {
+      name: /week & day budget breakdown/i,
+    });
+    const budgetTable = within(breakdownSection).getByRole('table');
+    const addOrEditButtons = within(budgetTable).getAllByRole('button', {
+      name: /budget for/i,
+    });
+    await user.click(addOrEditButtons[0]);
+
+    const inlineAmount = within(budgetTable).getByLabelText(/^amount$/i);
+    await user.clear(inlineAmount);
+    await user.type(inlineAmount, '6000');
+    const inlineNote = within(budgetTable).getByLabelText(/^note$/i);
+    await user.clear(inlineNote);
+    await user.type(inlineNote, 'Kpay leftover 6000');
+    await user.click(within(budgetTable).getByRole('button', { name: /^save$/i }));
+
+    // Budget entry now appears in the Expense list with +6,000 MMK, without changing Total Spent
+    const expenseSection = screen.getByRole('region', {
+      name: /expense transactions/i,
+    });
+    expect(
+      within(expenseSection).getAllByText('Kpay leftover 6000').length
+    ).toBeGreaterThan(0);
+    expect(
+      within(expenseSection).getAllByText('+6,000 MMK').length
+    ).toBeGreaterThan(0);
+    expect(spentCard.textContent).toBe(spentBefore);
+
+    // Toggle budget entries off & back on via the ExpenseList Budget toggle button
+    const toggleBudgetBtn = within(expenseSection).getByRole('button', {
+      name: /show budget additions in list/i,
+    });
+    expect(toggleBudgetBtn).toHaveAttribute('aria-pressed', 'true');
+    await user.click(toggleBudgetBtn);
+    expect(toggleBudgetBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      within(expenseSection).queryByText('Kpay leftover 6000')
+    ).not.toBeInTheDocument();
+
+    await user.click(toggleBudgetBtn);
+    expect(
+      within(expenseSection).getAllByText('Kpay leftover 6000').length
+    ).toBeGreaterThan(0);
+
+    // Filter by Budget category
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/filter by category/i),
+      /^Budget$/i
+    );
+    expect(
+      within(expenseSection).getAllByText('Kpay leftover 6000').length
+    ).toBeGreaterThan(0);
+
+    // Search for the budget note and edit it directly from the Expense list
+    await user.type(screen.getByLabelText(/search notes/i), 'Kpay leftover');
+    expect(screen.getByText(/Showing/i)).toHaveTextContent('Showing 1 expense');
+
+    const editBudgetBtns = within(expenseSection).getAllByRole('button', {
+      name: /edit budget entry/i,
+    });
+    await user.click(editBudgetBtns[0]);
+    const budgetDialog = screen.getByRole('dialog', {
+      name: /spending budget/i,
+    });
+    const modalAmount = within(budgetDialog).getByLabelText(/add amount/i);
+    await user.clear(modalAmount);
+    await user.type(modalAmount, '7500');
+    await user.click(
+      within(budgetDialog).getByRole('button', { name: /^save$/i })
+    );
+
+    expect(
+      within(expenseSection).getAllByText('+7,500 MMK').length
+    ).toBeGreaterThan(0);
+
+    // Delete the budget entry from the Expense list
+    const deleteBudgetBtns = within(expenseSection).getAllByRole('button', {
+      name: /delete budget entry/i,
+    });
+    await user.click(deleteBudgetBtns[0]);
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /confirm delete budget entry/i,
+      })[0]
+    );
+
+    expect(
+      within(expenseSection).queryByText('Kpay leftover 6000')
+    ).not.toBeInTheDocument();
+    expect(
+      within(expenseSection).queryByText('+7,500 MMK')
+    ).not.toBeInTheDocument();
+  });
+
+  it('combines linked Income split rows into one row in the expense list and deletes both halves together', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/display currency/i),
+      /^MMK\b/i
+    );
+
+    await user.click(screen.getByRole('button', { name: /record income/i }));
+    const incomeDialog = screen.getByRole('dialog', { name: /record income/i });
+    await user.type(within(incomeDialog).getByLabelText(/^amount$/i), '40000');
+    await user.click(within(incomeDialog).getByRole('radio', { name: 'MMK' }));
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /50% \/ 50%/i })
+    );
+    await user.type(
+      within(incomeDialog).getByLabelText(/note/i),
+      'Counter split 40k'
+    );
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /save income/i })
+    );
+
+    const expenseSection = screen.getByRole('region', {
+      name: /expense transactions/i,
+    });
+
+    // Combined Income Split row shows +40,000 MMK and Saved/Budget badges without duplicate rows
+    // (2 matches total = mobile card + desktop table row)
+    expect(
+      within(expenseSection).getAllByText('Pocket Money: Counter split 40k')
+    ).toHaveLength(2);
+    expect(
+      within(expenseSection).getAllByText('+40,000 MMK').length
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      within(expenseSection).getAllByText(/Saved: \+20,000 MMK/i).length
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      within(expenseSection).getAllByText(/Budget: \+20,000 MMK/i).length
+    ).toBeGreaterThanOrEqual(2);
+
+    // Filtering by Budget still isolates the +20,000 MMK budget top-up row
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/filter by category/i),
+      /^Budget$/i
+    );
+    expect(
+      within(expenseSection).getAllByText('+20,000 MMK').length
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      within(expenseSection).queryByText('+40,000 MMK')
+    ).not.toBeInTheDocument();
+
+    // Reset category filter to ALL and delete the combined Income Split row directly from the Expense list
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/filter by category/i),
+      /^All Categories$/i
+    );
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /delete income split/i,
+      })[0]
+    );
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /confirm delete income split/i,
+      })[0]
+    );
+
+    expect(
+      within(expenseSection).queryByText('Pocket Money: Counter split 40k')
+    ).not.toBeInTheDocument();
+  });
 });

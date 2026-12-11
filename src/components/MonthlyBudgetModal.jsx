@@ -27,6 +27,7 @@ export function MonthlyBudgetModal({
   initialMode = 'set',
   initialPresetDate = null,
   initialWeekRange = null,
+  initialEntryId = null,
   budgetConfig,
   budgetEntries = [],
   budgetBreakdown,
@@ -70,6 +71,12 @@ export function MonthlyBudgetModal({
     setEndDate(currentEnd);
 
     const activeEntries = budgetBreakdown?.entriesInPeriod || [];
+    const directEntryToEdit = initialEntryId
+      ? activeEntries.find((e) => e.id === initialEntryId) ||
+        (Array.isArray(budgetEntries)
+          ? budgetEntries.find((e) => e.id === initialEntryId)
+          : null)
+      : null;
     const weekEntries =
       initialWeekRange?.startDate && initialWeekRange?.endDate
         ? activeEntries.filter(
@@ -79,7 +86,8 @@ export function MonthlyBudgetModal({
           )
         : [];
     const weekEntryToEdit =
-      weekEntries.length > 0 ? weekEntries[weekEntries.length - 1] : null;
+      directEntryToEdit ||
+      (weekEntries.length > 0 ? weekEntries[weekEntries.length - 1] : null);
 
     if (weekEntryToEdit) {
       setMode('add');
@@ -118,7 +126,9 @@ export function MonthlyBudgetModal({
     initialMode,
     initialPresetDate,
     initialWeekRange,
+    initialEntryId,
     budgetConfig,
+    budgetEntries,
     budgetBreakdown,
     displayCurrency,
     today,
@@ -361,7 +371,7 @@ export function MonthlyBudgetModal({
           monthly_spending_budget: Number(nextTotalInDisplay.toFixed(4)),
           monthly_spending_budget_currency: displayCurrency,
           actionType: isEditing ? 'updateEntry' : 'add',
-          keepOpen: isEditing,
+          keepOpen: isEditing && !initialEntryId,
         });
         if (isEditing) {
           setEditingEntryId(null);
