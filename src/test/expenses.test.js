@@ -17,7 +17,10 @@ import {
   isBudgetEntry,
   isIncomeSplitEntry,
   mergeExpenseAndBudgetListItems,
+  reconcileIncomesWithLinkedExpenses,
+  reconcileOrphanedBudgetEntries,
   resolveActiveBudgetPeriod,
+  resolveTargetBudgetCycleForDate,
 } from '../lib/expenses.js';
 import { sanitizeExpensePayload } from '../lib/expenseService.js';
 
@@ -1123,5 +1126,123 @@ describe('expense & savings utilities', () => {
     expect(groups[1].spentTotal).toBe(33000);
     expect(groups[1].netSaved).toBe(20000);
     expect(groups[1].budgetAddedTotal).toBe(26000);
+  });
+
+  it('reconciles out-of-sync income savings goal, source, and saved amount with linked deposit', () => {
+    const incomes = [
+      {
+        id: 'inc-dec7',
+        amount: 40000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-07',
+        saved_amount: 20000,
+        spending_amount: 20000,
+        savings_source: 'extra',
+        savings_goal_id: null,
+        linked_savings_expense_id: 'exp-dec7',
+        linked_budget_entry_id: 'budget-inc-dec7',
+      },
+      {
+        id: 'inc-unlinked',
+        amount: 100,
+        currency: 'USD',
+        source: 'Salary',
+        income_date: '2026-12-01',
+        saved_amount: 50,
+        spending_amount: 50,
+        savings_source: 'monthly',
+        savings_goal_id: null,
+        linked_savings_expense_id: null,
+      },
+    ];
+    const expenses = [
+      {
+        id: 'exp-dec7',
+        amount: 20000,
+        currency: 'MMK',
+        category: 'Savings',
+        savings_type: 'deposit',
+        savings_source: 'monthly',
+        savings_goal_id: 'goal-macbook',
+      },
+    ];
+
+    const reconciled = reconcileIncomesWithLinkedExpenses(incomes, expenses);
+    expect(reconciled[0].savings_goal_id).toBe('goal-macbook');
+    expect(reconciled[0].savings_source).toBe('monthly');
+    expect(reconciled[0].saved_amount).toBe(20000);
+    expect(reconciled[1]).toBe(incomes[1]);
+  });
+
+  it('routes past-cycle budget entry dates to archived cycles and reconciles orphaned entries', () => {
+    const budgetConfig = {
+      period_type: 'ongoing',
+      start_date: '2026-12-12',
+      end_date: null,
+      cycle_id: 'cycle-active',
+      history: [
+        {
+          id: 'cycle-past',
+          period_type: 'ongoing',
+          start_date: '2026-12-05',
+          end_date: '2026-12-12',
+          closed_at: '2026-12-12T01:00:00.000Z',
+          closed_reason: 'used_up',
+        },
+      ],
+    };
+
+    expect(
+      resolveTargetBudgetCycleForDate(budgetConfig, '2026-12-12', '2026-12-12')
+    ).toEqual({
+      cycleId: 'cycle-active',
+      isArchived: false,
+      closedAt: null,
+    });
+
+    expect(
+      resolveTargetBudgetCycleForDate(budgetConfig, '2026-12-10', '2026-12-12')
+    ).toEqual({
+      cycleId: 'cycle-past',
+      isArchived: true,
+      closedAt: null,
+    });
+
+    expect(
+      resolveTargetBudgetCycleForDate(budgetConfig, '2026-12-11', '2026-12-12')
+    ).toEqual({
+      cycleId: 'cycle-past',
+      isArchived: true,
+      closedAt: null,
+    });
+
+    const orphanedEntries = [
+      {
+        id: 'budget-inc-dec10',
+        amount: 10000,
+        currency: 'MMK',
+        entry_date: '2026-12-10',
+        note: 'Pocket Money (spending split)',
+        cycle_id: 'cycle-active',
+      },
+    ];
+
+    const reconciled = reconcileOrphanedBudgetEntries(
+      orphanedEntries,
+      budgetConfig,
+      '2026-12-12'
+    );
+    expect(reconciled[0].cycle_id).toBe('cycle-past');
+
+    const history = buildBudgetCycleHistory({
+      allExpenses: [],
+      budgetConfig,
+      budgetEntries: reconciled,
+      displayCurrency: 'MMK',
+      exchangeRates: sampleRates,
+      today: '2026-12-12',
+    });
+    expect(history[0].breakdown.totalBudget).toBe(10000);
   });
 });

@@ -1770,4 +1770,89 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(expenseSection).queryByText('Pocket Money: Counter split 40k')
     ).not.toBeInTheDocument();
   });
+
+  it('syncs savings goal and source back to Income & Splits when editing a linked savings deposit', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Record income split into General Savings (Extra) + Spending Budget
+    await user.click(screen.getByRole('button', { name: /record income/i }));
+    const incomeDialog = screen.getByRole('dialog', { name: /record income/i });
+    await user.type(within(incomeDialog).getByLabelText(/^amount$/i), '400');
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /50% \/ 50%/i })
+    );
+    await user.type(
+      within(incomeDialog).getByLabelText(/note/i),
+      'Macbook linked deposit'
+    );
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /save income/i })
+    );
+
+    // Filter Transaction History by Savings so the linked deposit appears as an editable deposit entry
+    await selectDropdownOption(
+      user,
+      screen.getByLabelText(/filter by category/i),
+      /^Savings$/i
+    );
+
+    const expenseSection = screen.getByRole('region', {
+      name: /expense transactions/i,
+    });
+    expect(
+      within(expenseSection).getAllByText('Pocket Money: Macbook linked deposit')
+        .length
+    ).toBeGreaterThanOrEqual(1);
+
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /edit savings expense/i,
+      })[0]
+    );
+
+    const editExpenseDialog = screen.getByRole('dialog');
+    await user.click(
+      within(editExpenseDialog).getByRole('radio', { name: /monthly saving/i })
+    );
+    await selectDropdownOption(
+      user,
+      within(editExpenseDialog).getByRole('combobox', {
+        name: /savings goal \/ pot/i,
+      }),
+      /Emergency Fund/i
+    );
+    await user.click(
+      within(editExpenseDialog).getByRole('button', { name: /save changes/i })
+    );
+
+    // Income & Splits should reflect the updated goal badge and open Edit Income with Emergency Fund preselected
+    const incomeSection = screen.getByRole('region', {
+      name: /income & splits/i,
+    });
+    expect(
+      within(incomeSection).getByText(/Saved \$200\.00 → Emergency Fund/i)
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(incomeSection).getByRole('button', {
+        name: /edit income pocket money/i,
+      })
+    );
+    const editIncomeDialog = screen.getByRole('dialog', {
+      name: /edit income/i,
+    });
+    expect(
+      within(editIncomeDialog).getByRole('radio', { name: /monthly saving/i })
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(
+      within(editIncomeDialog).getByRole('combobox', {
+        name: /savings goal \/ pot/i,
+      })
+    ).toHaveTextContent(/Emergency Fund/i);
+  });
 });

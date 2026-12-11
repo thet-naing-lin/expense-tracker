@@ -77,7 +77,10 @@ import {
   getCurrentYearMonth,
   getTodayLocalDate,
   mergeExpenseAndBudgetListItems,
+  reconcileIncomesWithLinkedExpenses,
+  reconcileOrphanedBudgetEntries,
   resolveActiveBudgetPeriod,
+  resolveTargetBudgetCycleForDate,
   sumBudgetEntriesInPeriod,
 } from './lib/expenses.js';
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
@@ -98,6 +101,89 @@ function sortIncomesNewestFirst(list) {
     if (dateCmp !== 0) return dateCmp;
     return (b.created_at || '').localeCompare(a.created_at || '');
   });
+}
+
+function syncLinkedIncomesForEditedExpense(
+  incomesList,
+  expenseId,
+  cleanExpense,
+  now
+) {
+  let changed = false;
+  const updatedOps = [];
+  const nextIncomes = (incomesList || []).map((inc) => {
+    if (inc.linked_savings_expense_id !== expenseId) return inc;
+
+    const isDeposit =
+      cleanExpense.category === 'Savings' &&
+      cleanExpense.savings_type === 'deposit';
+
+    let candidate;
+    if (isDeposit) {
+      const spendingAmt = Number(inc.spending_amount || 0);
+      const totalAmt = Number(inc.amount || 0);
+      const nextSavedAmt =
+        cleanExpense.currency === inc.currency &&
+        cleanExpense.amount + spendingAmt <= totalAmt + 0.0001
+          ? Number(cleanExpense.amount.toFixed(4))
+          : Number(inc.saved_amount || 0);
+      candidate = sanitizeIncomePayload({
+        amount: inc.amount,
+        currency: inc.currency,
+        source: inc.source,
+        income_date: inc.income_date,
+        note: inc.note,
+        saved_amount: nextSavedAmt,
+        spending_amount: inc.spending_amount,
+        savings_source:
+          cleanExpense.savings_source === 'monthly' ? 'monthly' : 'extra',
+        savings_goal_id: cleanExpense.savings_goal_id || null,
+        linked_savings_expense_id: inc.linked_savings_expense_id,
+        linked_budget_entry_id: inc.linked_budget_entry_id,
+      });
+    } else {
+      candidate = sanitizeIncomePayload({
+        amount: inc.amount,
+        currency: inc.currency,
+        source: inc.source,
+        income_date: inc.income_date,
+        note: inc.note,
+        saved_amount: 0,
+        spending_amount: inc.spending_amount,
+        savings_source: inc.savings_source,
+        savings_goal_id: null,
+        linked_savings_expense_id: null,
+        linked_budget_entry_id: inc.linked_budget_entry_id,
+      });
+    }
+
+    const didChange =
+      Number(inc.saved_amount || 0) !== candidate.saved_amount ||
+      inc.savings_source !== candidate.savings_source ||
+      (inc.savings_goal_id || null) !== (candidate.savings_goal_id || null) ||
+      (inc.linked_savings_expense_id || null) !==
+        (candidate.linked_savings_expense_id || null);
+
+    if (!didChange) return inc;
+
+    changed = true;
+    updatedOps.push({
+      entity: 'income',
+      action: 'update',
+      recordId: inc.id,
+      payload: candidate,
+      baseUpdatedAt: inc.updated_at || null,
+      clientUpdatedAt: now,
+    });
+
+    return {
+      ...inc,
+      ...candidate,
+      updated_at: now,
+    };
+  });
+
+  return { changed, nextIncomes, updatedOps };
 }
 
 function AppContent() {
@@ -1314,7 +1400,11 @@ function AppContent() {
       ? spendingBudgetEntries
       : snapshotRef.current.settings?.spending_budget_entries ||
         spendingBudgetEntries;
-    const base = Array.isArray(rawEntries) ? rawEntries : [];
+    const base = reconcileOrphanedBudgetEntries(
+      Array.isArray(rawEntries) ? rawEntries : [],
+      spendingBudgetConfig,
+      todayDate
+    );
     if (!shouldMaterializeLegacy || base.length > 0) {
       return base;
     }
@@ -1432,6 +1522,11 @@ function AppContent() {
       let budgetSettingsOverrides = null;
 
       if (shouldAddToBudget) {
+        const targetCycle = resolveTargetBudgetCycleForDate(
+          spendingBudgetConfig,
+          clean.expense_date,
+          todayDate
+        );
         const nextBudgetEntries = [
           ...existingBudgetEntries,
           {
@@ -1440,10 +1535,8 @@ function AppContent() {
             currency: clean.currency,
             entry_date: clean.expense_date,
             note: linkedBudgetNote,
-            created_at: now,
-            ...(spendingBudgetConfig?.cycle_id
-              ? { cycle_id: spendingBudgetConfig.cycle_id }
-              : {}),
+            created_at: targetCycle.closedAt || now,
+            ...(targetCycle.cycleId ? { cycle_id: targetCycle.cycleId } : {}),
           },
         ];
         budgetSettingsOverrides = computeUpdatedBudgetSettings(nextBudgetEntries);
@@ -1459,18 +1552,33 @@ function AppContent() {
         if (linkedBudgetId) {
           const keepsWithdrawal =
             clean.category === 'Savings' && clean.savings_type === 'withdrawal';
-          const nextBudgetEntries = keepsWithdrawal
-            ? existingBudgetEntries.map((entry) =>
-                entry.id === linkedBudgetId
-                  ? {
-                      ...entry,
-                      amount: clean.amount,
-                      currency: clean.currency,
-                      entry_date: clean.expense_date,
-                      note: linkedBudgetNote,
-                    }
-                  : entry
+          const targetCycle = keepsWithdrawal
+            ? resolveTargetBudgetCycleForDate(
+                spendingBudgetConfig,
+                clean.expense_date,
+                todayDate
               )
+            : null;
+          const nextBudgetEntries = keepsWithdrawal
+            ? existingBudgetEntries.map((entry) => {
+                if (entry.id !== linkedBudgetId) return entry;
+                const { cycle_id: _prevCycleId, ...rest } = entry;
+                const movedCycle =
+                  (entry.cycle_id || null) !== (targetCycle.cycleId || null);
+                return {
+                  ...rest,
+                  amount: clean.amount,
+                  currency: clean.currency,
+                  entry_date: clean.expense_date,
+                  note: linkedBudgetNote,
+                  ...(targetCycle.cycleId
+                    ? { cycle_id: targetCycle.cycleId }
+                    : {}),
+                  ...(movedCycle && targetCycle.closedAt
+                    ? { created_at: targetCycle.closedAt }
+                    : {}),
+                };
+              })
             : existingBudgetEntries.filter(
                 (entry) => entry.id !== linkedBudgetId
               );
@@ -1499,6 +1607,16 @@ function AppContent() {
               )
             )
           );
+          const { changed: incomeChanged, nextIncomes } =
+            syncLinkedIncomesForEditedExpense(
+              incomes,
+              editingExpense.id,
+              clean,
+              now
+            );
+          if (incomeChanged) {
+            setIncomes(sortIncomesNewestFirst(nextIncomes));
+          }
           showToast(t('toastEntryUpdated'));
         } else {
           const created = {
@@ -1608,10 +1726,30 @@ function AppContent() {
         });
       }
 
+      const linkedIncomeSync = editingExpense
+        ? syncLinkedIncomesForEditedExpense(
+            snapshotRef.current.incomes || [],
+            expenseId,
+            clean,
+            now
+          )
+        : {
+            changed: false,
+            nextIncomes: snapshotRef.current.incomes,
+            updatedOps: [],
+          };
+
+      if (linkedIncomeSync.updatedOps.length > 0) {
+        queuedOps.push(...linkedIncomeSync.updatedOps);
+      }
+
       const { synced, conflicts } = await commitHybridWrite({
         nextSnapshot: {
           ...snapshotRef.current,
           expenses: nextExpenses,
+          ...(linkedIncomeSync.changed
+            ? { incomes: linkedIncomeSync.nextIncomes }
+            : {}),
           settings: nextSettings,
         },
         ops: queuedOps,
@@ -1888,18 +2026,31 @@ function AppContent() {
       let budgetChanged = false;
 
       if (cleanIncome.spending_amount > 0) {
+        const targetCycle = resolveTargetBudgetCycleForDate(
+          spendingBudgetConfig,
+          cleanIncome.income_date,
+          todayDate
+        );
         if (hasPrevBudgetEntry) {
-          nextBudgetEntries = existingBudgetEntries.map((entry) =>
-            entry.id === prevBudgetEntryId
-              ? {
-                  ...entry,
-                  amount: cleanIncome.spending_amount,
-                  currency: cleanIncome.currency,
-                  entry_date: cleanIncome.income_date,
-                  note: budgetNote,
-                }
-              : entry
-          );
+          nextBudgetEntries = existingBudgetEntries.map((entry) => {
+            if (entry.id !== prevBudgetEntryId) return entry;
+            const { cycle_id: _prevCycleId, ...rest } = entry;
+            const movedCycle =
+              (entry.cycle_id || null) !== (targetCycle.cycleId || null);
+            return {
+              ...rest,
+              amount: cleanIncome.spending_amount,
+              currency: cleanIncome.currency,
+              entry_date: cleanIncome.income_date,
+              note: budgetNote,
+              ...(targetCycle.cycleId
+                ? { cycle_id: targetCycle.cycleId }
+                : {}),
+              ...(movedCycle && targetCycle.closedAt
+                ? { created_at: targetCycle.closedAt }
+                : {}),
+            };
+          });
           budgetChanged = true;
         } else {
           nextLinkedBudgetEntryId = isDemoMode
@@ -1913,9 +2064,9 @@ function AppContent() {
               currency: cleanIncome.currency,
               entry_date: cleanIncome.income_date,
               note: budgetNote,
-              created_at: now,
-              ...(spendingBudgetConfig?.cycle_id
-                ? { cycle_id: spendingBudgetConfig.cycle_id }
+              created_at: targetCycle.closedAt || now,
+              ...(targetCycle.cycleId
+                ? { cycle_id: targetCycle.cycleId }
                 : {}),
             },
           ];
@@ -2179,21 +2330,41 @@ function AppContent() {
   const currentMonth = getCurrentYearMonth();
   const todayDate = getTodayLocalDate();
 
+  const reconciledIncomes = useMemo(
+    () => reconcileIncomesWithLinkedExpenses(incomes, expenses),
+    [incomes, expenses]
+  );
+
+  const reconciledBudgetEntries = useMemo(
+    () =>
+      reconcileOrphanedBudgetEntries(
+        spendingBudgetEntries,
+        spendingBudgetConfig,
+        todayDate
+      ),
+    [spendingBudgetEntries, spendingBudgetConfig, todayDate]
+  );
+
   const availableMonths = useMemo(
     () =>
       getAvailableMonths(
         expenses,
         currentMonth,
-        incomes,
-        spendingBudgetEntries
+        reconciledIncomes,
+        reconciledBudgetEntries
       ),
-    [expenses, currentMonth, incomes, spendingBudgetEntries]
+    [expenses, currentMonth, reconciledIncomes, reconciledBudgetEntries]
   );
 
   const incomeStats = useMemo(
     () =>
-      calculateIncomeStats(incomes, displayCurrency, exchangeRates, currentMonth),
-    [incomes, displayCurrency, exchangeRates, currentMonth]
+      calculateIncomeStats(
+        reconciledIncomes,
+        displayCurrency,
+        exchangeRates,
+        currentMonth
+      ),
+    [reconciledIncomes, displayCurrency, exchangeRates, currentMonth]
   );
 
   const effectiveDailyMonth =
@@ -2251,8 +2422,8 @@ function AppContent() {
   );
 
   const budgetListItems = useMemo(
-    () => buildBudgetListItems(spendingBudgetEntries),
-    [spendingBudgetEntries]
+    () => buildBudgetListItems(reconciledBudgetEntries),
+    [reconciledBudgetEntries]
   );
 
   const includeBudgetItems =
@@ -2283,9 +2454,9 @@ function AppContent() {
       mergeExpenseAndBudgetListItems(
         filteredExpenses,
         filteredBudgetListItems,
-        incomes
+        reconciledIncomes
       ),
-    [filteredExpenses, filteredBudgetListItems, incomes]
+    [filteredExpenses, filteredBudgetListItems, reconciledIncomes]
   );
 
   const hasActiveFilters =
@@ -2349,7 +2520,7 @@ function AppContent() {
       calculatePeriodBudgetBreakdown({
         allExpenses: expenses,
         budgetConfig: spendingBudgetConfig,
-        budgetEntries: spendingBudgetEntries,
+        budgetEntries: reconciledBudgetEntries,
         legacyMonthlyBudget: monthlySpendingBudget,
         legacyMonthlyBudgetCurrency: monthlySpendingBudgetCurrency,
         displayCurrency,
@@ -2360,7 +2531,7 @@ function AppContent() {
     [
       expenses,
       spendingBudgetConfig,
-      spendingBudgetEntries,
+      reconciledBudgetEntries,
       monthlySpendingBudget,
       monthlySpendingBudgetCurrency,
       displayCurrency,
@@ -2375,7 +2546,7 @@ function AppContent() {
       buildBudgetCycleHistory({
         allExpenses: expenses,
         budgetConfig: spendingBudgetConfig,
-        budgetEntries: spendingBudgetEntries,
+        budgetEntries: reconciledBudgetEntries,
         displayCurrency,
         exchangeRates,
         today: todayDate,
@@ -2384,7 +2555,7 @@ function AppContent() {
     [
       expenses,
       spendingBudgetConfig,
-      spendingBudgetEntries,
+      reconciledBudgetEntries,
       displayCurrency,
       exchangeRates,
       todayDate,
@@ -2468,7 +2639,7 @@ function AppContent() {
     const entryId = budgetListItem?.budget_entry_id;
     if (!entryId) return;
     if (entryId.startsWith('budget-inc-')) {
-      const linkedIncome = incomes.find(
+      const linkedIncome = reconciledIncomes.find(
         (inc) => inc.linked_budget_entry_id === entryId
       );
       if (linkedIncome) {
@@ -2524,7 +2695,13 @@ function AppContent() {
   }
 
   function handleOpenIncomeModal(income = null) {
-    setEditingIncome(income && !income.nativeEvent ? income : null);
+    if (income && !income.nativeEvent) {
+      const reconciled =
+        reconciledIncomes.find((item) => item.id === income.id) || income;
+      setEditingIncome(reconciled);
+    } else {
+      setEditingIncome(null);
+    }
     setIncomeModalOpen(true);
   }
 
@@ -2712,7 +2889,7 @@ function AppContent() {
               }
             >
               <IncomeSection
-                incomes={incomes}
+                incomes={reconciledIncomes}
                 incomeStats={incomeStats}
                 savingsGoals={savingsGoals}
                 displayCurrency={displayCurrency}
@@ -2736,7 +2913,7 @@ function AppContent() {
               <BudgetBreakdownSection
                 budgetBreakdown={budgetBreakdown}
                 budgetConfig={spendingBudgetConfig}
-                budgetEntries={spendingBudgetEntries}
+                budgetEntries={reconciledBudgetEntries}
                 cycleHistory={budgetCycleHistory}
                 displayCurrency={displayCurrency}
                 exchangeRates={exchangeRates}
@@ -3027,7 +3204,7 @@ function AppContent() {
         initialWeekRange={monthlyBudgetWeekRange}
         initialEntryId={monthlyBudgetInitialEntryId}
         budgetConfig={spendingBudgetConfig}
-        budgetEntries={spendingBudgetEntries}
+        budgetEntries={reconciledBudgetEntries}
         budgetBreakdown={budgetBreakdown}
         displayCurrency={displayCurrency}
         exchangeRates={exchangeRates}
@@ -3073,7 +3250,7 @@ function AppContent() {
         filteredExpenses={filteredExpenses}
         allExpenses={expenses}
         savingsGoals={savingsGoals}
-        incomes={incomes}
+        incomes={reconciledIncomes}
         displayCurrency={displayCurrency}
         exchangeRates={exchangeRates}
         onClose={() => setExportModalOpen(false)}

@@ -727,6 +727,125 @@ export function resolveActiveBudgetPeriod(
   };
 }
 
+/**
+ * Resolves which budget cycle (active cycle or an archived cycle in `history`)
+ * should own a budget entry for `entryDate`.
+ */
+export function resolveTargetBudgetCycleForDate(
+  budgetConfig,
+  entryDate,
+  today = getTodayLocalDate()
+) {
+  const activePeriod = resolveActiveBudgetPeriod(budgetConfig, today);
+  const activeCycleId = budgetConfig?.cycle_id || null;
+
+  if (
+    entryDate &&
+    ((activePeriod.isOpenEnded && entryDate >= activePeriod.startDate) ||
+      (entryDate >= activePeriod.startDate && entryDate <= activePeriod.endDate))
+  ) {
+    return {
+      cycleId: activeCycleId,
+      isArchived: false,
+      closedAt: null,
+    };
+  }
+
+  const history = Array.isArray(budgetConfig?.history)
+    ? budgetConfig.history
+    : [];
+  if (entryDate && history.length > 0) {
+    const sortedHistory = [...history].sort((a, b) => {
+      const endCmp = String(b?.end_date || '').localeCompare(
+        String(a?.end_date || '')
+      );
+      if (endCmp !== 0) return endCmp;
+      return String(b?.closed_at || '').localeCompare(
+        String(a?.closed_at || '')
+      );
+    });
+    const matched = sortedHistory.find(
+      (cycle) =>
+        cycle?.id &&
+        cycle?.start_date &&
+        cycle?.end_date &&
+        entryDate >= cycle.start_date &&
+        entryDate <= cycle.end_date
+    );
+    if (matched) {
+      return {
+        cycleId: matched.id,
+        isArchived: true,
+        closedAt:
+          matched.closed_at && entryDate === matched.end_date
+            ? matched.closed_at
+            : null,
+      };
+    }
+  }
+
+  return {
+    cycleId:
+      budgetConfig?.period_type === 'ongoing' ||
+      budgetConfig?.period_type === 'custom'
+        ? activeCycleId
+        : null,
+    isArchived: false,
+    closedAt: null,
+  };
+}
+
+/**
+ * Re-homes any budget entries that were stamped with the active cycle's `cycle_id`
+ * despite having an `entry_date` strictly before the active cycle's `startDate`
+ * into the matching archived cycle in `history`.
+ */
+export function reconcileOrphanedBudgetEntries(
+  entries = [],
+  budgetConfig,
+  today = getTodayLocalDate()
+) {
+  if (!Array.isArray(entries) || entries.length === 0) return entries;
+  const activeCycleId = budgetConfig?.cycle_id || null;
+  const history = Array.isArray(budgetConfig?.history)
+    ? budgetConfig.history
+    : [];
+  if (!activeCycleId || history.length === 0) return entries;
+
+  const activePeriod = resolveActiveBudgetPeriod(budgetConfig, today);
+  let changed = false;
+
+  const next = entries.map((entry) => {
+    if (
+      !entry?.entry_date ||
+      entry.cycle_id !== activeCycleId ||
+      entry.entry_date >= activePeriod.startDate
+    ) {
+      return entry;
+    }
+    const target = resolveTargetBudgetCycleForDate(
+      budgetConfig,
+      entry.entry_date,
+      today
+    );
+    if (
+      !target.isArchived ||
+      !target.cycleId ||
+      target.cycleId === entry.cycle_id
+    ) {
+      return entry;
+    }
+    changed = true;
+    return {
+      ...entry,
+      cycle_id: target.cycleId,
+      ...(target.closedAt ? { created_at: target.closedAt } : {}),
+    };
+  });
+
+  return changed ? next : entries;
+}
+
 function passesCycleTimestampBounds(
   itemDate,
   createdAt,
@@ -1830,6 +1949,67 @@ export function filterIncomes(incomes = [], { month = 'ALL', search = '' } = {})
     }
     return true;
   });
+}
+
+/**
+ * Reconciles income split metadata (savings goal, savings source, and saved amount)
+ * against any linked Savings deposit in `expenses`, ensuring UI and edit modals reflect
+ * edits made directly to the linked deposit.
+ */
+export function reconcileIncomesWithLinkedExpenses(incomes = [], expenses = []) {
+  if (!Array.isArray(incomes) || incomes.length === 0) return incomes;
+  if (!Array.isArray(expenses) || expenses.length === 0) return incomes;
+
+  const expenseById = new Map(
+    expenses.filter((exp) => exp?.id).map((exp) => [exp.id, exp])
+  );
+  let changed = false;
+
+  const next = incomes.map((inc) => {
+    const linkedId = inc?.linked_savings_expense_id;
+    if (!linkedId) return inc;
+    const linkedExp = expenseById.get(linkedId);
+    if (
+      !linkedExp ||
+      linkedExp.category !== 'Savings' ||
+      linkedExp.savings_type === 'withdrawal'
+    ) {
+      return inc;
+    }
+
+    const nextGoalId = linkedExp.savings_goal_id || null;
+    const nextSource =
+      linkedExp.savings_source === 'monthly' ? 'monthly' : 'extra';
+    const linkedAmt = Number(linkedExp.amount || 0);
+    const spendingAmt = Number(inc.spending_amount || 0);
+    const totalAmt = Number(inc.amount || 0);
+    const currentSavedAmt = Number(inc.saved_amount || 0);
+    const nextSavedAmt =
+      linkedExp.currency === inc.currency &&
+      Number.isFinite(linkedAmt) &&
+      linkedAmt > 0 &&
+      linkedAmt + spendingAmt <= totalAmt + 0.0001
+        ? Number(linkedAmt.toFixed(4))
+        : currentSavedAmt;
+
+    if (
+      (inc.savings_goal_id || null) === nextGoalId &&
+      inc.savings_source === nextSource &&
+      currentSavedAmt === nextSavedAmt
+    ) {
+      return inc;
+    }
+
+    changed = true;
+    return {
+      ...inc,
+      savings_goal_id: nextGoalId,
+      savings_source: nextSource,
+      saved_amount: nextSavedAmt,
+    };
+  });
+
+  return changed ? next : incomes;
 }
 
 /**

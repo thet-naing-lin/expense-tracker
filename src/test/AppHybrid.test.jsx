@@ -12,6 +12,9 @@ const mockState = {
     user: { id: 'hybrid-user-1', email: 'hybrid@example.com' },
   },
   serverExpenses: [],
+  serverIncomes: [],
+  serverGoals: [],
+  serverSettings: null,
   insertedPayloads: [],
 };
 
@@ -65,7 +68,7 @@ function makeChain(table) {
     }
     if (table === 'user_settings') {
       return {
-        data: {
+        data: mockState.serverSettings || {
           user_id: 'hybrid-user-1',
           display_currency: 'USD',
           exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
@@ -84,6 +87,12 @@ function makeChain(table) {
         },
         error: null,
       };
+    }
+    if (table === 'savings_goals') {
+      return { data: mockState.serverGoals, error: null };
+    }
+    if (table === 'incomes') {
+      return { data: mockState.serverIncomes, error: null };
     }
     return { data: [], error: null };
   }
@@ -133,6 +142,9 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
         updated_at: '2026-12-07T08:00:00.000Z',
       },
     ];
+    mockState.serverIncomes = [];
+    mockState.serverGoals = [];
+    mockState.serverSettings = null;
     mockState.insertedPayloads = [];
     Object.defineProperty(globalThis.navigator, 'onLine', {
       configurable: true,
@@ -239,5 +251,135 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
 
     expect((await screen.findAllByText('Cached offline taxi')).length).toBeGreaterThan(0);
     expect(screen.getByTestId('offline-status-badge')).toBeInTheDocument();
+  });
+
+  it('reconciles out-of-sync server income with its linked savings deposit when opening Edit Income', async () => {
+    mockState.serverGoals = [
+      {
+        id: 'goal-macbook',
+        user_id: 'hybrid-user-1',
+        name: 'Upgrade to Macbook 24 GB / 1 TB',
+        target_amount: '4000000.0000',
+        currency: 'MMK',
+        color: '#06b6d4',
+        created_at: '2026-12-01T00:00:00.000Z',
+        updated_at: '2026-12-01T00:00:00.000Z',
+      },
+    ];
+    mockState.serverExpenses = [
+      {
+        id: 'exp-dec7-sav',
+        user_id: 'hybrid-user-1',
+        amount: '20000.0000',
+        currency: 'MMK',
+        category: 'Savings',
+        expense_date: '2026-12-07',
+        note: 'Pocket Money: Counter 40k',
+        savings_goal_id: 'goal-macbook',
+        savings_type: 'deposit',
+        savings_source: 'monthly',
+        created_at: '2026-12-07T08:00:00.000Z',
+        updated_at: '2026-12-07T09:00:00.000Z',
+      },
+    ];
+    mockState.serverIncomes = [
+      {
+        id: 'inc-dec7',
+        user_id: 'hybrid-user-1',
+        amount: '40000.0000',
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-07',
+        note: 'Counter 40k',
+        saved_amount: '20000.0000',
+        spending_amount: '20000.0000',
+        savings_source: 'monthly',
+        savings_goal_id: null,
+        linked_savings_expense_id: 'exp-dec7-sav',
+        linked_budget_entry_id: 'budget-inc-dec7',
+        created_at: '2026-12-07T08:00:00.000Z',
+        updated_at: '2026-12-07T08:00:00.000Z',
+      },
+    ];
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const incomeSection = await screen.findByRole('region', {
+      name: /income & splits/i,
+    });
+    expect(
+      await within(incomeSection).findByText(/→ Upgrade to Macbook 24 GB \/ 1 TB/i)
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(incomeSection).getByRole('button', {
+        name: /edit income pocket money/i,
+      })
+    );
+    const editIncomeDialog = screen.getByRole('dialog', {
+      name: /edit income/i,
+    });
+    expect(
+      within(editIncomeDialog).getByRole('combobox', {
+        name: /savings goal \/ pot/i,
+      })
+    ).toHaveTextContent(/Upgrade to Macbook 24 GB \/ 1 TB \(MMK\)/i);
+  });
+
+  it('re-homes orphaned prior-date income budget splits into their matching past budget cycle', async () => {
+    mockState.serverExpenses = [];
+    mockState.serverSettings = {
+      user_id: 'hybrid-user-1',
+      display_currency: 'MMK',
+      exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+      monthly_savings_goal: 0,
+      monthly_savings_goal_currency: 'MMK',
+      monthly_spending_budget: 0,
+      monthly_spending_budget_currency: 'MMK',
+      spending_budget_config: {
+        period_type: 'ongoing',
+        start_date: '2026-12-12',
+        end_date: null,
+        cycle_id: 'cycle-active',
+        history: [
+          {
+            id: 'cycle-past',
+            period_type: 'ongoing',
+            start_date: '2026-12-05',
+            end_date: '2026-12-12',
+            closed_reason: 'used_up',
+          },
+        ],
+      },
+      spending_budget_entries: [
+        {
+          id: 'budget-inc-dec10',
+          amount: 10000,
+          currency: 'MMK',
+          entry_date: '2026-12-10',
+          note: 'Pocket Money (spending split)',
+          cycle_id: 'cycle-active',
+        },
+      ],
+      custom_categories: [],
+      updated_at: '2026-12-12T00:00:00.000Z',
+    };
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const breakdownSection = await screen.findByRole('region', {
+      name: /week & day budget breakdown/i,
+    });
+
+    const viewBtn = await within(breakdownSection).findByRole('button', {
+      name: /^view$/i,
+    });
+    await user.click(viewBtn);
+
+    expect(
+      await within(breakdownSection).findByText(/\+10,000 MMK added/i)
+    ).toBeInTheDocument();
   });
 });
