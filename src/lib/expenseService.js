@@ -94,6 +94,65 @@ export const DEFAULT_BUDGET_CONFIG = {
   end_date: null,
 };
 
+const VALID_CYCLE_CLOSE_REASONS = new Set(['used_up', 'manual', 'switched']);
+
+export function normalizeBudgetHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  const result = [];
+  const seenIds = new Set();
+
+  for (const item of raw) {
+    if (result.length >= 100) break;
+    const startDate =
+      typeof item?.start_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.start_date)
+        ? item.start_date
+        : null;
+    const endDate =
+      typeof item?.end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.end_date)
+        ? item.end_date
+        : null;
+    if (!startDate || !endDate || endDate < startDate) continue;
+
+    const periodType = VALID_BUDGET_PERIOD_TYPES.has(item?.period_type)
+      ? item.period_type
+      : 'ongoing';
+    const rawId = String(item?.id ?? '').trim();
+    const id = rawId && !seenIds.has(rawId) ? rawId : `cycle-${result.length + 1}`;
+    seenIds.add(id);
+
+    const closedReason = VALID_CYCLE_CLOSE_REASONS.has(item?.closed_reason)
+      ? item.closed_reason
+      : 'manual';
+
+    const entry = {
+      id,
+      period_type: periodType,
+      start_date: startDate,
+      end_date: endDate,
+      closed_reason: closedReason,
+    };
+
+    if (typeof item?.started_at === 'string' && item.started_at.trim()) {
+      entry.started_at = item.started_at.trim();
+    }
+    if (typeof item?.closed_at === 'string' && item.closed_at.trim()) {
+      entry.closed_at = item.closed_at.trim();
+    }
+    const label = String(item?.label ?? '').trim().slice(0, 80);
+    if (label) {
+      entry.label = label;
+    }
+
+    result.push(entry);
+  }
+
+  return result.sort((a, b) => {
+    const endCmp = b.end_date.localeCompare(a.end_date);
+    if (endCmp !== 0) return endCmp;
+    return String(b.closed_at || '').localeCompare(String(a.closed_at || ''));
+  });
+}
+
 export function normalizeBudgetConfig(raw) {
   let periodType = VALID_BUDGET_PERIOD_TYPES.has(raw?.period_type)
     ? raw.period_type
@@ -109,11 +168,22 @@ export function normalizeBudgetConfig(raw) {
     typeof raw?.end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.end_date)
       ? raw.end_date
       : null;
-  return {
+  const normalized = {
     period_type: periodType,
     start_date: startDate,
     end_date: endDate,
   };
+  if (typeof raw?.cycle_id === 'string' && raw.cycle_id.trim()) {
+    normalized.cycle_id = raw.cycle_id.trim();
+  }
+  if (typeof raw?.started_at === 'string' && raw.started_at.trim()) {
+    normalized.started_at = raw.started_at.trim();
+  }
+  const history = normalizeBudgetHistory(raw?.history);
+  if (history.length > 0) {
+    normalized.history = history;
+  }
+  return normalized;
 }
 
 export function normalizeBudgetEntries(raw) {
@@ -139,14 +209,18 @@ export function normalizeBudgetEntries(raw) {
     const id = rawId && !seenIds.has(rawId) ? rawId : `budget-${result.length + 1}`;
     seenIds.add(id);
 
-    result.push({
+    const normalizedEntry = {
       id,
       amount: Number(amount.toFixed(4)),
       currency,
       entry_date: entryDate,
       note: String(item?.note ?? '').trim().slice(0, 200),
       created_at: item?.created_at || null,
-    });
+    };
+    if (typeof item?.cycle_id === 'string' && item.cycle_id.trim()) {
+      normalizedEntry.cycle_id = item.cycle_id.trim();
+    }
+    result.push(normalizedEntry);
   }
 
   return result.sort((a, b) => {

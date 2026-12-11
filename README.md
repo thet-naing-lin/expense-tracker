@@ -2,6 +2,8 @@
 
 A clean, mobile-first personal expense tracker built with **React (Vite)**, **Tailwind CSS**, **Recharts**, **Lucide React**, and **Supabase (Auth + PostgreSQL)**. Runs 100% free on Supabase & Vercel free tiers and syncs expenses and custom exchange rates seamlessly across phone and desktop.
 
+> 📖 **Using the app?** Read the [User Manual](./docs/USER_MANUAL.md) for step-by-step guidance.
+
 ## Features
 
 - **Authentication & Data Isolation**: Email/password sign-up and sign-in via Supabase Auth with PostgreSQL **Row Level Security (RLS)** so users can only view, insert, update, and delete their own records.

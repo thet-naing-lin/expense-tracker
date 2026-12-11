@@ -295,6 +295,45 @@ describe('expenseService Supabase layer', () => {
     expect(
       normalizeBudgetConfig({ period_type: 'invalid', start_date: 'bad' })
     ).toEqual({ period_type: 'monthly', start_date: null, end_date: null });
+
+    expect(
+      normalizeBudgetConfig({
+        period_type: 'ongoing',
+        start_date: '2026-12-11',
+        cycle_id: 'cycle-2',
+        started_at: '2026-12-11T12:00:00.000Z',
+        history: [
+          {
+            id: 'cycle-1',
+            period_type: 'ongoing',
+            start_date: '2026-12-05',
+            end_date: '2026-12-11',
+            closed_reason: 'used_up',
+          },
+          {
+            id: 'bad-cycle',
+            period_type: 'ongoing',
+            start_date: '2026-12-10',
+            end_date: '2026-12-05',
+          },
+        ],
+      })
+    ).toEqual({
+      period_type: 'ongoing',
+      start_date: '2026-12-11',
+      end_date: null,
+      cycle_id: 'cycle-2',
+      started_at: '2026-12-11T12:00:00.000Z',
+      history: [
+        {
+          id: 'cycle-1',
+          period_type: 'ongoing',
+          start_date: '2026-12-05',
+          end_date: '2026-12-11',
+          closed_reason: 'used_up',
+        },
+      ],
+    });
     expect(
       normalizeBudgetEntries([
         { id: 'b2', amount: -5, currency: 'MMK', entry_date: '2026-12-01' },

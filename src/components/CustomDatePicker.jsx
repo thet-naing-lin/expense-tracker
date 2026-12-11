@@ -48,6 +48,11 @@ export function CustomDatePicker({
   onChange,
   disabled = false,
   align = 'right',
+  size = 'lg',
+  placeholder = '',
+  allowClear = false,
+  clearLabel = '',
+  defaultViewMonth = '',
   className = '',
 }) {
   const { t, locale } = useI18n();
@@ -56,16 +61,20 @@ export function CustomDatePicker({
   const triggerRef = useRef(null);
 
   const [open, setOpen] = useState(false);
-  const initial = parseDateParts(value);
+  const fallbackMonthValue =
+    !value && typeof defaultViewMonth === 'string' && /^\d{4}-\d{2}$/.test(defaultViewMonth)
+      ? `${defaultViewMonth}-01`
+      : '';
+  const initial = parseDateParts(value || fallbackMonthValue);
   const [viewYear, setViewYear] = useState(initial.year);
   const [viewMonth, setViewMonth] = useState(initial.monthIndex);
 
   useEffect(() => {
     if (!open) return;
-    const parts = parseDateParts(value);
+    const parts = parseDateParts(value || fallbackMonthValue);
     setViewYear(parts.year);
     setViewMonth(parts.monthIndex);
-  }, [open, value]);
+  }, [open, value, fallbackMonthValue]);
 
   const handleClose = useCallback(() => setOpen(false), []);
 
@@ -106,7 +115,9 @@ export function CustomDatePicker({
 
   const displayLabel = value
     ? formatExpenseDate(value, locale)
-    : t('selectDateLabel');
+    : placeholder || t('selectDateLabel');
+
+  const sizeClasses = size === 'md' ? 'h-10 px-3' : 'h-11 px-3.5';
 
   return (
     <>
@@ -122,7 +133,7 @@ export function CustomDatePicker({
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}
-        className={`inline-flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3.5 text-sm font-medium transition focus:outline-none ${
+        className={`inline-flex ${sizeClasses} w-full items-center justify-between gap-2 rounded-xl border text-sm font-medium transition focus:outline-none ${
           disabled
             ? 'cursor-not-allowed opacity-60'
             : 'cursor-pointer hover:border-slate-300 dark:hover:border-slate-600'
@@ -226,7 +237,7 @@ export function CustomDatePicker({
         </div>
 
         {/* Quick Footer */}
-        <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
           <button
             type="button"
             onClick={() => handleSelectDate(todayStr)}
@@ -234,9 +245,19 @@ export function CustomDatePicker({
           >
             {t('todayBtn')}
           </button>
-          <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-            {formatExpenseDate(todayStr, locale)}
-          </span>
+          {allowClear && value ? (
+            <button
+              type="button"
+              onClick={() => handleSelectDate('')}
+              className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              {clearLabel || t('allDays')}
+            </button>
+          ) : (
+            <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+              {formatExpenseDate(todayStr, locale)}
+            </span>
+          )}
         </div>
       </FloatingPopover>
     </>

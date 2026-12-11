@@ -69,7 +69,8 @@ export function formatDailyHeadingDate(dateStr, locale = 'en-US') {
 export function getAvailableMonths(
   expenses,
   currentMonth = getCurrentYearMonth(),
-  incomes = []
+  incomes = [],
+  budgetEntries = []
 ) {
   const months = new Set([currentMonth]);
   for (const exp of expenses) {
@@ -82,11 +83,214 @@ export function getAvailableMonths(
       months.add(inc.income_date.slice(0, 7));
     }
   }
+  for (const entry of budgetEntries) {
+    if (entry?.entry_date && entry.entry_date.length >= 7) {
+      months.add(entry.entry_date.slice(0, 7));
+    }
+  }
   return Array.from(months).sort((a, b) => b.localeCompare(a));
 }
 
 export function isSavingsEntry(expense) {
   return expense?.category === 'Savings';
+}
+
+export function isBudgetEntry(entry) {
+  return Boolean(entry?.is_budget_entry);
+}
+
+export function isIncomeSplitEntry(entry) {
+  return Boolean(entry?.is_income_split);
+}
+
+/**
+ * Projects `spending_budget_entries` into read-only display records for the Expense List
+ * without writing duplicate rows into the `expenses` store.
+ */
+export function buildBudgetListItems(budgetEntries = []) {
+  if (!Array.isArray(budgetEntries) || budgetEntries.length === 0) return [];
+  const items = [];
+  for (const entry of budgetEntries) {
+    const amount = Number(entry?.amount);
+    if (!entry?.id || !entry?.entry_date || !Number.isFinite(amount) || amount <= 0) {
+      continue;
+    }
+    const idStr = String(entry.id);
+    const budgetSource = idStr.startsWith('budget-inc-')
+      ? 'income'
+      : idStr.startsWith('budget-sav-')
+        ? 'savings'
+        : 'manual';
+    items.push({
+      id: `budget-list-${idStr}`,
+      budget_entry_id: idStr,
+      is_budget_entry: true,
+      budget_source: budgetSource,
+      amount,
+      currency: entry.currency || 'USD',
+      category: 'Budget',
+      expense_date: entry.entry_date,
+      note: entry.note || '',
+      created_at: entry.created_at || entry.entry_date,
+      cycle_id: entry.cycle_id || null,
+    });
+  }
+  return items;
+}
+
+/**
+ * Merges filtered expenses and projected budget entries in newest-first chronological order,
+ * combining linked Income splits (Savings deposit + Budget top-up) into one row and folding
+ * Savings withdrawal budget top-ups onto their withdrawal row when both halves are visible.
+ */
+export function mergeExpenseAndBudgetListItems(
+  expenseItems = [],
+  budgetItems = [],
+  incomes = []
+) {
+  if (!Array.isArray(budgetItems) || budgetItems.length === 0) {
+    return expenseItems;
+  }
+
+  const budgetById = new Map();
+  for (const item of budgetItems) {
+    if (item?.budget_entry_id) {
+      budgetById.set(item.budget_entry_id, item);
+    }
+  }
+
+  const expenseById = new Map();
+  for (const exp of expenseItems) {
+    if (exp?.id) {
+      expenseById.set(exp.id, exp);
+    }
+  }
+
+  const consumedBudgetIds = new Set();
+  const combinedItemsByExpenseId = new Map();
+
+  if (Array.isArray(incomes) && incomes.length > 0) {
+    for (const income of incomes) {
+      const savId = income?.linked_savings_expense_id;
+      const budId = income?.linked_budget_entry_id;
+      if (!savId || !budId) continue;
+
+      const savExp = expenseById.get(savId);
+      const budItem = budgetById.get(budId);
+      if (!savExp || !budItem || consumedBudgetIds.has(budId)) continue;
+      if ((savExp.expense_date || '') !== (budItem.expense_date || '')) continue;
+
+      consumedBudgetIds.add(budId);
+      const sameCurrency = savExp.currency === budItem.currency;
+      const combinedCreatedAt =
+        (savExp.created_at || '') >= (budItem.created_at || '')
+          ? savExp.created_at
+          : budItem.created_at;
+
+      combinedItemsByExpenseId.set(savId, {
+        id: `income-split-${income.id}`,
+        is_income_split: true,
+        income_id: income.id,
+        income,
+        income_source: income.source || '',
+        category: 'Income',
+        expense_date: savExp.expense_date || income.income_date,
+        created_at: combinedCreatedAt || savExp.expense_date,
+        note: savExp.note || budItem.note || income.note || '',
+        currency: savExp.currency,
+        amount: sameCurrency
+          ? Number(
+              (Number(savExp.amount || 0) + Number(budItem.amount || 0)).toFixed(
+                4
+              )
+            )
+          : Number(savExp.amount || 0),
+        saved_amount: Number(savExp.amount || 0),
+        saved_currency: savExp.currency,
+        budget_amount: Number(budItem.amount || 0),
+        budget_currency: budItem.currency,
+        savings_source:
+          savExp.savings_source || income.savings_source || 'extra',
+        savings_goal_id:
+          savExp.savings_goal_id || income.savings_goal_id || null,
+        linked_savings_expense_id: savId,
+        linked_budget_entry_id: budId,
+      });
+    }
+  }
+
+  const foldedBudgetByExpenseId = new Map();
+  const claimedSavExpenseIds = new Set(
+    expenseItems
+      .filter(
+        (exp) =>
+          exp?.category === 'Savings' &&
+          exp?.savings_type === 'withdrawal' &&
+          budgetById.has(`budget-sav-${exp.id}`)
+      )
+      .map((exp) => exp.id)
+  );
+
+  for (const exp of expenseItems) {
+    if (
+      !exp ||
+      combinedItemsByExpenseId.has(exp.id) ||
+      exp.category !== 'Savings' ||
+      exp.savings_type !== 'withdrawal'
+    ) {
+      continue;
+    }
+
+    let matchedBudget = budgetById.get(`budget-sav-${exp.id}`) || null;
+    if (!matchedBudget) {
+      matchedBudget =
+        budgetItems.find(
+          (b) =>
+            !consumedBudgetIds.has(b.budget_entry_id) &&
+            b.budget_entry_id?.startsWith('budget-sav-') &&
+            !claimedSavExpenseIds.has(
+              b.budget_entry_id.slice('budget-sav-'.length)
+            ) &&
+            b.expense_date === exp.expense_date &&
+            Number(b.amount) === Number(exp.amount) &&
+            b.currency === exp.currency
+        ) || null;
+    }
+
+    if (matchedBudget && !consumedBudgetIds.has(matchedBudget.budget_entry_id)) {
+      consumedBudgetIds.add(matchedBudget.budget_entry_id);
+      foldedBudgetByExpenseId.set(exp.id, matchedBudget);
+    }
+  }
+
+  const result = [];
+  for (const exp of expenseItems) {
+    if (combinedItemsByExpenseId.has(exp.id)) {
+      result.push(combinedItemsByExpenseId.get(exp.id));
+    } else if (foldedBudgetByExpenseId.has(exp.id)) {
+      const folded = foldedBudgetByExpenseId.get(exp.id);
+      result.push({
+        ...exp,
+        funded_budget_amount: Number(folded.amount || 0),
+        funded_budget_currency: folded.currency || exp.currency,
+        linked_budget_entry_id: folded.budget_entry_id,
+      });
+    } else {
+      result.push(exp);
+    }
+  }
+
+  for (const bud of budgetItems) {
+    if (!consumedBudgetIds.has(bud.budget_entry_id)) {
+      result.push(bud);
+    }
+  }
+
+  return result.sort((a, b) => {
+    const dateCmp = (b?.expense_date || '').localeCompare(a?.expense_date || '');
+    if (dateCmp !== 0) return dateCmp;
+    return (b?.created_at || '').localeCompare(a?.created_at || '');
+  });
 }
 
 export function getSavingsSource(expense) {
@@ -523,6 +727,79 @@ export function resolveActiveBudgetPeriod(
   };
 }
 
+function passesCycleTimestampBounds(
+  itemDate,
+  createdAt,
+  { startDate, endDate, startedAt = null, closedAt = null }
+) {
+  if (!createdAt) return true;
+  const createdMs = Date.parse(createdAt);
+  if (!Number.isFinite(createdMs)) return true;
+
+  if (startedAt && itemDate === startDate) {
+    const startedMs = Date.parse(startedAt);
+    if (
+      Number.isFinite(startedMs) &&
+      getTodayLocalDate(new Date(startedMs)) === startDate &&
+      createdMs < startedMs
+    ) {
+      return false;
+    }
+  }
+
+  if (closedAt && itemDate === endDate) {
+    const closedMs = Date.parse(closedAt);
+    if (
+      Number.isFinite(closedMs) &&
+      getTodayLocalDate(new Date(closedMs)) === endDate &&
+      createdMs > closedMs
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function filterBudgetEntriesForCycle(
+  entries,
+  { startDate, endDate, cycleId = null, startedAt = null, closedAt = null }
+) {
+  return (Array.isArray(entries) ? entries : []).filter((entry) => {
+    if (!entry?.entry_date) return false;
+    if (entry.cycle_id) {
+      if (!cycleId || entry.cycle_id !== cycleId) return false;
+      return entry.entry_date >= startDate && entry.entry_date <= endDate;
+    }
+    if (entry.entry_date < startDate || entry.entry_date > endDate) {
+      return false;
+    }
+    return passesCycleTimestampBounds(entry.entry_date, entry.created_at, {
+      startDate,
+      endDate,
+      startedAt,
+      closedAt,
+    });
+  });
+}
+
+export function filterExpensesForCycle(
+  allExpenses,
+  { startDate, endDate, startedAt = null, closedAt = null }
+) {
+  return (Array.isArray(allExpenses) ? allExpenses : []).filter((exp) => {
+    if (isSavingsEntry(exp)) return false;
+    const dateStr = exp?.expense_date;
+    if (!dateStr || dateStr < startDate || dateStr > endDate) return false;
+    return passesCycleTimestampBounds(dateStr, exp.created_at, {
+      startDate,
+      endDate,
+      startedAt,
+      closedAt,
+    });
+  });
+}
+
 /**
  * Sums budget entries whose entry_date falls inside [startDate, endDate] in displayCurrency.
  */
@@ -531,26 +808,27 @@ export function sumBudgetEntriesInPeriod(
   startDate,
   endDate,
   displayCurrency,
-  exchangeRates
+  exchangeRates,
+  options = {}
 ) {
-  return (Array.isArray(entries) ? entries : []).reduce((acc, item) => {
-    if (
-      !item?.entry_date ||
-      item.entry_date < startDate ||
-      item.entry_date > endDate
-    ) {
-      return acc;
-    }
-    return (
+  const matching = filterBudgetEntriesForCycle(entries, {
+    startDate,
+    endDate,
+    cycleId: options?.cycleId || null,
+    startedAt: options?.startedAt || null,
+    closedAt: options?.closedAt || null,
+  });
+  return matching.reduce(
+    (acc, item) =>
       acc +
-      convertAmount(item.amount, item.currency, displayCurrency, exchangeRates)
-    );
-  }, 0);
+      convertAmount(item.amount, item.currency, displayCurrency, exchangeRates),
+    0
+  );
 }
 
 /**
  * Computes period spending, cumulative budget increases, week-by-week buckets,
- * and day-by-day ledger balances for the active budget cycle.
+ * and day-by-day ledger balances for the active (or archived) budget cycle.
  */
 export function calculatePeriodBudgetBreakdown({
   allExpenses = [],
@@ -562,26 +840,62 @@ export function calculatePeriodBudgetBreakdown({
   exchangeRates,
   today = getTodayLocalDate(),
   locale = 'en-US',
+  cycleOverride = null,
 } = {}) {
+  const isArchived = Boolean(cycleOverride);
+  const activeCycleId = isArchived
+    ? cycleOverride?.id || null
+    : budgetConfig?.cycle_id || null;
+  const startedAt = isArchived
+    ? cycleOverride?.started_at || null
+    : budgetConfig?.started_at || null;
+  const closedAt = isArchived ? cycleOverride?.closed_at || null : null;
+
   const entryDates = (Array.isArray(budgetEntries) ? budgetEntries : [])
+    .filter((e) => !e?.cycle_id || (activeCycleId && e.cycle_id === activeCycleId))
     .map((e) => e?.entry_date)
     .filter(Boolean);
-  const period = resolveActiveBudgetPeriod(budgetConfig, today, entryDates);
+
+  const period = isArchived
+    ? {
+        periodType: cycleOverride.period_type || 'ongoing',
+        isOpenEnded: false,
+        isArchived: true,
+        startDate: cycleOverride.start_date,
+        endDate: cycleOverride.end_date,
+        totalDays: Math.max(
+          1,
+          diffLocalDays(cycleOverride.start_date, cycleOverride.end_date) + 1
+        ),
+        cycleId: activeCycleId,
+        startedAt,
+        closedAt,
+        closedReason: cycleOverride.closed_reason || 'manual',
+      }
+    : {
+        ...resolveActiveBudgetPeriod(budgetConfig, today, entryDates),
+        isArchived: false,
+        cycleId: activeCycleId,
+        startedAt,
+        closedAt: null,
+      };
+
   const { startDate, endDate, totalDays, periodType, isOpenEnded = false } =
     period;
 
-  const entriesInPeriod = (Array.isArray(budgetEntries) ? budgetEntries : []).filter(
-    (entry) =>
-      entry?.entry_date &&
-      entry.entry_date >= startDate &&
-      entry.entry_date <= endDate
-  );
+  const entriesInPeriod = filterBudgetEntriesForCycle(budgetEntries, {
+    startDate,
+    endDate,
+    cycleId: activeCycleId,
+    startedAt,
+    closedAt,
+  });
 
   // Backward compatibility: if no entries array exists yet, fall back to legacy single amount
   const hasStoredEntries =
     Array.isArray(budgetEntries) && budgetEntries.length > 0;
   const effectiveEntries =
-    !hasStoredEntries && Number(legacyMonthlyBudget) > 0
+    !isArchived && !hasStoredEntries && Number(legacyMonthlyBudget) > 0
       ? [
           {
             id: 'legacy-budget',
@@ -604,10 +918,15 @@ export function calculatePeriodBudgetBreakdown({
   const spentCountByDay = new Map();
   let totalSpentCount = 0;
 
-  for (const exp of allExpenses) {
-    if (isSavingsEntry(exp)) continue;
-    const dateStr = exp?.expense_date;
-    if (!dateStr || dateStr < startDate || dateStr > endDate) continue;
+  const cycleExpenses = filterExpensesForCycle(allExpenses, {
+    startDate,
+    endDate,
+    startedAt,
+    closedAt,
+  });
+
+  for (const exp of cycleExpenses) {
+    const dateStr = exp.expense_date;
     const converted = convertAmount(
       exp.amount,
       exp.currency,
@@ -722,21 +1041,24 @@ export function calculatePeriodBudgetBreakdown({
   const percentUsed = hasBudget ? (totalSpent / totalBudget) * 100 : 0;
 
   let daysRemaining = 0;
-  if (!isOpenEnded && today <= endDate) {
+  if (!isArchived && !isOpenEnded && today <= endDate) {
     const effectiveStart = today >= startDate ? today : startDate;
     daysRemaining = Math.max(1, diffLocalDays(effectiveStart, endDate) + 1);
   }
   const dailyAllowance =
-    !isOpenEnded && remaining > 0 && daysRemaining > 0
+    !isArchived && !isOpenEnded && remaining > 0 && daysRemaining > 0
       ? remaining / daysRemaining
       : 0;
 
-  const daysElapsed =
-    today >= startDate ? Math.max(1, diffLocalDays(startDate, today) + 1) : 0;
+  const daysElapsed = isArchived
+    ? totalDays
+    : today >= startDate
+      ? Math.max(1, diffLocalDays(startDate, today) + 1)
+      : 0;
   const avgDailySpend =
     daysElapsed > 0 && totalSpent > 0 ? totalSpent / daysElapsed : 0;
   const estimatedDaysLeft =
-    isOpenEnded && avgDailySpend > 0 && remaining > 0
+    !isArchived && isOpenEnded && avgDailySpend > 0 && remaining > 0
       ? Math.floor(remaining / avgDailySpend)
       : null;
   const estimatedRunOutDate =
@@ -748,6 +1070,9 @@ export function calculatePeriodBudgetBreakdown({
     period,
     periodType,
     isOpenEnded,
+    isArchived,
+    closedReason: period.closedReason || null,
+    totalDays,
     rangeLabel: formatDateRangeLabel(startDate, endDate, locale),
     entriesInPeriod: effectiveEntries,
     hasBudget,
@@ -769,6 +1094,120 @@ export function calculatePeriodBudgetBreakdown({
     weeks,
     days,
   };
+}
+
+/**
+ * Builds newest-first history of explicitly archived cycles plus prior monthly/weekly
+ * cycles that had recorded budget entries.
+ */
+export function buildBudgetCycleHistory({
+  allExpenses = [],
+  budgetConfig,
+  budgetEntries = [],
+  displayCurrency,
+  exchangeRates,
+  today = getTodayLocalDate(),
+  locale = 'en-US',
+} = {}) {
+  const archivedList = Array.isArray(budgetConfig?.history)
+    ? budgetConfig.history
+    : [];
+  const entries = Array.isArray(budgetEntries) ? budgetEntries : [];
+  const activePeriod = resolveActiveBudgetPeriod(budgetConfig, today);
+  const currentMonth = today.slice(0, 7);
+
+  const cycleDescriptors = archivedList.map((item) => ({
+    ...item,
+    isAutoDerived: false,
+  }));
+
+  const seenRanges = new Set(
+    cycleDescriptors.map((c) => `${c.start_date}..${c.end_date}`)
+  );
+
+  // Auto-discover prior monthly cycles when currently on monthly (or for untagged pre-active entries)
+  const periodType = budgetConfig?.period_type || 'monthly';
+  if (periodType === 'monthly') {
+    const monthsWithEntries = new Set();
+    for (const entry of entries) {
+      if (entry?.cycle_id || !entry?.entry_date) continue;
+      const ym = entry.entry_date.slice(0, 7);
+      if (ym < currentMonth) {
+        monthsWithEntries.add(ym);
+      }
+    }
+    for (const ym of monthsWithEntries) {
+      const [y, m] = ym.split('-').map(Number);
+      const lastDay = y && m ? new Date(y, m, 0).getDate() : 30;
+      const startDate = `${ym}-01`;
+      const endDate = `${ym}-${String(lastDay).padStart(2, '0')}`;
+      const rangeKey = `${startDate}..${endDate}`;
+      if (seenRanges.has(rangeKey)) continue;
+      seenRanges.add(rangeKey);
+      cycleDescriptors.push({
+        id: `auto-month-${ym}`,
+        period_type: 'monthly',
+        start_date: startDate,
+        end_date: endDate,
+        closed_reason: 'auto',
+        isAutoDerived: true,
+      });
+    }
+  } else if (periodType === 'weekly' && budgetConfig?.start_date) {
+    const anchor = budgetConfig.start_date;
+    const seenWeeks = new Set();
+    for (const entry of entries) {
+      if (entry?.cycle_id || !entry?.entry_date) continue;
+      if (entry.entry_date < anchor || entry.entry_date >= activePeriod.startDate) {
+        continue;
+      }
+      const idx = Math.floor(diffLocalDays(anchor, entry.entry_date) / 7);
+      const startDate = addDaysToLocalDate(anchor, idx * 7);
+      const endDate = addDaysToLocalDate(startDate, 6);
+      const rangeKey = `${startDate}..${endDate}`;
+      if (seenRanges.has(rangeKey) || seenWeeks.has(rangeKey)) continue;
+      seenWeeks.add(rangeKey);
+      cycleDescriptors.push({
+        id: `auto-week-${startDate}`,
+        period_type: 'weekly',
+        start_date: startDate,
+        end_date: endDate,
+        closed_reason: 'auto',
+        isAutoDerived: true,
+      });
+    }
+  }
+
+  const summaries = cycleDescriptors.map((cycle) => {
+    const breakdown = calculatePeriodBudgetBreakdown({
+      allExpenses,
+      budgetConfig,
+      budgetEntries: entries,
+      displayCurrency,
+      exchangeRates,
+      today,
+      locale,
+      cycleOverride: cycle,
+    });
+    return {
+      id: cycle.id,
+      periodType: cycle.period_type || 'ongoing',
+      startDate: cycle.start_date,
+      endDate: cycle.end_date,
+      startedAt: cycle.started_at || null,
+      closedAt: cycle.closed_at || null,
+      closedReason: cycle.closed_reason || 'manual',
+      label: cycle.label || '',
+      isAutoDerived: Boolean(cycle.isAutoDerived),
+      breakdown,
+    };
+  });
+
+  return summaries.sort((a, b) => {
+    const endCmp = b.endDate.localeCompare(a.endDate);
+    if (endCmp !== 0) return endCmp;
+    return String(b.closedAt || '').localeCompare(String(a.closedAt || ''));
+  });
 }
 
 /**
@@ -970,12 +1409,35 @@ export function groupExpensesByDate(expenses, displayCurrency, exchangeRates) {
         spentCount: 0,
         netSaved: 0,
         savingsCount: 0,
+        budgetAddedTotal: 0,
+        budgetCount: 0,
       };
       byDate.set(date, group);
       groups.push(group);
     }
 
     group.items.push(exp);
+
+    if (isIncomeSplitEntry(exp)) {
+      const savedConverted = convertAmount(
+        exp.saved_amount,
+        exp.saved_currency || exp.currency,
+        displayCurrency,
+        exchangeRates
+      );
+      const budgetConverted = convertAmount(
+        exp.budget_amount,
+        exp.budget_currency || exp.currency,
+        displayCurrency,
+        exchangeRates
+      );
+      group.savingsCount += 1;
+      group.netSaved += savedConverted;
+      group.budgetCount += 1;
+      group.budgetAddedTotal += budgetConverted;
+      continue;
+    }
+
     const converted = convertAmount(
       exp.amount,
       exp.currency,
@@ -983,10 +1445,22 @@ export function groupExpensesByDate(expenses, displayCurrency, exchangeRates) {
       exchangeRates
     );
 
-    if (isSavingsEntry(exp)) {
+    if (isBudgetEntry(exp)) {
+      group.budgetCount += 1;
+      group.budgetAddedTotal += converted;
+    } else if (isSavingsEntry(exp)) {
       group.savingsCount += 1;
       group.netSaved +=
         exp.savings_type === 'withdrawal' ? -converted : converted;
+      if (Number(exp.funded_budget_amount) > 0) {
+        group.budgetCount += 1;
+        group.budgetAddedTotal += convertAmount(
+          exp.funded_budget_amount,
+          exp.funded_budget_currency || exp.currency,
+          displayCurrency,
+          exchangeRates
+        );
+      }
     } else {
       group.spentCount += 1;
       group.spentTotal += converted;

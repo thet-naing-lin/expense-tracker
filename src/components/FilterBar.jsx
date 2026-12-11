@@ -2,15 +2,18 @@ import { RotateCcw, Search, X } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/constants.js';
 import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { CustomDatePicker } from './CustomDatePicker.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
 
 export function FilterBar({
   availableMonths,
   categories = EXPENSE_CATEGORIES,
+  includeBudgetOption = false,
   currentMonth,
   selectedMonth,
   onSelectMonth,
   selectedDate = 'ALL',
+  onSelectDate,
   onClearDate,
   selectedCategory,
   onSelectCategory,
@@ -29,7 +32,7 @@ export function FilterBar({
       aria-label="Filter expenses"
       className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:p-4 dark:border-slate-800 dark:bg-slate-900"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -55,7 +58,7 @@ export function FilterBar({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:flex lg:items-center">
           <div>
             <label htmlFor="filter-month" className="sr-only">
               {t('filterByMonthLabel')}
@@ -67,7 +70,7 @@ export function FilterBar({
               onChange={onSelectMonth}
               variant="field"
               size="md"
-              className="w-full sm:w-44"
+              className="w-full lg:w-40"
               textClassName="font-medium"
               options={[
                 { value: 'ALL', label: t('allMonths') },
@@ -79,7 +82,32 @@ export function FilterBar({
             />
           </div>
 
-          <div>
+          {onSelectDate && (
+            <div>
+              <label htmlFor="filter-day" className="sr-only">
+                {t('filterByDayLabel')}
+              </label>
+              <CustomDatePicker
+                id="filter-day"
+                ariaLabel={t('filterByDayLabel')}
+                value={selectedDate && selectedDate !== 'ALL' ? selectedDate : ''}
+                onChange={(nextDate) => onSelectDate(nextDate || 'ALL')}
+                placeholder={t('allDays')}
+                allowClear
+                clearLabel={t('allDays')}
+                defaultViewMonth={selectedMonth !== 'ALL' ? selectedMonth : ''}
+                size="md"
+                align="right"
+                className="w-full lg:w-40"
+              />
+            </div>
+          )}
+
+          <div
+            className={
+              onSelectDate ? 'col-span-2 sm:col-span-1' : undefined
+            }
+          >
             <label htmlFor="filter-category" className="sr-only">
               {t('filterByCategoryLabel')}
             </label>
@@ -90,7 +118,7 @@ export function FilterBar({
               onChange={onSelectCategory}
               variant="field"
               size="md"
-              className="w-full sm:w-40"
+              className="w-full lg:w-36"
               textClassName="font-medium"
               options={[
                 { value: 'ALL', label: t('allCategories') },
@@ -98,6 +126,9 @@ export function FilterBar({
                   value: category,
                   label: tc(category),
                 })),
+                ...(includeBudgetOption && !categories.includes('Budget')
+                  ? [{ value: 'Budget', label: tc('Budget') }]
+                  : []),
               ]}
             />
           </div>
