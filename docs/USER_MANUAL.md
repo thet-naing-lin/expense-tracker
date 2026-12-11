@@ -179,10 +179,15 @@ At the top of the **Expenses** tab you can:
 
 - **Search notes** — for example, "taxi", "rent", or "coffee".
 - **Choose a month** — or use the **This Month / All Months** shortcut.
-- **Choose a category** — including **Savings**.
+- **Choose a day** — pick a single date directly from the **All Days** date picker,
+  and tap **All Days** in the calendar footer (or the **×** on the date chip) to
+  clear it.
+- **Choose a category** — including **Savings** and **Budget**.
 - **Choose a savings source** — **Monthly** or **Extra**, when Savings is selected.
-- **Switch the list style** — **By Day** groups entries under dates; **List** shows
-  one flat list.
+- **Show or hide budget additions** — tap the **Budget** toggle button above the
+  list to include or hide budget top-ups when viewing all categories.
+- **Switch the list style** — **By Day** groups entries under dates (showing daily
+  **Budget**, **Saved**, and **Spent** summaries); **List** shows one flat list.
 - **Clear filters** to return to everything.
 
 The count under the filters tells you how many entries match.
@@ -190,6 +195,21 @@ The count under the filters tells you how many entries match.
 > **Tip:** You can also filter by a single day from **Analytics → Day-by-Day
 > Expenses**, or by tapping any date in **Budget → Week & Day Budget Breakdown →
 > Day by Day**. A date chip appears above the list; tap the **×** on it to clear it.
+
+### Reading budget & split rows in the list
+
+To keep your transaction timeline clear without duplicate clutter:
+
+- **Budget entries** appear with a **Budget** (`Top-Up`) badge—plus **From Income**
+  or **From Savings** if they came from an income split or savings withdrawal—and
+  can be edited or deleted directly from the list.
+- **Combined Income splits** (when one income sends money to both Savings and
+  Budget) appear as a single **Income** (`Split`) row showing both `Saved: +...`
+  and `Budget: +...` badges. Editing or deleting that row updates or removes the
+  income record.
+- **Funded savings withdrawals** (when you ticked **Also record as spending &
+  fund budget**) fold their budget top-up onto the withdrawal row as a
+  `Budget: +...` badge.
 
 ---
 
@@ -281,9 +301,11 @@ start fresh without losing past numbers:
 2. Past cycles include both cycles you ended manually (**Ended** or **Budget
    used up**) and earlier **Monthly** or **Weekly** periods that had budget
    entries (**Previous period**).
-3. Tap a cycle (or **View**) to inspect its full read-only **Day by Day** and
-   **Week by Week** breakdown (marked **Past Cycle**), including total days and
-   daily average spending. Tap **Back to Active** to return to your current cycle.
+3. Tap a cycle (or **View**) to inspect its **Day by Day** and **Week by Week**
+   breakdown (marked **Past Cycle**), including total days and daily average
+   spending. You can still tap **+** or the **pencil** in **Day by Day** to fix
+   or add a budget entry for that past cycle without affecting your active cycle.
+   Tap **Back to Active** to return to your current cycle.
 4. To remove a manually ended cycle from history, tap the **trash** icon next to
    it. This removes the archived cycle and its budget entries; your recorded
    expenses are not deleted.
@@ -554,7 +576,7 @@ Changing language or theme does not change your data.
 | --- | --- |
 | **Display currency** | The currency used for totals and charts. Original amounts are kept. |
 | **Cycle** | The period a budget covers: monthly, weekly, ongoing, or custom. |
-| **Past cycle** | A finished or ended budget cycle saved in **History** for read-only review. |
+| **Past cycle** | A finished or ended budget cycle saved in **History** for review (and inline day-budget corrections). |
 | **Top-up** | Money added to a budget in the middle of a cycle. |
 | **Pot** | A savings goal with its own balance, such as Emergency Fund. |
 | **Deposit** | Money moved into savings. |

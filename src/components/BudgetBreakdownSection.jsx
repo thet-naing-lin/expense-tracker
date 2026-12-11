@@ -151,10 +151,11 @@ export function BudgetBreakdownSection({
 
   async function persistTableEntries(nextEntries, actionType, keepEditorOpen = false) {
     if (!onSaveBudgetChange) return;
+    const activePeriod = budgetBreakdown?.period || period;
     const nextTotal = sumBudgetEntriesInPeriod(
       nextEntries,
-      period.startDate,
-      period.endDate,
+      activePeriod.startDate,
+      activePeriod.endDate,
       displayCurrency,
       exchangeRates,
       {
@@ -205,6 +206,18 @@ export function BudgetBreakdownSection({
       );
       actionType = 'updateEntry';
     } else {
+      const targetCycleId = isViewingHistory
+        ? !selectedHistoryEntry.isAutoDerived
+          ? selectedHistoryEntry.id || null
+          : null
+        : budgetConfig?.cycle_id || null;
+      const entryCreatedAt =
+        isViewingHistory &&
+        selectedHistoryEntry?.closedAt &&
+        dayDate === selectedHistoryEntry.endDate
+          ? selectedHistoryEntry.closedAt
+          : new Date().toISOString();
+
       nextEntries = [
         ...baseEntries,
         {
@@ -213,8 +226,8 @@ export function BudgetBreakdownSection({
           currency: draftCurrency,
           entry_date: dayDate,
           note: draftNote.trim().slice(0, 200),
-          created_at: new Date().toISOString(),
-          ...(budgetConfig?.cycle_id ? { cycle_id: budgetConfig.cycle_id } : {}),
+          created_at: entryCreatedAt,
+          ...(targetCycleId ? { cycle_id: targetCycleId } : {}),
         },
       ];
       actionType = 'add';
@@ -255,7 +268,7 @@ export function BudgetBreakdownSection({
   const hasHistory = cycleHistory.length > 0;
   const effectiveViewMode =
     viewMode === 'history' && !hasHistory ? 'day' : viewMode;
-  const canEditTable = Boolean(onSaveBudgetChange) && !isViewingHistory;
+  const canEditTable = Boolean(onSaveBudgetChange);
 
   function renderPeriodBadge(type) {
     return type === 'weekly'
@@ -297,6 +310,7 @@ export function BudgetBreakdownSection({
               <button
                 type="button"
                 onClick={() => {
+                  closeDayEditor();
                   setSelectedHistoryId(item.id);
                   setViewMode('day');
                   setShowAllDays(false);
@@ -365,6 +379,7 @@ export function BudgetBreakdownSection({
                   <button
                     type="button"
                     onClick={() => {
+                      closeDayEditor();
                       setSelectedHistoryId(item.id);
                       setViewMode('day');
                       setShowAllDays(false);
@@ -380,6 +395,7 @@ export function BudgetBreakdownSection({
                       disabled={savingBudget}
                       onClick={() => {
                         if (selectedHistoryId === item.id) {
+                          closeDayEditor();
                           setSelectedHistoryId(null);
                         }
                         onDeleteHistoryCycle(item.id);
@@ -444,6 +460,7 @@ export function BudgetBreakdownSection({
             <button
               type="button"
               onClick={() => {
+                closeDayEditor();
                 setSelectedHistoryId(null);
                 setShowAllDays(false);
               }}
@@ -734,7 +751,7 @@ export function BudgetBreakdownSection({
                             aria-label={t('addDayBudgetLabel', {
                               date: t('weekNumberLabel', { num: week.weekNumber }),
                             })}
-                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 sm:h-7 sm:text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 sm:h-7 sm:text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
                           >
                             <Plus className="h-3 w-3" aria-hidden="true" />
                             <span>{t('editEntryBtn')}</span>
@@ -1044,7 +1061,7 @@ function FragmentRowGroup({
                         className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
                           active
                             ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950'
-                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                         }`}
                       >
                         +{formatMoney(entry.amount, entry.currency, {
@@ -1057,7 +1074,7 @@ function FragmentRowGroup({
                   <button
                     type="button"
                     onClick={() => onOpenDayEditor(day, { id: '', amount: '', currency: displayCurrency, note: '' })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white dark:border-slate-600 dark:text-slate-300"
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-slate-100"
                   >
                     <Plus className="h-3 w-3" aria-hidden="true" />
                     <span>{t('addBudgetForDayTitle', { date: day.shortLabel })}</span>
@@ -1185,7 +1202,7 @@ function FragmentRowGroup({
                       aria-label={t('deleteBudgetEntryLabel', {
                         note: draftNote || day.shortLabel,
                       })}
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 sm:h-9 sm:w-9 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 sm:h-9 sm:w-9 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-900/60"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -1196,7 +1213,7 @@ function FragmentRowGroup({
                     disabled={savingBudget}
                     onClick={onCloseDayEditor}
                     aria-label={t('cancel')}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 sm:h-9 sm:w-9 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 sm:h-9 sm:w-9 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>

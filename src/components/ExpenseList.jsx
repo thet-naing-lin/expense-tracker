@@ -544,10 +544,10 @@ export function ExpenseList({
         key={expense.id}
         className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
       >
-        <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-700 dark:text-slate-300">
+        <td className="whitespace-nowrap px-3.5 py-3.5 font-medium text-slate-700 lg:px-5 dark:text-slate-300">
           {formatExpenseDate(expense.expense_date, locale)}
         </td>
-        <td className="whitespace-nowrap px-4 py-3.5">
+        <td className="min-w-[140px] max-w-[240px] px-3 py-3.5 lg:px-4">
           <CategoryBadge
             category={expense.category}
             customCategories={customCategories}
@@ -558,7 +558,7 @@ export function ExpenseList({
           {renderIncomeSplitMeta(expense)}
           {renderSavingsMeta(expense)}
         </td>
-        <td className="max-w-xs px-4 py-3.5 text-slate-600 dark:text-slate-300">
+        <td className="max-w-xs px-3 py-3.5 text-slate-600 lg:px-4 dark:text-slate-300">
           <span className="line-clamp-2 break-words">
             {expense.note || (
               <span className="italic text-slate-400 dark:text-slate-500">
@@ -567,13 +567,13 @@ export function ExpenseList({
             )}
           </span>
         </td>
-        <td className="tabular-nums whitespace-nowrap px-4 py-3.5 text-right font-medium text-slate-600 dark:text-slate-400">
+        <td className="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-medium text-slate-600 lg:px-4 dark:text-slate-400">
           {formatDisplayAmount(expense, expense.amount, expense.currency, {
             preserveDecimals: true,
           })}
         </td>
         <td
-          className={`tabular-nums whitespace-nowrap px-4 py-3.5 text-right font-bold ${
+          className={`tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-bold lg:px-4 ${
             isBudget || isIncomeSplit
               ? 'text-emerald-700 dark:text-emerald-400'
               : isSavings
@@ -589,7 +589,7 @@ export function ExpenseList({
                 preserveDecimals: true,
               })}
         </td>
-        <td className="whitespace-nowrap px-5 py-3.5 text-right">
+        <td className="whitespace-nowrap px-3.5 py-3.5 text-right lg:px-5">
           {renderActionButtons(expense)}
         </td>
       </tr>
@@ -615,10 +615,10 @@ export function ExpenseList({
             onClick={onToggleBudgetEntries}
             aria-pressed={showBudgetEntries}
             aria-label={t('showBudgetEntriesAria')}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-xs transition ${
+            className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-xs transition ${
               showBudgetEntries
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950'
-                : 'border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/70'
+                : 'border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
             }`}
           >
             <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
@@ -629,7 +629,7 @@ export function ExpenseList({
         <div
           role="group"
           aria-label={t('expenseListViewAria')}
-          className="inline-flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          className="ml-auto inline-flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900"
         >
           <button
             type="button"
@@ -690,14 +690,18 @@ export function ExpenseList({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
-                <th className="px-5 py-3.5">{t('dateCol')}</th>
-                <th className="px-4 py-3.5">{t('categoryCol')}</th>
-                <th className="px-4 py-3.5">{t('noteCol')}</th>
-                <th className="px-4 py-3.5 text-right">{t('originalCol')}</th>
-                <th className="px-4 py-3.5 text-right">
+                <th className="px-3.5 py-3.5 lg:px-5">{t('dateCol')}</th>
+                <th className="px-3 py-3.5 lg:px-4">{t('categoryCol')}</th>
+                <th className="px-3 py-3.5 lg:px-4">{t('noteCol')}</th>
+                <th className="px-3 py-3.5 text-right lg:px-4">
+                  {t('originalCol')}
+                </th>
+                <th className="px-3 py-3.5 text-right lg:px-4">
                   {t('inCurrencyCol', { currency: displayCurrency })}
                 </th>
-                <th className="px-5 py-3.5 text-right">{t('actionsCol')}</th>
+                <th className="px-3.5 py-3.5 text-right lg:px-5">
+                  {t('actionsCol')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
@@ -705,7 +709,7 @@ export function ExpenseList({
                 ? groupedDays.map((group) => (
                     <Fragment key={group.date}>
                       <tr className="bg-slate-50/90 dark:bg-slate-800/50">
-                        <td colSpan={6} className="px-5 py-2">
+                        <td colSpan={6} className="px-3.5 py-2 lg:px-5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
