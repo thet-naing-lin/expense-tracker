@@ -2863,6 +2863,22 @@ function AppContent() {
                   }
                 }}
                 selectedDate={selectedDate}
+                onSelectDate={(nextDate) => {
+                  if (!nextDate || nextDate === 'ALL') {
+                    setSelectedDate('ALL');
+                    return;
+                  }
+                  const targetMonth = nextDate.slice(0, 7);
+                  if (selectedMonth !== 'ALL' && selectedMonth !== targetMonth) {
+                    setSelectedMonth(
+                      availableMonths.includes(targetMonth) ? targetMonth : 'ALL'
+                    );
+                  }
+                  if (availableMonths.includes(targetMonth)) {
+                    setDailyMonth(targetMonth);
+                  }
+                  setSelectedDate(nextDate);
+                }}
                 onClearDate={() => setSelectedDate('ALL')}
                 selectedCategory={selectedCategory}
                 onSelectCategory={(nextCategory) => {

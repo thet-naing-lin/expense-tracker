@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BudgetBreakdownSection } from '../components/BudgetBreakdownSection.jsx';
 import { I18nProvider } from '../lib/I18nContext.jsx';
-import { calculatePeriodBudgetBreakdown } from '../lib/expenses.js';
+import {
+  buildBudgetCycleHistory,
+  calculatePeriodBudgetBreakdown,
+} from '../lib/expenses.js';
 
 function createSampleBreakdown() {
   return calculatePeriodBudgetBreakdown({
@@ -132,5 +135,113 @@ describe('BudgetBreakdownSection', () => {
     });
     await user.click(addBtn);
     expect(onSelectDay).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows editing and adding budget entries inside a past cycle without corrupting the active cycle total', async () => {
+    const user = userEvent.setup();
+    const budgetConfig = {
+      period_type: 'ongoing',
+      start_date: '2026-12-12',
+      cycle_id: 'cycle-active',
+      started_at: '2026-12-12T10:00:00.001Z',
+      history: [
+        {
+          id: 'cycle-past',
+          period_type: 'ongoing',
+          start_date: '2026-12-05',
+          end_date: '2026-12-12',
+          closed_at: '2026-12-12T10:00:00.000Z',
+          closed_reason: 'used_up',
+        },
+      ],
+    };
+    const budgetEntries = [
+      {
+        id: 'b-past-1',
+        amount: 81000,
+        currency: 'MMK',
+        entry_date: '2026-12-05',
+        note: 'Past initial',
+        cycle_id: 'cycle-past',
+      },
+      {
+        id: 'b-active-1',
+        amount: 50000,
+        currency: 'MMK',
+        entry_date: '2026-12-12',
+        note: 'Active start',
+        cycle_id: 'cycle-active',
+        created_at: '2026-12-12T10:00:00.001Z',
+      },
+    ];
+
+    const breakdown = calculatePeriodBudgetBreakdown({
+      allExpenses: [],
+      budgetConfig,
+      budgetEntries,
+      displayCurrency: 'MMK',
+      today: '2026-12-12',
+    });
+    const history = buildBudgetCycleHistory({
+      allExpenses: [],
+      budgetConfig,
+      budgetEntries,
+      displayCurrency: 'MMK',
+      today: '2026-12-12',
+    });
+    const onSaveBudgetChange = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <I18nProvider>
+        <BudgetBreakdownSection
+          budgetBreakdown={breakdown}
+          budgetConfig={budgetConfig}
+          budgetEntries={budgetEntries}
+          cycleHistory={history}
+          displayCurrency="MMK"
+          onOpenBudgetModal={vi.fn()}
+          onSaveBudgetChange={onSaveBudgetChange}
+        />
+      </I18nProvider>
+    );
+
+    // Switch to History and open the Past Cycle
+    await user.click(screen.getByRole('button', { name: /history \(1\)/i }));
+    await user.click(screen.getByRole('button', { name: /^view$/i }));
+
+    // Actions column + Edit button for Dec 5 and Add button for Dec 7 appear in Past Cycle view
+    const table = screen.getByRole('table');
+    await user.click(
+      within(table).getByRole('button', { name: /edit budget for dec 5/i })
+    );
+    const amountInput = within(table).getByLabelText(/^amount$/i);
+    await user.clear(amountInput);
+    await user.type(amountInput, '85000');
+    await user.click(within(table).getByRole('button', { name: /^save$/i }));
+
+    expect(onSaveBudgetChange).toHaveBeenCalledTimes(1);
+    const editCall = onSaveBudgetChange.mock.calls[0][0];
+    expect(editCall.monthly_spending_budget).toBe(50000); // Active cycle total preserved
+    expect(
+      editCall.spending_budget_entries.find((e) => e.id === 'b-past-1').amount
+    ).toBe(85000);
+
+    // Add a new budget entry on Dec 7 inside the Past Cycle
+    await user.click(
+      within(table).getByRole('button', { name: /add budget for dec 7/i })
+    );
+    await user.type(within(table).getByLabelText(/^amount$/i), '6000');
+    await user.type(within(table).getByLabelText(/^note$/i), 'Kpay 6000');
+    await user.click(within(table).getByRole('button', { name: /^save$/i }));
+
+    expect(onSaveBudgetChange).toHaveBeenCalledTimes(2);
+    const addCall = onSaveBudgetChange.mock.calls[1][0];
+    expect(addCall.monthly_spending_budget).toBe(50000); // Active cycle total still preserved
+    const added = addCall.spending_budget_entries.find(
+      (e) => e.note === 'Kpay 6000'
+    );
+    expect(added).toBeDefined();
+    expect(added.entry_date).toBe('2026-12-07');
+    expect(added.cycle_id).toBe('cycle-past');
   });
 });

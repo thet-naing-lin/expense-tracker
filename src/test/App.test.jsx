@@ -448,6 +448,31 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(
       screen.getAllByText('BTS Skytrain & Grab ride').length
     ).toBeGreaterThan(0);
+
+    // Select a day directly via FilterBar's Day picker and clear via All Days
+    const dayFilterTrigger = screen.getByRole('button', {
+      name: /filter by day/i,
+    });
+    expect(dayFilterTrigger).toHaveTextContent(/all days/i);
+    await user.click(dayFilterTrigger);
+    const dayDialog = screen.getByRole('dialog', { name: /select date/i });
+    await user.click(within(dayDialog).getByRole('button', { name: /^today$/i }));
+
+    expect(
+      screen.getAllByText('Shan noodles & iced coffee').length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText('BTS Skytrain & Grab ride')
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /filter by day/i }));
+    const clearDialog = screen.getByRole('dialog', { name: /select date/i });
+    await user.click(
+      within(clearDialog).getByRole('button', { name: /all days/i })
+    );
+    expect(
+      screen.getAllByText('BTS Skytrain & Grab ride').length
+    ).toBeGreaterThan(0);
   });
 
   it('closes custom dropdown via Escape inside a modal without dismissing the modal', async () => {
