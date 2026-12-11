@@ -1,4 +1,5 @@
 import {
+  Banknote,
   BookOpen,
   Briefcase,
   Car,
@@ -18,6 +19,7 @@ import {
   Sparkles,
   Tag,
   Utensils,
+  Wallet,
 } from 'lucide-react';
 import { getCategoryMeta } from '../lib/constants.js';
 import { useI18n } from '../lib/I18nContext.jsx';
@@ -29,7 +31,21 @@ const BUILTIN_ICONS = {
   Shopping: ShoppingBag,
   Health: HeartPulse,
   Savings: PiggyBank,
+  Budget: Wallet,
+  Income: Banknote,
   Other: MoreHorizontal,
+};
+
+const BUDGET_BADGE_META = {
+  bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
+  textClass: 'text-emerald-700 dark:text-emerald-300',
+  borderClass: 'border-emerald-200 dark:border-emerald-800/60',
+};
+
+const INCOME_BADGE_META = {
+  bgClass: 'bg-teal-50 dark:bg-teal-950/50',
+  textClass: 'text-teal-700 dark:text-teal-300',
+  borderClass: 'border-teal-200 dark:border-teal-800/60',
 };
 
 const CUSTOM_ICON_MAP = {
@@ -69,8 +85,36 @@ export function CategoryIcon({
   return <Icon className={className} style={style} aria-hidden="true" />;
 }
 
-export function CategoryBadge({ category, customCategories = [] }) {
+export function CategoryBadge({
+  category,
+  customCategories = [],
+  isBudget = false,
+  isIncomeSplit = false,
+}) {
   const { tc } = useI18n();
+
+  if (isBudget) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${BUDGET_BADGE_META.bgClass} ${BUDGET_BADGE_META.textClass} ${BUDGET_BADGE_META.borderClass}`}
+      >
+        <CategoryIcon category="Budget" className="h-3.5 w-3.5" />
+        <span>{tc('Budget')}</span>
+      </span>
+    );
+  }
+
+  if (isIncomeSplit) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${INCOME_BADGE_META.bgClass} ${INCOME_BADGE_META.textClass} ${INCOME_BADGE_META.borderClass}`}
+      >
+        <CategoryIcon category="Income" className="h-3.5 w-3.5" />
+        <span>{tc('Income')}</span>
+      </span>
+    );
+  }
+
   const meta = getCategoryMeta(category, customCategories);
   const label = meta.isCustom ? meta.label : tc(meta.label);
 
@@ -98,7 +142,32 @@ export function CategoryBadge({ category, customCategories = [] }) {
   );
 }
 
-export function CategoryIconBox({ category, customCategories = [] }) {
+export function CategoryIconBox({
+  category,
+  customCategories = [],
+  isBudget = false,
+  isIncomeSplit = false,
+}) {
+  if (isBudget) {
+    return (
+      <div
+        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${BUDGET_BADGE_META.bgClass} ${BUDGET_BADGE_META.textClass} ${BUDGET_BADGE_META.borderClass}`}
+      >
+        <CategoryIcon category="Budget" className="h-4.5 w-4.5" />
+      </div>
+    );
+  }
+
+  if (isIncomeSplit) {
+    return (
+      <div
+        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${INCOME_BADGE_META.bgClass} ${INCOME_BADGE_META.textClass} ${INCOME_BADGE_META.borderClass}`}
+      >
+        <CategoryIcon category="Income" className="h-4.5 w-4.5" />
+      </div>
+    );
+  }
+
   const meta = getCategoryMeta(category, customCategories);
 
   if (!meta.isCustom) {

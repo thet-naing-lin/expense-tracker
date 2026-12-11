@@ -7,6 +7,7 @@ import { CustomSelect } from './CustomSelect.jsx';
 export function FilterBar({
   availableMonths,
   categories = EXPENSE_CATEGORIES,
+  includeBudgetOption = false,
   currentMonth,
   selectedMonth,
   onSelectMonth,
@@ -98,6 +99,9 @@ export function FilterBar({
                   value: category,
                   label: tc(category),
                 })),
+                ...(includeBudgetOption && !categories.includes('Budget')
+                  ? [{ value: 'Budget', label: tc('Budget') }]
+                  : []),
               ]}
             />
           </div>
