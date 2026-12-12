@@ -166,7 +166,22 @@ describe('useScrollLock', () => {
     inner.dispatchEvent(topEdgePullDown);
     expect(topEdgePullDown.defaultPrevented).toBe(true);
 
-    // 4. Multi-touch pinch zoom -> NOT prevented
+    // 4. Initial zero-delta touchmove inside scrollable panel -> NOT prevented
+    panel.scrollTop = 0;
+    fireEvent.touchStart(inner, {
+      touches: [{ clientX: 100, clientY: 150 }],
+    });
+    const zeroDeltaMove = new Event('touchmove', {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(zeroDeltaMove, 'touches', {
+      value: [{ clientX: 102, clientY: 150 }],
+    });
+    inner.dispatchEvent(zeroDeltaMove);
+    expect(zeroDeltaMove.defaultPrevented).toBe(false);
+
+    // 5. Multi-touch pinch zoom -> NOT prevented
     const pinchMove = new Event('touchmove', {
       bubbles: true,
       cancelable: true,

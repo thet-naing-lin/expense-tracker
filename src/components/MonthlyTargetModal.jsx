@@ -3,7 +3,7 @@ import { Loader2, X } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
 import { useI18n } from '../lib/I18nContext.jsx';
-import { useScrollLock } from '../lib/useScrollLock.js';
+import { ModalShell } from './ModalShell.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
 
 /**
@@ -32,7 +32,6 @@ export function MonthlyTargetModal({
   saving,
 }) {
   const { t, tCurrency } = useI18n();
-  useScrollLock(isOpen);
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState(displayCurrency || 'USD');
   const [error, setError] = useState('');
@@ -84,16 +83,13 @@ export function MonthlyTargetModal({
   const currencyInputId = `${idPrefix}-currency`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
+    <ModalShell
+      isOpen={isOpen}
+      labelledBy={titleId}
+      onClose={onClose}
+      disableBackdropClose={saving}
+      maxWidthClass="sm:max-w-md"
     >
-      <div className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-1 flex items-center justify-between">
           <h2
             id={titleId}
@@ -220,7 +216,6 @@ export function MonthlyTargetModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

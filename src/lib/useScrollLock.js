@@ -26,14 +26,24 @@ function canScrollInDirection(target, deltaX, deltaY) {
       isScrollableOverflow(style.overflowY) &&
       node.scrollHeight > node.clientHeight + 1
     ) {
+      const canScrollUp = node.scrollTop > 0;
+      const canScrollDown =
+        node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+
       // deltaY > 0 means finger moves down -> scrolling content upward (needs scrollTop > 0).
-      if (deltaY > 0 && node.scrollTop > 0) {
+      if (deltaY > 0 && canScrollUp) {
         return true;
       }
       // deltaY < 0 means finger moves up -> scrolling content downward (needs room below).
+      if (deltaY < 0 && canScrollDown) {
+        return true;
+      }
+      // Don't cancel the initial touchmove on iOS WebKit when vertical delta is still 0
+      // and the scrollable panel has room to scroll.
       if (
-        deltaY < 0 &&
-        node.scrollTop + node.clientHeight < node.scrollHeight - 1
+        deltaY === 0 &&
+        Math.abs(deltaX) <= 4 &&
+        (canScrollUp || canScrollDown)
       ) {
         return true;
       }

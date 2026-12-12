@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getVisualViewportRect } from '../lib/useVisualViewport.js';
 
 /**
  * Portaled floating popover anchored to a trigger element with automatic
@@ -33,8 +34,8 @@ export function FloatingPopover({
     if (!triggerEl || typeof window === 'undefined') return;
 
     const rect = triggerEl.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vp = getVisualViewportRect();
+    const vw = vp.width || window.innerWidth;
     const maxViewportWidth = Math.max(160, vw - 16);
     const resolvedWidth = Math.min(
       maxViewportWidth,
@@ -42,23 +43,26 @@ export function FloatingPopover({
       maxWidth || maxViewportWidth
     );
 
-    const spaceBelow = vh - rect.bottom - 8;
-    const spaceAbove = rect.top - 8;
+    const spaceBelow = vp.bottom - rect.bottom - 8;
+    const spaceAbove = rect.top - vp.top - 8;
     const openUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
 
     let left = align === 'right' ? rect.right - resolvedWidth : rect.left;
-    left = Math.min(Math.max(8, left), Math.max(8, vw - resolvedWidth - 8));
+    left = Math.min(
+      Math.max(vp.left + 8, left),
+      Math.max(vp.left + 8, vp.right - resolvedWidth - 8)
+    );
 
     if (openUpward) {
       setMenuStyle({
-        bottom: Math.max(8, vh - rect.top + 6),
+        bottom: Math.max(8, window.innerHeight - rect.top + 6),
         left,
         minWidth: resolvedWidth,
         maxWidth: maxViewportWidth,
       });
     } else {
       setMenuStyle({
-        top: Math.max(8, rect.bottom + 6),
+        top: Math.max(vp.top + 8, rect.bottom + 6),
         left,
         minWidth: resolvedWidth,
         maxWidth: maxViewportWidth,
@@ -114,12 +118,16 @@ export function FloatingPopover({
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, true);
+    window.visualViewport?.addEventListener('resize', handleScrollOrResize);
+    window.visualViewport?.addEventListener('scroll', handleScrollOrResize);
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.visualViewport?.removeEventListener('resize', handleScrollOrResize);
+      window.visualViewport?.removeEventListener('scroll', handleScrollOrResize);
     };
   }, [open, onClose, restoreFocus, triggerRef, updatePosition]);
 
