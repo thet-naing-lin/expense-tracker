@@ -44,8 +44,9 @@ automatically and the app keeps working when you are offline.
   and archive finished cycles to review anytime.
 - **Record income and split it** — send part to savings and part to your spending
   budget in one step.
-- **Build savings** — set a monthly savings goal and create pots such as
-  Emergency Fund or Travel.
+- **Build savings & track gold** — set a monthly savings goal, create cash pots
+  (such as Emergency Fund or Travel), and track gold holdings in **Kyat / Pae / Yway**
+  with live market value and profit/loss in **Gold Vault**.
 - **Understand your habits** — category breakdown, savings-vs-spending chart, and a
   day-by-day view.
 - **Make it yours** — custom categories, light/dark theme, and English, Burmese,
@@ -410,6 +411,51 @@ Money that is not assigned to a pot appears as **General savings**.
 - Use the trash icon, then confirm, to delete a pot. Its past deposits and
   withdrawals are kept; they simply become unassigned.
 
+### Gold Vault (buying & saving gold)
+
+The **Gold Vault** card sits inside the **Savings** tab so your cash savings and
+gold savings live in one place.
+
+#### Buy gold
+
+1. Open the **Savings** tab and tap **Buy Gold** in **Gold Vault**.
+2. Enter the weight in **Kyat / Pae / Yway** (`1 Kyat = 16 Pae`, `1 Pae = 8 Yway`),
+   or tap **Enter in Grams** to input grams (`1 Kyat = 16.606 g`).
+3. Pick the **Purity / Quality** (`16ပဲရည် (24K)`, `15ပဲရည်`, `14ပဲရည် (18K)`,
+   `12ပဲရည် (14K)`), or select **Custom purity...** to type your own (e.g. `22K (916)`).
+4. Enter either **Price per 1 Kyat** (auto-calculates **Gold Amount**) or type the
+   **Gold Amount** directly, plus any optional **Making Fee / Wastage**.
+5. Choose **Funding Source** (where the money came from):
+   - **Count as Monthly Savings** — adds a linked savings deposit so the purchase
+     counts toward your Monthly Savings Goal.
+   - **Extra Savings (Outside Monthly Goal)** — adds to Total Savings without
+     inflating this month's goal progress.
+   - **Transfer from Cash Savings Pot** — withdraws the cash amount from a chosen
+     Savings Pot so your total savings are not counted twice.
+   - **Gold Only (Existing / External)** — records the gold holding only without
+     touching Expenses or Savings Pots (ideal for gold you already owned).
+6. Choose the date, add an optional note, and tap **Save Gold Entry**.
+
+#### Sell gold
+
+1. Tap **Sell Gold** in **Gold Vault** (or switch the toggle inside the modal).
+2. Enter the weight sold, purity, sale value, and any optional deduction.
+3. Choose where the sale cash goes:
+   - **Record Sale Only** — updates your gold holding and realized profit/loss only.
+   - **Deposit Cash to Savings Pot** — deposits the net proceeds into a Savings Pot
+     (or General Savings).
+   - **Record as Income** — logs the net proceeds as a **Gold Sale** income entry.
+
+#### Set market prices & gold target
+
+1. Tap **Prices & Target** in **Gold Vault**.
+2. Optionally set a **Gold Savings Target** in **Kyat / Pae / Yway** (leave all at
+   `0` to hide the target progress bar).
+3. Enter the **Current Market Price per 1 Kyat** (and currency) for each purity you
+   hold, or use **Add Purity** for custom purities.
+4. Tap **Save Gold Settings** to update your Gold Vault **Current Value** and
+   **Unrealized Profit / Loss**.
+
 ---
 
 ## 7. Analytics
@@ -585,6 +631,8 @@ Changing language or theme does not change your data.
 | **Extra saving** | A deposit that adds to savings but not to this month's goal. |
 | **Split** | Dividing received income between savings and spending budget. |
 | **Unallocated** | Income you have not assigned to savings or spending. |
+| **Gold Vault** | Gold savings tracker inside the **Savings** tab for weight, market value, and profit/loss. |
+| **Kyat / Pae / Yway** | Myanmar gold weight units (`1 Kyat = 16 Pae = 128 Yway`, `1 Pae = 8 Yway`, `1 Kyat = 16.606 g`). |
 
 ---
 
@@ -603,6 +651,8 @@ Changing language or theme does not change your data.
 | Record salary or pocket money | **Budget** tab → **Record Income** |
 | Set a monthly savings target | **Savings** tab → **Set Monthly Goal** |
 | Create a savings pot | **Savings** tab → **New Savings Goal** |
+| Buy or sell gold | **Savings** tab → **Gold Vault → Buy Gold / Sell Gold** |
+| Set gold market prices or target | **Savings** tab → **Gold Vault → Prices & Target** |
 | See where my money goes | **Analytics** tab |
 | Add a custom category | **Categories** (menu or header) |
 | Back up my data | **Export** (menu or header) |

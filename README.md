@@ -15,7 +15,7 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
   - Add, edit, and delete (with tap confirmation) expenses with amount, currency, built-in or **custom categories** (with custom colors & icons synced across devices), date, and note.
   - Filter by month and category, plus real-time note search.
   - Summary cards (**Total Spent** excluding savings, **This Month's Spending**, **Total Saved**, **Top Category**) and responsive charts (Spending Donut, Spending Bar, and **Savings vs. Spending** monthly comparison via Recharts).
-  - **Savings Hub**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), and record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow.
+  - **Savings Hub & Gold Vault**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow, and track gold savings in **Myanmar Kyat / Pae / Yway** (or grams) with preset/custom purities, buy/sell cashflow options, market prices, and profit/loss.
   - Backup export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel) or **JSON** for either filtered or all records.
 - **Mobile-First UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile, warm old-book paper light theme / dark mode toggle, and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
 
@@ -56,7 +56,7 @@ npm run build
 
 1. Go to [supabase.com](https://supabase.com/) and create a new project.
 2. Open **SQL Editor** → **New Query**, paste the entire contents of [`schema.sql`](./schema.sql), and click **Run**.
-   - This creates (or safely upgrades) `public.savings_goals`, `public.expenses`, `public.incomes`, and `public.user_settings`, sets up automatic `updated_at` triggers, auto-provisions default settings on sign-up, and enables strict **Row Level Security (RLS)** policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE` scoped to `auth.uid() = user_id`).
+   - This creates (or safely upgrades) `public.savings_goals`, `public.expenses`, `public.incomes`, `public.gold_transactions`, and `public.user_settings`, sets up automatic `updated_at` triggers, auto-provisions default settings on sign-up, and enables strict **Row Level Security (RLS)** policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE` scoped to `auth.uid() = user_id`).
 3. Open **Project Settings** → **API** (or **Data API** / **API Keys**):
    - Copy your **Project URL** into `VITE_SUPABASE_URL`.
    - Copy your **anon public** key into `VITE_SUPABASE_ANON_KEY`.
@@ -97,7 +97,11 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 │   │   ├── constants.js        # Supported currencies, categories, defaults
 │   │   ├── currency.js         # Cross-currency conversion & formatting
 │   │   ├── expenses.js         # Filtering, stats, CSV/JSON export
+│   │   ├── gold.js             # Myanmar gold units, purity valuation & P/L
 │   │   ├── expenseService.js   # Supabase CRUD & settings persistence
+│   │   ├── offlineDb.js        # IndexedDB snapshots & offline outbox
+│   │   ├── syncEngine.js       # Multi-device sync & 3-way settings merge
+│   │   ├── i18n.js             # EN / MY / ZH translations
 │   │   └── supabaseClient.js   # Supabase browser client initialization
 │   └── components/             # Mobile-first UI components & modals
 └── src/test/                   # Vitest unit & integration test suites
