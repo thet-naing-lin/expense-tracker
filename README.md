@@ -6,7 +6,7 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
 
 ## Features
 
-- **Authentication & Data Isolation**: Email/password sign-up and sign-in via Supabase Auth with PostgreSQL **Row Level Security (RLS)** so users can only view, insert, update, and delete their own records.
+- **Authentication, Password Management & Data Isolation**: Email/password sign-up, sign-in, **Forgot / Reset Password** (`PASSWORD_RECOVERY`), in-app **Change Password**, **Clear Data** (records-only or full reset), and permanent **Delete Account** via Supabase Auth, Edge Functions, and PostgreSQL **Row Level Security (RLS)**.
 - **Multi-Currency Support (`MMK`, `USD`, `THB`, `SGD`, `TWD`)**:
   - Every expense preserves its original `amount` and `currency`.
   - Global header display currency switcher converts all summary cards, charts, and transaction equivalents in real time.
@@ -16,7 +16,7 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
   - Filter by month and category, plus real-time note search.
   - Summary cards (**Total Spent** excluding savings, **This Month's Spending**, **Total Saved**, **Top Category**) and responsive charts (Spending Donut, Spending Bar, and **Savings vs. Spending** monthly comparison via Recharts).
   - **Savings Hub & Gold Vault**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow, and track gold savings in **Myanmar Kyat / Pae / Yway** (or grams) with preset/custom purities, buy/sell cashflow options, market prices, and profit/loss.
-  - Backup export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel) or **JSON** for either filtered or all records.
+  - **Import & Export / Account Migration**: Export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel, optionally including Income, Budget & Gold rows) or **JSON** (`backup_version: 2` full workspace backup), and import CSV spreadsheets or JSON backups with duplicate detection and UUID link remapping.
 - **Mobile-First UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile, warm old-book paper light theme / dark mode toggle, and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
 
 ---
@@ -67,6 +67,10 @@ npm run build
 5. Under **Authentication** → **URL Configuration**:
    - For local dev, ensure `http://localhost:5173` is allowed in **Redirect URLs**.
    - After deploying to Vercel, add your Vercel production URL (e.g., `https://your-app.vercel.app`) as **Site URL** and in **Redirect URLs**.
+6. *(Optional — Required for **Delete Account**)* Deploy the included [`supabase/functions/delete-account/index.ts`](./supabase/functions/delete-account/index.ts) Edge Function (via Supabase CLI or Dashboard Edge Functions editor with **Verify JWT** turned off, since the function validates the caller via `auth.getUser()`):
+   ```bash
+   npx supabase functions deploy delete-account --no-verify-jwt
+   ```
 
 ---
 
@@ -89,6 +93,8 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 
 ```text
 ├── schema.sql                  # Supabase tables, triggers, and RLS policies
+├── supabase/functions/
+│   └── delete-account/         # Edge Function for authenticated account deletion
 ├── .env.example                # Environment variable template
 ├── vercel.json                 # SPA rewrite rule for Vercel hosting
 ├── src/
@@ -96,9 +102,9 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 │   ├── lib/
 │   │   ├── constants.js        # Supported currencies, categories, defaults
 │   │   ├── currency.js         # Cross-currency conversion & formatting
-│   │   ├── expenses.js         # Filtering, stats, CSV/JSON export
+│   │   ├── expenses.js         # Filtering, stats, CSV/JSON export & import
 │   │   ├── gold.js             # Myanmar gold units, purity valuation & P/L
-│   │   ├── expenseService.js   # Supabase CRUD & settings persistence
+│   │   ├── expenseService.js   # Supabase CRUD, clear data & account deletion
 │   │   ├── offlineDb.js        # IndexedDB snapshots & offline outbox
 │   │   ├── syncEngine.js       # Multi-device sync & 3-way settings merge
 │   │   ├── i18n.js             # EN / MY / ZH translations

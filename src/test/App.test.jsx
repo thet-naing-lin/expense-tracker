@@ -238,11 +238,14 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       screen.queryByText('Dental checkup follow-up')
     ).not.toBeInTheDocument();
 
-    // Clear filters and open Export modal
+    // Clear filters and open unified Import / Export modal
     await user.click(screen.getByRole('button', { name: /^clear filters$/i }));
-    await user.click(screen.getByRole('button', { name: /export expenses/i }));
+    await user.click(
+      screen.getByRole('button', { name: /import or export expenses/i })
+    );
     expect(screen.getByText(/Download CSV/i)).toBeInTheDocument();
     expect(screen.getByText(/Download JSON/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /import/i })).toBeInTheDocument();
   });
 
   it('creates, edits/renames, logs expenses with, filters, and deletes custom categories', async () => {
@@ -1854,5 +1857,250 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
         name: /savings goal \/ pot/i,
       })
     ).toHaveTextContent(/Emergency Fund/i);
+  });
+
+  it('imports CSV and JSON backups from the unified Import / Export modal and mobile menu', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Open mobile/tablet/laptop menu and launch Import Data directly to Import tab
+    await user.click(screen.getByRole('button', { name: /open menu/i }));
+    const menu = screen.getByRole('menu');
+    await user.click(
+      within(menu).getByRole('menuitem', { name: /import data/i })
+    );
+
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByRole('tab', { name: /^import$/i })
+    ).toHaveAttribute('aria-selected', 'true');
+
+    const csvFile = new File(
+      [
+        'date,category,amount,currency,note\n2026-12-05,Food,18.5,USD,Imported ramen dinner\n2026-12-06,Transport,5,USD,Imported bus fare',
+      ],
+      'imported-expenses.csv',
+      { type: 'text/csv' }
+    );
+    const fileInput = within(dialog).getByTestId('import-file-input');
+    await user.upload(fileInput, csvFile);
+
+    expect(
+      await within(dialog).findByText('imported-expenses.csv')
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/2 expenses/i)).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: /import 2 records/i })
+    );
+
+    expect(await screen.findByText(/Imported 2 records/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Imported ramen dinner').length
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Imported bus fare').length).toBeGreaterThan(0);
+
+    // Re-importing the exact same CSV defaults to skipping both duplicates
+    await user.click(
+      screen.getByRole('button', { name: /import or export expenses/i })
+    );
+    const reopened = screen.getByRole('dialog');
+    await user.click(within(reopened).getByRole('tab', { name: /^import$/i }));
+    await user.upload(
+      within(reopened).getByTestId('import-file-input'),
+      csvFile
+    );
+    expect(
+      await within(reopened).findByText(/2 matching records will be skipped/i)
+    ).toBeInTheDocument();
+    expect(
+      within(reopened).getByRole('button', { name: /nothing new to import/i })
+    ).toBeDisabled();
+  });
+
+  it('migrates full JSON backups including savings goals, gold vault, custom categories, and settings', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: /import or export expenses/i })
+    );
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('tab', { name: /^import$/i }));
+
+    const migrationPayload = {
+      backup_version: 2,
+      display_currency: 'USD',
+      exchange_rates: { USD: 1, MMK: 4500, THB: 35, SGD: 1.35, TWD: 32 },
+      savings_goals: [
+        {
+          id: 'old-goal-house',
+          name: 'House Downpayment',
+          target_amount: 5000,
+          currency: 'USD',
+          color: '#8b5cf6',
+        },
+      ],
+      expenses: [
+        {
+          id: 'old-exp-sav',
+          date: '2026-12-10',
+          category: 'Savings',
+          entry_type: 'deposit',
+          savings_goal_id: 'old-goal-house',
+          savings_goal_name: 'House Downpayment',
+          savings_source: 'monthly',
+          original_amount: 350,
+          original_currency: 'USD',
+          note: 'Migrated house savings',
+        },
+      ],
+      incomes: [
+        {
+          id: 'old-inc-1',
+          date: '2026-12-10',
+          source: 'Year-End Bonus',
+          original_amount: 1000,
+          original_currency: 'USD',
+          saved_amount: 350,
+          spending_amount: 650,
+          savings_source: 'monthly',
+          savings_goal_id: 'old-goal-house',
+          savings_goal_name: 'House Downpayment',
+          linked_savings_expense_id: 'old-exp-sav',
+          note: 'Migrated bonus income',
+        },
+      ],
+      gold_transactions: [
+        {
+          id: 'old-gold-1',
+          tx_type: 'buy',
+          weight_yway: 16,
+          purity: '16ပဲရည် (24K)',
+          total_amount: 720000,
+          making_fee: 0,
+          currency: 'MMK',
+          funding_source: 'gold_only',
+          tx_date: '2026-12-11',
+          note: 'Migrated 2 pae bar',
+        },
+      ],
+      settings: {
+        custom_categories: [
+          { name: 'Gym', color: '#14b8a6', icon: 'Dumbbell' },
+        ],
+        gold_settings: {
+          target_yway: 256,
+          prices_by_purity: {
+            '16ပဲရည် (24K)': { price_per_kyat: 5900000, currency: 'MMK' },
+          },
+        },
+      },
+    };
+
+    const jsonFile = new File(
+      [JSON.stringify(migrationPayload)],
+      'full-account-backup.json',
+      { type: 'application/json' }
+    );
+    await user.upload(within(dialog).getByTestId('import-file-input'), jsonFile);
+
+    expect(
+      await within(dialog).findByText('full-account-backup.json')
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 goal/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 gold tx/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Workspace settings$/i)).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: /import 4 records/i })
+    );
+
+    expect(await screen.findByText(/Imported 4 records/i)).toBeInTheDocument();
+    expect(screen.getByText('House Downpayment')).toBeInTheDocument();
+    expect(screen.getAllByText('Year-End Bonus').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Migrated 2 pae bar/i).length).toBeGreaterThan(0);
+
+    // Custom category "Gym" from migrated settings should now appear in filter options
+    await user.click(screen.getByLabelText(/filter by category/i));
+    const listbox = await screen.findByRole('listbox');
+    expect(within(listbox).getByRole('option', { name: /^Gym$/i })).toBeInTheDocument();
+  });
+
+  it('opens Account & Data modal, requires CLEAR confirmation to clear data, and can restore demo data', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Open Account & Data via desktop Account menu (👤 ▾)
+    const accountMenuBtn = screen.getByRole('button', {
+      name: /account menu/i,
+    });
+    await user.click(accountMenuBtn);
+    const desktopMenu = screen.getByRole('menu', { name: /account menu/i });
+    expect(
+      within(desktopMenu).getByRole('menuitem', { name: /exit demo/i })
+    ).toBeInTheDocument();
+    await user.click(
+      within(desktopMenu).getByRole('menuitem', { name: /account & data/i })
+    );
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByRole('heading', { name: /account & data/i })
+    ).toBeInTheDocument();
+    // Delete Account is hidden in Demo mode
+    expect(
+      within(dialog).queryByRole('button', { name: /delete account permanently/i })
+    ).not.toBeInTheDocument();
+
+    const clearBtn = within(dialog).getByRole('button', {
+      name: /^clear data$/i,
+    });
+    expect(clearBtn).toBeDisabled();
+
+    await user.click(
+      within(dialog).getByRole('radio', { name: /full reset/i })
+    );
+    await user.type(within(dialog).getByLabelText(/type clear to confirm/i), 'CLEAR');
+    expect(clearBtn).toBeEnabled();
+    await user.click(clearBtn);
+
+    expect(
+      await screen.findByText(/All workspace data cleared\./i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/no expenses recorded yet/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /import csv \/ json/i })
+    ).toBeInTheDocument();
+
+    // Reopen from mobile/tablet menu and restore sample demo data
+    await user.click(screen.getByRole('button', { name: /open menu/i }));
+    const menu = screen.getByRole('menu');
+    await user.click(
+      within(menu).getByRole('menuitem', { name: /account & data/i })
+    );
+    const reopened = screen.getByRole('dialog');
+    await user.click(
+      within(reopened).getByRole('button', { name: /restore sample demo data/i })
+    );
+
+    expect(
+      await screen.findByText(/Sample demo data restored\./i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Shan noodles & iced coffee').length
+    ).toBeGreaterThan(0);
   });
 });

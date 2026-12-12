@@ -17,6 +17,8 @@ import {
   isBudgetEntry,
   isIncomeSplitEntry,
   mergeExpenseAndBudgetListItems,
+  parseCsvRows,
+  parseImportFileContent,
   reconcileIncomesWithLinkedExpenses,
   reconcileOrphanedBudgetEntries,
   resolveActiveBudgetPeriod,
@@ -1244,5 +1246,287 @@ describe('expense & savings utilities', () => {
       today: '2026-12-12',
     });
     expect(history[0].breakdown.totalBudget).toBe(10000);
+  });
+
+  it('parses exported CSV and JSON files for import with duplicate detection and invalid row reporting', () => {
+    const csvContent = buildExpensesCSV(
+      [
+        {
+          id: 'exp-a',
+          amount: 12.5,
+          currency: 'USD',
+          category: 'Food',
+          expense_date: '2026-12-10',
+          note: 'Lunch, coffee "iced"',
+          created_at: '2026-12-10T12:00:00.000Z',
+        },
+        {
+          id: 'exp-b',
+          amount: 200,
+          currency: 'USD',
+          category: 'Savings',
+          savings_type: 'deposit',
+          savings_source: 'monthly',
+          savings_goal_id: 'goal-1',
+          expense_date: '2026-12-11',
+          note: 'Emergency deposit',
+          created_at: '2026-12-11T09:00:00.000Z',
+        },
+      ],
+      'USD',
+      sampleRates,
+      sampleGoals
+    );
+
+    const parsedCsv = parseImportFileContent(csvContent, {
+      fileName: 'expenses-all-2026-12-12.csv',
+      defaultCurrency: 'USD',
+      savingsGoals: sampleGoals,
+      existingExpenses: [
+        {
+          id: 'existing-1',
+          amount: 12.5,
+          currency: 'USD',
+          category: 'Food',
+          expense_date: '2026-12-10',
+          note: 'Lunch, coffee "iced"',
+        },
+      ],
+    });
+
+    expect(parsedCsv.format).toBe('csv');
+    expect(parsedCsv.expenses).toHaveLength(2);
+    expect(parsedCsv.duplicateExpenseCount).toBe(1);
+    expect(parsedCsv.uniqueExpenses).toHaveLength(1);
+    expect(parsedCsv.uniqueExpenses[0]).toMatchObject({
+      category: 'Savings',
+      amount: 200,
+      savings_type: 'deposit',
+      savings_goal_id: 'goal-1',
+    });
+
+    const jsonContent = buildExpensesJSON(
+      [
+        {
+          id: 'exp-c',
+          amount: 4500,
+          currency: 'MMK',
+          category: 'Transport',
+          expense_date: '2026-12-12',
+          note: 'Taxi',
+        },
+      ],
+      'MMK',
+      sampleRates,
+      sampleGoals,
+      [
+        {
+          id: 'inc-1',
+          amount: 100,
+          currency: 'USD',
+          source: 'Freelance',
+          income_date: '2026-12-12',
+          saved_amount: 30,
+          spending_amount: 70,
+          savings_source: 'monthly',
+          savings_goal_id: 'goal-1',
+          note: 'Project payout',
+        },
+      ]
+    );
+
+    const parsedJson = parseImportFileContent(jsonContent, {
+      fileName: 'backup.json',
+      defaultCurrency: 'USD',
+      savingsGoals: sampleGoals,
+      existingExpenses: [],
+      existingIncomes: [],
+    });
+
+    expect(parsedJson.format).toBe('json');
+    expect(parsedJson.uniqueExpenses).toHaveLength(1);
+    expect(parsedJson.uniqueIncomes).toHaveLength(1);
+    expect(parsedJson.uniqueIncomes[0]).toMatchObject({
+      source: 'Freelance',
+      amount: 100,
+      saved_amount: 30,
+      spending_amount: 70,
+      savings_goal_id: 'goal-1',
+    });
+
+    const csvWithInvalid = parseImportFileContent(
+      'date,category,amount,currency,note\n2026-12-01,Food,10,USD,Valid\nbad-date,Food,10,USD,Invalid\n2026-12-02,Food,0,USD,Zero',
+      { fileName: 'mixed.csv', defaultCurrency: 'USD' }
+    );
+    expect(csvWithInvalid.expenses).toHaveLength(1);
+    expect(csvWithInvalid.invalidRows).toHaveLength(2);
+    expect(parseCsvRows('a,"b,c",d\n1,"2""3",4')).toEqual([
+      ['a', 'b,c', 'd'],
+      ['1', '2"3', '4'],
+    ]);
+  });
+
+  it('exports and imports extended CSV ledgers and full v2 JSON migration backups', () => {
+    const sampleIncomes = [
+      {
+        id: 'inc-1',
+        amount: 200,
+        currency: 'USD',
+        source: 'Salary',
+        income_date: '2026-12-12',
+        saved_amount: 50,
+        spending_amount: 150,
+        savings_source: 'monthly',
+        savings_goal_id: 'goal-1',
+        linked_savings_expense_id: 'exp-sav-1',
+        linked_budget_entry_id: 'budget-inc-inc-1',
+        note: 'Dec pay',
+      },
+    ];
+    const sampleGold = [
+      {
+        id: 'gold-1',
+        tx_type: 'buy',
+        weight_yway: 32,
+        purity: '16ပဲရည် (24K)',
+        total_amount: 1500000,
+        making_fee: 10000,
+        currency: 'MMK',
+        funding_source: 'transfer_pot',
+        savings_goal_id: 'goal-1',
+        linked_expense_id: 'exp-sav-1',
+        linked_income_id: null,
+        tx_date: '2026-12-12',
+        note: 'Quarter kyat bar',
+      },
+    ];
+    const sampleBudgetEntries = [
+      {
+        id: 'budget-inc-inc-1',
+        amount: 150,
+        currency: 'USD',
+        entry_date: '2026-12-12',
+        note: 'Salary spending split',
+      },
+    ];
+    const sampleSettings = {
+      display_currency: 'USD',
+      exchange_rates: sampleRates,
+      monthly_savings_goal: 300,
+      monthly_savings_goal_currency: 'USD',
+      monthly_spending_budget: 150,
+      monthly_spending_budget_currency: 'USD',
+      spending_budget_config: {
+        period_type: 'monthly',
+        start_date: null,
+        end_date: null,
+      },
+      spending_budget_entries: sampleBudgetEntries,
+      custom_categories: [{ name: 'Coffee', color: '#ec4899', icon: 'Coffee' }],
+      gold_settings: {
+        target_yway: 128,
+        prices_by_purity: {
+          '16ပဲရည် (24K)': { price_per_kyat: 6000000, currency: 'MMK' },
+        },
+      },
+    };
+
+    const fullCsv = buildExpensesCSV(
+      [
+        {
+          id: 'exp-sav-1',
+          amount: 50,
+          currency: 'USD',
+          category: 'Savings',
+          savings_type: 'deposit',
+          savings_source: 'monthly',
+          savings_goal_id: 'goal-1',
+          expense_date: '2026-12-12',
+          note: 'Salary savings split',
+        },
+      ],
+      'USD',
+      sampleRates,
+      sampleGoals,
+      {
+        includeExtendedColumns: true,
+        incomes: sampleIncomes,
+        budgetEntries: sampleBudgetEntries,
+        goldTransactions: sampleGold,
+      }
+    );
+
+    expect(fullCsv).toContain('income_source,saved_amount,spending_amount,gold_weight_yway');
+    expect(fullCsv).toContain(',income,Emergency Fund,monthly,200,USD,');
+    expect(fullCsv).toContain(',budget_topup,,,150,USD,');
+    expect(fullCsv).toContain(',gold_buy,Emergency Fund,,1500000,MMK,');
+
+    const parsedFullCsv = parseImportFileContent(fullCsv, {
+      fileName: 'expenses-all-2026-12-12.csv',
+      defaultCurrency: 'USD',
+      savingsGoals: sampleGoals,
+    });
+    expect(parsedFullCsv.uniqueExpenses).toHaveLength(1);
+    expect(parsedFullCsv.uniqueIncomes).toHaveLength(1);
+    expect(parsedFullCsv.uniqueBudgetEntries).toHaveLength(1);
+    expect(parsedFullCsv.uniqueGoldTransactions).toHaveLength(1);
+    expect(parsedFullCsv.uniqueGoldTransactions[0]).toMatchObject({
+      tx_type: 'buy',
+      weight_yway: 32,
+      making_fee: 10000,
+      funding_source: 'transfer_pot',
+      savings_goal_id: 'goal-1',
+    });
+
+    const fullJson = buildExpensesJSON(
+      [
+        {
+          id: 'exp-sav-1',
+          amount: 50,
+          currency: 'USD',
+          category: 'Savings',
+          savings_type: 'deposit',
+          savings_source: 'monthly',
+          savings_goal_id: 'goal-1',
+          expense_date: '2026-12-12',
+          note: 'Salary savings split',
+        },
+      ],
+      'USD',
+      sampleRates,
+      sampleGoals,
+      sampleIncomes,
+      {
+        includeFullBackup: true,
+        goldTransactions: sampleGold,
+        settings: sampleSettings,
+      }
+    );
+
+    const parsedJson = parseImportFileContent(fullJson, {
+      fileName: 'migration.json',
+      defaultCurrency: 'USD',
+      savingsGoals: [],
+      existingExpenses: [],
+      existingIncomes: [],
+      existingGoldTransactions: [],
+      existingBudgetEntries: [],
+    });
+
+    expect(parsedJson.uniqueGoals).toHaveLength(1);
+    expect(parsedJson.uniqueGoals[0]).toMatchObject({
+      sourceId: 'goal-1',
+      name: 'Emergency Fund',
+      target_amount: 450000,
+    });
+    expect(parsedJson.uniqueExpenses).toHaveLength(1);
+    expect(parsedJson.uniqueIncomes).toHaveLength(1);
+    expect(parsedJson.uniqueIncomes[0].linked_savings_expense_id).toBe('exp-sav-1');
+    expect(parsedJson.uniqueGoldTransactions).toHaveLength(1);
+    expect(parsedJson.uniqueBudgetEntries).toHaveLength(1);
+    expect(parsedJson.settings.custom_categories).toEqual([
+      { name: 'Coffee', color: '#ec4899', icon: 'Coffee' },
+    ]);
+    expect(parsedJson.settings.gold_settings.target_yway).toBe(128);
   });
 });

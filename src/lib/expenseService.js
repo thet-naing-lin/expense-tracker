@@ -1665,3 +1665,100 @@ export async function deleteGoldTransaction(userId, txId, client = supabase) {
 
   if (error) throw wrapGoldSchemaError(error);
 }
+
+/**
+ * Deletes all transactional user data in foreign-key-safe child-to-parent order.
+ * Optionally removes `user_settings` when `includeSettings` is true.
+ */
+export async function clearAllUserData(
+  userId,
+  { includeSettings = false } = {},
+  client = supabase
+) {
+  assertClient(client);
+  if (!userId) {
+    throw new Error('User ID is required to clear data.');
+  }
+
+  const goldRes = await client
+    .from('gold_transactions')
+    .delete()
+    .eq('user_id', userId);
+  if (goldRes.error && !isMissingGoldSchemaError(goldRes.error)) {
+    throw goldRes.error;
+  }
+
+  const incRes = await client.from('incomes').delete().eq('user_id', userId);
+  if (incRes.error && !isMissingIncomeSchemaError(incRes.error)) {
+    throw incRes.error;
+  }
+
+  const expRes = await client.from('expenses').delete().eq('user_id', userId);
+  if (expRes.error) {
+    throw expRes.error;
+  }
+
+  const goalRes = await client
+    .from('savings_goals')
+    .delete()
+    .eq('user_id', userId);
+  if (goalRes.error && !isMissingSavingsSchemaError(goalRes.error)) {
+    throw goalRes.error;
+  }
+
+  if (includeSettings) {
+    const settingsRes = await client
+      .from('user_settings')
+      .delete()
+      .eq('user_id', userId);
+    if (settingsRes.error) {
+      throw settingsRes.error;
+    }
+  }
+}
+
+/**
+ * Permanently deletes the currently authenticated Supabase Auth user via the
+ * `delete-account` Edge Function (which cascades all user tables).
+ */
+export async function deleteCurrentUserAccount(client = supabase) {
+  assertClient(client);
+  if (!client.functions || typeof client.functions.invoke !== 'function') {
+    throw new Error(
+      'Account deletion requires deploying the Supabase "delete-account" Edge Function.'
+    );
+  }
+
+  const { data, error } = await client.functions.invoke('delete-account', {
+    method: 'POST',
+  });
+
+  if (error) {
+    let serverMessage = '';
+    const status = error?.context?.status;
+    if (error?.context && typeof error.context.json === 'function') {
+      try {
+        const body = await error.context.json();
+        if (body?.error) serverMessage = String(body.error);
+      } catch {
+        // Ignore non-JSON error bodies
+      }
+    }
+
+    if (
+      status === 404 ||
+      error?.name === 'FunctionsFetchError' ||
+      /not found|failed to send a request/i.test(error?.message || '')
+    ) {
+      throw new Error(
+        'The "delete-account" Supabase Edge Function is not deployed or unreachable. Deploy supabase/functions/delete-account first.'
+      );
+    }
+
+    throw new Error(
+      serverMessage || error?.message || 'Failed to delete account.'
+    );
+  }
+
+  return data;
+}

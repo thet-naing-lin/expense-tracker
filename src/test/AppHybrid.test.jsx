@@ -11,6 +11,7 @@ const mockState = {
   onlineSession: {
     user: { id: 'hybrid-user-1', email: 'hybrid@example.com' },
   },
+  authChangeCallback: null,
   serverExpenses: [],
   serverIncomes: [],
   serverGoals: [],
@@ -108,10 +109,18 @@ vi.mock('../lib/supabaseClient.js', () => ({
         data: { session: mockState.onlineSession },
         error: null,
       })),
-      onAuthStateChange: vi.fn(() => ({
-        data: { subscription: { unsubscribe: vi.fn() } },
-      })),
+      onAuthStateChange: vi.fn((cb) => {
+        mockState.authChangeCallback = cb;
+        return {
+          data: { subscription: { unsubscribe: vi.fn() } },
+        };
+      }),
       signOut: vi.fn(async () => ({ error: null })),
+      resetPasswordForEmail: vi.fn(async () => ({ error: null })),
+      updateUser: vi.fn(async () => ({ data: { user: mockState.onlineSession?.user }, error: null })),
+    },
+    functions: {
+      invoke: vi.fn(async () => ({ data: { success: true }, error: null })),
     },
     from: vi.fn((table) => makeChain(table)),
   },
@@ -381,5 +390,123 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     expect(
       await within(breakdownSection).findByText(/\+10,000 MMK added/i)
     ).toBeInTheDocument();
+  });
+
+  it('permanently deletes authenticated account via Edge Function and returns to AuthView', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      (await screen.findAllByText('Cloud lunch')).length
+    ).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: /account menu/i }));
+    const accountMenu = screen.getByRole('menu', { name: /account menu/i });
+    expect(
+      within(accountMenu).getByRole('menuitem', { name: /sign out/i })
+    ).toBeInTheDocument();
+    await user.click(
+      within(accountMenu).getByRole('menuitem', { name: /account & data/i })
+    );
+    const dialog = screen.getByRole('dialog');
+    const deleteBtn = within(dialog).getByRole('button', {
+      name: /delete account permanently/i,
+    });
+    expect(deleteBtn).toBeDisabled();
+
+    await user.type(
+      within(dialog).getByLabelText(/type delete to confirm/i),
+      'DELETE'
+    );
+    expect(deleteBtn).toBeEnabled();
+    await user.click(deleteBtn);
+
+    expect(
+      await screen.findByText(/Your account and data have been permanently deleted\./i)
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /sign in/i })
+    ).toBeInTheDocument();
+  });
+
+  it('supports Forgot Password on login, PASSWORD_RECOVERY reset, and in-app Change Password', async () => {
+    mockState.onlineSession = null;
+    const { supabase } = await import('../lib/supabaseClient.js');
+    const user = userEvent.setup();
+    render(<App />);
+
+    // 1. Forgot password flow from AuthView
+    const forgotBtn = await screen.findByRole('button', {
+      name: /forgot password\?/i,
+    });
+    await user.click(forgotBtn);
+    expect(
+      screen.getByRole('heading', { name: /reset password/i })
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/email/i), 'hybrid@example.com');
+    await user.click(screen.getByRole('button', { name: /send reset link/i }));
+    expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith(
+      'hybrid@example.com',
+      { redirectTo: window.location.origin }
+    );
+    expect(
+      await screen.findByText(/Password reset link sent!/i)
+    ).toBeInTheDocument();
+
+    // 2. Simulate returning from reset link (PASSWORD_RECOVERY event)
+    await act(async () => {
+      mockState.authChangeCallback?.('PASSWORD_RECOVERY', {
+        user: { id: 'hybrid-user-1', email: 'hybrid@example.com' },
+      });
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: /set new password/i })
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^new password$/i), 'newpass123');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'wrong123');
+    await user.click(screen.getByRole('button', { name: /update password/i }));
+    expect(
+      await screen.findByText(/passwords do not match\./i)
+    ).toBeInTheDocument();
+
+    const confirmInput = screen.getByLabelText(/confirm new password/i);
+    await user.clear(confirmInput);
+    await user.type(confirmInput, 'newpass123');
+    await user.click(screen.getByRole('button', { name: /update password/i }));
+
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({
+      password: 'newpass123',
+    });
+    expect(
+      await screen.findByText(/Password updated successfully\./i)
+    ).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('Cloud lunch')).length
+    ).toBeGreaterThan(0);
+
+    // 3. Change Password while signed in via Account Menu -> Account & Data
+    await user.click(screen.getByRole('button', { name: /account menu/i }));
+    const accountMenu = screen.getByRole('menu', { name: /account menu/i });
+    await user.click(
+      within(accountMenu).getByRole('menuitem', { name: /account & data/i })
+    );
+    const dialog = screen.getByRole('dialog');
+    await user.type(
+      within(dialog).getByLabelText(/^new password$/i),
+      'updated456'
+    );
+    await user.type(
+      within(dialog).getByLabelText(/confirm new password/i),
+      'updated456'
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: /update password/i })
+    );
+
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({
+      password: 'updated456',
+    });
   });
 });

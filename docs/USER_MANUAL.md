@@ -24,7 +24,7 @@ automatically and the app keeps working when you are offline.
 9. [Analytics](#7-analytics)
 10. [Currencies and exchange rates](#8-currencies-and-exchange-rates)
 11. [Categories](#9-categories)
-12. [Export a backup](#10-export-a-backup)
+12. [Import and export backups](#10-import-and-export-backups)
 13. [Offline and sync](#11-offline-and-sync)
 14. [Theme and language](#12-theme-and-language)
 15. [Troubleshooting](#13-troubleshooting)
@@ -51,7 +51,11 @@ automatically and the app keeps working when you are offline.
   day-by-day view.
 - **Make it yours** — custom categories, light/dark theme, and English, Burmese,
   or Chinese.
-- **Take your data with you** — export everything to CSV or JSON.
+- **Take your data with you** — export everything to CSV or JSON, and import CSV
+  spreadsheets or full JSON backups to restore or migrate accounts.
+- **Manage your account** — reset a forgotten password from the login screen,
+  change your password anytime, clear workspace data, or permanently delete your
+  account.
 - **Use it anywhere** — install it on your phone, use it offline, and sync when
   you reconnect.
 
@@ -92,6 +96,16 @@ more detail.
 Your expenses, savings, budgets, categories, and currency settings are tied to this
 account. Use the same account on every device.
 
+### Reset or change your password
+
+- **Forgot password (on the Sign In screen):**
+  1. Select **Forgot password?** next to the Password field.
+  2. Enter your account email and select **Send Reset Link**.
+  3. Open the reset link in your email inbox to return to the app and set a new password.
+- **Change password (while signed in):**
+  1. Open **Account & Data** (from the **Account menu** on wide PC screens, or inside the **Menu / Tools** popover on phones, tablets, and laptops).
+  2. Under **Change Password**, enter and confirm your new password (at least 6 characters), then select **Update Password**.
+
 ### First-time setup (recommended)
 
 | Task | Where to find it |
@@ -116,19 +130,21 @@ It then opens like a normal app, without the browser bar.
 
 ### The header
 
-The header is your control center. On a phone it shows the app name, the display
-currency, refresh, theme, and a menu. On a tablet you also see buttons for
-Categories, Rates, Export, and Add Expense. On a wide computer screen you get the
-same buttons plus the language selector and sign out, so the menu is not shown.
+The header is your control center and adapts cleanly to every screen size:
+- **Phone:** shows the app name, display currency pill, theme toggle, and **Menu (☰)** (with **+** in the bottom bar for adding expenses).
+- **Tablet:** shows the same top controls plus **Add Expense**, with section tabs right below the header.
+- **Laptop:** shows display currency, theme toggle, **Refresh**, **Add Expense**, and a **Tools** menu button.
+- **Wide PC screen:** shows **Categories**, **Rates**, and **Import / Export** directly in the bar, alongside display currency, language selector, theme toggle, **Refresh**, **Add Expense**, and the **Account menu (👤)** for **Account & Data** and **Sign out**.
 
 | Control | What it does |
 | --- | --- |
 | **Currency pill** (e.g. `USD`) | Changes the currency used for all totals and charts |
 | **Refresh** (circular arrow) | Fetches the latest data from your account |
 | **Sun / moon** | Switches between light (paper) and dark theme |
-| **Menu** (☰, phones and tablets) | Language, Categories, Currency Settings, Export, Sync Now, Sign out |
+| **Menu / Tools** (phones, tablets & laptops) | Language, Categories, Currency Settings, Import Data, Export Backup, Sync Now, Account & Data, Sign out |
+| **Account menu** (👤, wide PC screens) | Shows signed-in email, **Account & Data**, and **Sign out** |
 | **+** (bottom bar, phone) | Adds a new expense |
-| **Add Expense** (tablet/desktop) | Adds a new expense |
+| **Add Expense** (tablet/laptop/PC) | Adds a new expense |
 
 ### The main tabs
 
@@ -529,19 +545,30 @@ Custom categories appear in the expense form immediately and sync across devices
 
 ---
 
-## 10. Export a backup
+## 10. Import and export backups
 
-1. Open **Export** (in the menu, or the header button on wider screens).
-2. Choose **Filtered View** (only the entries matching your current filters) or
-   **All Records**.
+### Export a backup
+
+1. Open **Import / Export** (in the wide-screen header, or **Menu / Tools → Export Backup**).
+2. On the **Export** tab, choose **All Records** (recommended for full backups) or
+   **Filtered View** (only entries matching your current filters).
 3. Choose a format:
    - **Download CSV** — opens in Excel, Numbers, or Google Sheets. Text is
      UTF-8 encoded, so Burmese, Thai, and Chinese characters display correctly.
-   - **Download JSON** — a complete structured copy, including exchange rates.
+     When exporting **All Records**, keep **Include Income, Budget & Gold rows in CSV**
+     checked to include Savings, Income, Budget top-ups, and Gold Vault rows alongside expenses.
+   - **Download JSON** — a complete account migration backup containing expenses,
+     savings entries, savings goals/pots, incomes, Gold Vault transactions, exchange
+     rates, custom categories, budget settings, and gold prices.
 4. The file downloads to your usual Downloads folder.
 
-Exports include original amounts, savings goals, and converted equivalents in your
-display currency. Export regularly if the data matters to you.
+### Import data or migrate an account
+
+1. Open **Import / Export** (header button, **Menu / Tools → Import Data**, or **Import CSV / JSON** on an empty account).
+2. Switch to the **Import** tab and drop or choose a `.json` backup or `.csv` spreadsheet.
+3. Review the detected records (expenses/savings, incomes, savings goals, gold transactions, budget entries, and workspace settings).
+4. Choose **Skip duplicates** (recommended when adding to existing data) or **Import all**, and optionally uncheck **Restore workspace settings & categories** if you only want records.
+5. Select **Import** — imported records save immediately and sync automatically when online.
 
 ---
 
@@ -598,7 +625,7 @@ Changing language or theme does not change your data.
 | Changes are not syncing | Look for the offline banner or a pending count. Reconnect, then use **Sync Now** (in the menu, or the refresh button on a wide screen). If asked, sign in again to sync. |
 | A category disappeared | Removing a custom category hides it from the picker. Old entries keep the label; add the category again if you need it. |
 | A banner says the database needs an upgrade | This is a setup task for the person who runs the app, not something you can fix from your account. Ask them to run the latest `schema.sql` in Supabase. |
-| I forgot my password | Password reset is not available inside the app yet. Ask the person who set up the app to reset it for you. |
+| I forgot my password | Select **Forgot password?** on the **Sign In** screen, enter your email, and follow the reset link sent to your inbox. |
 
 ---
 
@@ -608,11 +635,15 @@ Changing language or theme does not change your data.
   users cannot read or change them.
 - Your email and password are handled by the app's authentication service; the
   password is never shown back to you.
-- **Sign out** when using a shared device (menu, or the header icon on a wide
-  screen).
-- Export a backup before deleting entries or clearing browser data.
-- Demo/preview mode (when shown) keeps sample data only in that browser session and
-  never syncs.
+- **Sign out** when using a shared device (**Account menu → Sign out** on wide PC
+  screens, or **Menu / Tools → Sign out** on phones, tablets, and laptops).
+- **Clear data or delete your account** under **Account & Data** (in the PC **Account
+  menu** or **Menu / Tools**):
+  - **Download JSON Backup** is available right inside the modal so you can save a copy first.
+  - **Clear Workspace Data** (requires typing `CLEAR` while online) lets you choose **Records only** (keeps custom categories and exchange rates) or **Full reset** (resets settings too), while keeping your login active.
+  - **Delete Account** (requires typing `DELETE` while online) permanently removes your login and all synced data across every device.
+- Demo/preview mode (when shown) keeps sample data only in that browser session,
+  never syncs, and includes **Restore Sample Demo Data** inside **Account & Data**.
 
 ---
 
@@ -655,7 +686,9 @@ Changing language or theme does not change your data.
 | Set gold market prices or target | **Savings** tab → **Gold Vault → Prices & Target** |
 | See where my money goes | **Analytics** tab |
 | Add a custom category | **Categories** (menu or header) |
-| Back up my data | **Export** (menu or header) |
-| Switch language | **Menu** → English / မြန်မာ / 中文, or the header selector on a wide screen |
+| Back up or import my data | **Import / Export** (header) or **Menu / Tools → Import Data / Export Backup** |
+| Reset a forgotten password | **Sign In** screen → **Forgot password?** |
+| Change password, clear data, or delete account | **Account menu (👤) → Account & Data** (PC) or **Menu / Tools → Account & Data** |
+| Switch language | **Menu / Tools** → English / မြန်မာ / 中文, or the header selector on a wide screen |
 | Switch light/dark | Sun/moon button |
-| Sign out | **Menu → Sign out**, or the header icon on a wide screen |
+| Sign out | **Account menu (👤) → Sign out** (PC) or **Menu / Tools → Sign out** |

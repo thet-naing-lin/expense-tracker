@@ -139,6 +139,25 @@ export const TRANSLATIONS = {
     authShortPassword: 'Password must be at least 6 characters.',
     authConfirmEmailInfo:
       'Account created! Check your email inbox for a confirmation link before signing in.',
+    forgotPasswordLink: 'Forgot password?',
+    resetPasswordTitle: 'Reset Password',
+    resetPasswordHint:
+      'Enter your account email and we will send you a password reset link.',
+    sendResetLinkBtn: 'Send Reset Link',
+    backToSignInBtn: 'Back to Sign In',
+    authResetEmailSent:
+      'Password reset link sent! Check your email inbox to set a new password.',
+    setNewPasswordTitle: 'Set New Password',
+    setNewPasswordHint:
+      'Enter your new password below to finish resetting your account.',
+    newPasswordLabel: 'New Password',
+    confirmPasswordLabel: 'Confirm New Password',
+    passwordsMismatchError: 'Passwords do not match.',
+    updatePasswordBtn: 'Update Password',
+    updatingPasswordBtn: 'Updating...',
+    changePasswordSectionTitle: 'Change Password',
+    changePasswordSectionHint: 'Update your sign-in password while signed in.',
+    toastPasswordUpdated: 'Password updated successfully.',
 
     // Header & toggles
     languageLabel: 'Language',
@@ -152,6 +171,10 @@ export const TRANSLATIONS = {
     currencySettingsLabel: 'Currency settings',
     exportBtn: 'Export',
     exportExpensesLabel: 'Export expenses',
+    importExportBtn: 'Import / Export',
+    importExportLabel: 'Import or export expenses',
+    toolsBtn: 'Tools',
+    importDataBtn: 'Import Data',
     syncExpensesLabel: 'Sync expenses',
     addExpense: 'Add Expense',
     signOutLabel: 'Sign out',
@@ -293,6 +316,7 @@ export const TRANSLATIONS = {
     noExpensesYetHint:
       'Log your first expense or savings entry in MMK, USD, THB, SGD, or TWD and watch your charts update automatically.',
     addFirstExpense: 'Add your first expense',
+    importCsvJsonBtn: 'Import CSV / JSON',
     noMatchingExpenses: 'No matching expenses',
     noMatchingExpensesHint:
       'Try selecting a different month, category, or search term.',
@@ -531,8 +555,47 @@ export const TRANSLATIONS = {
       `${count} ${count === 1 ? 'record' : 'records'}`,
     downloadCsv: 'Download CSV',
     csvSubtitle: 'Excel & Google Sheets compatible',
+    includeExtraCsvLabel: 'Include Income, Budget & Gold rows in CSV',
+    includeExtraCsvHint:
+      'Exports expenses & savings together with Income, Budget top-ups, and Gold Vault rows.',
     downloadJson: 'Download JSON',
-    jsonSubtitle: 'Full structured data & exchange rates',
+    jsonSubtitle: 'Full account backup (records, goals, gold & settings)',
+    importGoalsFound: ({ count }) =>
+      `${count} ${count === 1 ? 'goal' : 'goals'}`,
+    importGoldFound: ({ count }) =>
+      `${count} gold ${count === 1 ? 'tx' : 'txs'}`,
+    importBudgetFound: ({ count }) =>
+      `${count} budget ${count === 1 ? 'entry' : 'entries'}`,
+    importSettingsBadge: 'Workspace settings',
+    importRestoreSettingsLabel: 'Restore workspace settings & categories',
+    importRestoreSettingsHint:
+      'Includes custom categories, exchange rates, monthly targets, budget cycles & gold prices.',
+    dataBackupTitle: 'Import & Export',
+    exportTab: 'Export',
+    importTab: 'Import',
+    importSubtitle: 'Restore a JSON backup or import expenses from CSV.',
+    importDropzoneTitle: 'Drop a JSON or CSV file here',
+    importChooseFileBtn: 'Choose File',
+    importSupportedFormats:
+      'Supports JSON backups & CSV spreadsheets (date, category, amount, currency, note)',
+    importChangeFileBtn: 'Change file',
+    importDetectedBadge: ({ format }) => `${format.toUpperCase()} detected`,
+    importExpensesFound: ({ count }) =>
+      `${count} ${count === 1 ? 'expense' : 'expenses'}`,
+    importIncomesFound: ({ count }) =>
+      `${count} ${count === 1 ? 'income' : 'incomes'}`,
+    importDuplicatesLabel: 'Duplicate handling',
+    importSkipDuplicates: 'Skip duplicates',
+    importSkipDuplicatesHint: ({ count }) =>
+      `${count} matching ${count === 1 ? 'record' : 'records'} will be skipped`,
+    importAllOption: 'Import all',
+    importAllHint: 'Keep every valid row as a new entry',
+    importInvalidRowsWarning: ({ count }) =>
+      `${count} invalid ${count === 1 ? 'row was' : 'rows were'} skipped.`,
+    importConfirmBtn: ({ count }) =>
+      `Import ${count} ${count === 1 ? 'Record' : 'Records'}`,
+    importNothingNewBtn: 'Nothing new to import',
+    importingProgressBtn: 'Importing...',
 
     // Toasts
     toastDemoActive: 'Demo mode active — data stays in this browser session.',
@@ -574,6 +637,45 @@ export const TRANSLATIONS = {
     toastEntryDeleted: 'Entry deleted.',
     toastExportedCsv: ({ count }) => `Exported ${count} records to CSV.`,
     toastExportedJson: ({ count }) => `Exported ${count} records to JSON.`,
+    toastImportedRecords: ({ count }) =>
+      `Imported ${count} ${count === 1 ? 'record' : 'records'}.`,
+    toastImportedOffline: ({ count }) =>
+      `Imported ${count} ${count === 1 ? 'record' : 'records'} locally (will sync when online).`,
+    toastDataCleared: 'All workspace data cleared.',
+    toastDemoRestored: 'Sample demo data restored.',
+    toastAccountDeleted: 'Your account and data have been permanently deleted.',
+
+    // Account & Data Management
+    accountDataBtn: 'Account & Data',
+    accountDataLabel: 'Account and data management',
+    accountMenuLabel: 'Account menu',
+    accountDataModalTitle: 'Account & Data',
+    accountSignedInAs: 'Signed in as',
+    backupFirstTitle: 'Download Backup First',
+    backupFirstHint:
+      'Save a full JSON backup before clearing or deleting your data.',
+    downloadJsonBackupBtn: 'Download JSON Backup',
+    clearDataSectionTitle: 'Clear Workspace Data',
+    clearDataSectionHint:
+      'Remove your records while keeping your login account active.',
+    clearRecordsOnlyOption: 'Records only',
+    clearRecordsOnlyHint:
+      'Deletes expenses, savings, incomes, goals & gold transactions. Keeps custom categories & exchange rates.',
+    clearFullResetOption: 'Full reset',
+    clearFullResetHint:
+      'Deletes all records and resets categories, exchange rates, budgets & gold prices to defaults.',
+    typeToConfirmClear: 'Type CLEAR to confirm',
+    clearDataConfirmBtn: 'Clear Data',
+    clearingDataBtn: 'Clearing...',
+    restoreDemoSampleBtn: 'Restore Sample Demo Data',
+    deleteAccountSectionTitle: 'Delete Account',
+    deleteAccountSectionHint:
+      'Permanently deletes your login account and all synced data across every device. This cannot be undone.',
+    typeToConfirmDelete: 'Type DELETE to confirm',
+    deleteAccountConfirmBtn: 'Delete Account Permanently',
+    deletingAccountBtn: 'Deleting Account...',
+    offlineDangerDisabledHint:
+      'Connect to the internet before clearing synced data or deleting your account.',
 
     // Day-by-Day Expenses
     dailyExpensesTitle: 'Day-by-Day Expenses',
@@ -821,6 +923,26 @@ export const TRANSLATIONS = {
     authShortPassword: 'စကားဝှက်သည် အနည်းဆုံး စာလုံး ၆ လုံး ရှိရမည်။',
     authConfirmEmailInfo:
       'အကောင့်ဖွင့်ပြီးပါပြီ။ အကောင့်မဝင်မီ သင့်အီးမေးလ်ရှိ အတည်ပြုလင့်ခ်ကို စစ်ဆေးနှိပ်ပါ။',
+    forgotPasswordLink: 'စကားဝှက် မေ့နေပါသလား?',
+    resetPasswordTitle: 'စကားဝှက် ပြန်လည်သတ်မှတ်ရန်',
+    resetPasswordHint:
+      'သင့်အကောင့် အီးမေးလ်ကို ထည့်ပါ — စကားဝှက် ပြန်လည်သတ်မှတ်ရန် လင့်ခ် ပို့ပေးပါမည်။',
+    sendResetLinkBtn: 'ပြန်လည်သတ်မှတ်ရန် လင့်ခ်ပို့မည်',
+    backToSignInBtn: 'အကောင့်ဝင်ရန်သို့ ပြန်သွားမည်',
+    authResetEmailSent:
+      'စကားဝှက် ပြန်လည်သတ်မှတ်ရန် လင့်ခ်ပို့ပြီးပါပြီ။ သင့်အီးမေးလ်ကို စစ်ဆေးပါ။',
+    setNewPasswordTitle: 'စကားဝှက်အသစ် သတ်မှတ်ရန်',
+    setNewPasswordHint:
+      'သင့်အကောင့်အတွက် စကားဝှက်အသစ်ကို အောက်တွင် ရိုက်ထည့်ပါ။',
+    newPasswordLabel: 'စကားဝှက်အသစ်',
+    confirmPasswordLabel: 'စကားဝှက်အသစ် ထပ်မံအတည်ပြုရန်',
+    passwordsMismatchError: 'စကားဝှက်နှစ်ခု မတူညီပါ။',
+    updatePasswordBtn: 'စကားဝှက် ပြောင်းလဲရန်',
+    updatingPasswordBtn: 'ပြောင်းလဲနေသည်...',
+    changePasswordSectionTitle: 'စကားဝှက် ပြောင်းလဲရန်',
+    changePasswordSectionHint:
+      'အကောင့်ဝင်ထားစဉ် သင့်ဝင်ရောက်မှု စကားဝှက်ကို ပြောင်းလဲနိုင်ပါသည်။',
+    toastPasswordUpdated: 'စကားဝှက် ပြောင်းလဲပြီးပါပြီ။',
 
     languageLabel: 'ဘာသာစကား',
     displayCurrencyLabel: 'ပြသမည့် ငွေကြေး',
@@ -833,6 +955,10 @@ export const TRANSLATIONS = {
     currencySettingsLabel: 'ငွေကြေး ဆက်တင်များ',
     exportBtn: 'ထုတ်ယူရန်',
     exportExpensesLabel: 'အသုံးစရိတ် ထုတ်ယူရန်',
+    importExportBtn: 'သွင်း / ထုတ်',
+    importExportLabel: 'ဒေတာ သွင်းရန် / ထုတ်ရန်',
+    toolsBtn: 'ကိရိယာများ',
+    importDataBtn: 'ဒေတာ သွင်းရန်',
     syncExpensesLabel: 'ဒေတာ Sync လုပ်ရန်',
     addExpense: 'အသုံးစရိတ်ထည့်ရန်',
     signOutLabel: 'အကောင့်ထွက်ရန်',
@@ -965,6 +1091,7 @@ export const TRANSLATIONS = {
     noExpensesYetHint:
       'MMK, USD, THB, SGD, TWD တို့ဖြင့် ပထမဆုံး အသုံးစရိတ် သို့မဟုတ် စုငွေကို ထည့်သွင်းပါ။',
     addFirstExpense: 'ပထမဆုံး အသုံးစရိတ် ထည့်ရန်',
+    importCsvJsonBtn: 'CSV / JSON သွင်းရန်',
     noMatchingExpenses: 'ကိုက်ညီသော မှတ်တမ်း မရှိပါ',
     noMatchingExpensesHint: 'အခြားလ၊ အမျိုးအစား သို့မဟုတ် စာသားဖြင့် ထပ်မံရှာဖွေပါ။',
     clearAllFilters: 'စစ်ထုတ်မှုအားလုံး ဖျက်ရန်',
@@ -1192,8 +1319,42 @@ export const TRANSLATIONS = {
     recordCount: ({ count }) => `မှတ်တမ်း ${count} ခု`,
     downloadCsv: 'CSV ဒေါင်းလုဒ်လုပ်ရန်',
     csvSubtitle: 'Excel နှင့် Google Sheets တွင် ဖွင့်နိုင်သည်',
+    includeExtraCsvLabel: 'CSV တွင် ဝင်ငွေ၊ ဘတ်ဂျက်နှင့် ရွှေမှတ်တမ်းများပါ ထည့်ရန်',
+    includeExtraCsvHint:
+      'အသုံးစရိတ်နှင့် စုငွေများအပြင် ဝင်ငွေ၊ ဘတ်ဂျက်နှင့် ရွှေစုဘူး မှတ်တမ်းများကိုပါ ထုတ်ပေးမည်။',
     downloadJson: 'JSON ဒေါင်းလုဒ်လုပ်ရန်',
-    jsonSubtitle: 'ဒေတာအပြည့်အစုံနှင့် ငွေလဲနှုန်းများ',
+    jsonSubtitle: 'အကောင့်ဒေတာ အပြည့်အစုံ (စာရင်းများ၊ ပန်းတိုင်၊ ရွှေနှင့် ဆက်တင်များ)',
+    importGoalsFound: ({ count }) => `ပန်းတိုင် ${count} ခု`,
+    importGoldFound: ({ count }) => `ရွှေမှတ်တမ်း ${count} ခု`,
+    importBudgetFound: ({ count }) => `ဘတ်ဂျက် ${count} ခု`,
+    importSettingsBadge: 'စနစ်ဆက်တင်များ',
+    importRestoreSettingsLabel: 'ဆက်တင်များနှင့် အမျိုးအစားများကိုပါ ပြန်သွင်းရန်',
+    importRestoreSettingsHint:
+      'စိတ်ကြိုက်အမျိုးအစားများ၊ ငွေလဲနှုန်း၊ ပန်းတိုင်/ဘတ်ဂျက်နှင့် ရွှေဈေးနှုန်းများ ပါဝင်သည်။',
+    dataBackupTitle: 'ဒေတာ သွင်းခြင်း / ထုတ်ခြင်း',
+    exportTab: 'ထုတ်ယူရန်',
+    importTab: 'ထည့်သွင်းရန်',
+    importSubtitle:
+      'JSON အရန်ဖိုင် ပြန်သွင်းရန် သို့မဟုတ် CSV မှ အသုံးစရိတ်များ ထည့်သွင်းရန်။',
+    importDropzoneTitle: 'JSON သို့မဟုတ် CSV ဖိုင်ကို ဤနေရာသို့ ဆွဲထည့်ပါ',
+    importChooseFileBtn: 'ဖိုင် ရွေးချယ်ရန်',
+    importSupportedFormats:
+      'JSON အရန်ဖိုင်နှင့် CSV ဇယားဖိုင်များ (date, category, amount, currency, note) ကို ပံ့ပိုးသည်',
+    importChangeFileBtn: 'ဖိုင်ပြောင်းရန်',
+    importDetectedBadge: ({ format }) => `${format.toUpperCase()} ဖိုင်တွေ့ရှိသည်`,
+    importExpensesFound: ({ count }) => `အသုံးစရိတ် ${count} ခု`,
+    importIncomesFound: ({ count }) => `ဝင်ငွေ ${count} ခု`,
+    importDuplicatesLabel: 'ထပ်နေသော မှတ်တမ်းများ',
+    importSkipDuplicates: 'ထပ်နေသည်များ ကျော်ရန်',
+    importSkipDuplicatesHint: ({ count }) =>
+      `တူညီသော မှတ်တမ်း ${count} ခုကို ကျော်သွားမည်`,
+    importAllOption: 'အားလုံး ထည့်သွင်းရန်',
+    importAllHint: 'မှန်ကန်သော မှတ်တမ်းအားလုံးကို အသစ်အဖြစ် ထည့်မည်',
+    importInvalidRowsWarning: ({ count }) =>
+      `မမှန်ကန်သော အတန်း ${count} ခုကို ကျော်လိုက်ပါသည်။`,
+    importConfirmBtn: ({ count }) => `မှတ်တမ်း ${count} ခု သွင်းရန်`,
+    importNothingNewBtn: 'ထည့်သွင်းရန် အသစ်မရှိပါ',
+    importingProgressBtn: 'ထည့်သွင်းနေသည်...',
 
     toastDemoActive: 'စမ်းသပ်စနစ် ဖွင့်ထားသည် — ဒေတာများသည် ဤဘရောက်ဇာတွင်သာ ရှိမည်။',
     toastCurrencySwitched: ({ currency }) =>
@@ -1236,6 +1397,45 @@ export const TRANSLATIONS = {
     toastEntryDeleted: 'မှတ်တမ်း ဖျက်ပြီးပါပြီ။',
     toastExportedCsv: ({ count }) => `မှတ်တမ်း ${count} ခုကို CSV သို့ ထုတ်ပြီးပါပြီ။`,
     toastExportedJson: ({ count }) => `မှတ်တမ်း ${count} ခုကို JSON သို့ ထုတ်ပြီးပါပြီ။`,
+    toastImportedRecords: ({ count }) =>
+      `မှတ်တမ်း ${count} ခု ထည့်သွင်းပြီးပါပြီ။`,
+    toastImportedOffline: ({ count }) =>
+      `မှတ်တမ်း ${count} ခုကို စက်ထဲတွင် သွင်းပြီးပါပြီ (အွန်လိုင်းရောက်လျှင် Sync လုပ်မည်)။`,
+    toastDataCleared: 'ဒေတာအားလုံး ရှင်းလင်းပြီးပါပြီ။',
+    toastDemoRestored: 'နမူနာဒေတာ ပြန်လည်ထည့်သွင်းပြီးပါပြီ။',
+    toastAccountDeleted:
+      'သင့်အကောင့်နှင့် ဒေတာအားလုံးကို အပြီးတိုင် ဖျက်သိမ်းပြီးပါပြီ။',
+
+    accountDataBtn: 'အကောင့်နှင့် ဒေတာ',
+    accountDataLabel: 'အကောင့်နှင့် ဒေတာ စီမံခန့်ခွဲရန်',
+    accountMenuLabel: 'အကောင့် မီနူး',
+    accountDataModalTitle: 'အကောင့်နှင့် ဒေတာ',
+    accountSignedInAs: 'ဝင်ရောက်ထားသော အကောင့်',
+    backupFirstTitle: 'အရန်ဖိုင် ဦးစွာ သိမ်းဆည်းပါ',
+    backupFirstHint:
+      'ဒေတာ မဖျက်မီ JSON အရန်ဖိုင်ကို ဦးစွာ ဒေါင်းလုဒ်လုပ်သိမ်းဆည်းပါ။',
+    downloadJsonBackupBtn: 'JSON အရန်ဖိုင် ဒေါင်းလုဒ်လုပ်ရန်',
+    clearDataSectionTitle: 'ဒေတာအားလုံး ရှင်းလင်းရန်',
+    clearDataSectionHint:
+      'သင့်အကောင့်ကို မဖျက်ဘဲ မှတ်တမ်းဒေတာများကိုသာ ရှင်းလင်းပါမည်။',
+    clearRecordsOnlyOption: 'မှတ်တမ်းများသာ',
+    clearRecordsOnlyHint:
+      'အသုံးစရိတ်၊ စုငွေ၊ ဝင်ငွေ၊ ပန်းတိုင်နှင့် ရွှေမှတ်တမ်းများကို ဖျက်ပါမည်။ စိတ်ကြိုက်အမျိုးအစားနှင့် ငွေလဲနှုန်းများ ကျန်ရှိမည်။',
+    clearFullResetOption: 'အားလုံး မူလအတိုင်း ပြန်ထားရန်',
+    clearFullResetHint:
+      'မှတ်တမ်းအားလုံးကို ဖျက်ပြီး အမျိုးအစား၊ ငွေလဲနှုန်း၊ ဘတ်ဂျက်နှင့် ရွှေဈေးများကို မူလအတိုင်း ပြန်ထားပါမည်။',
+    typeToConfirmClear: 'အတည်ပြုရန် CLEAR ဟု ရိုက်ထည့်ပါ',
+    clearDataConfirmBtn: 'ဒေတာ ရှင်းလင်းရန်',
+    clearingDataBtn: 'ရှင်းလင်းနေသည်...',
+    restoreDemoSampleBtn: 'နမူနာဒေတာ ပြန်ထည့်ရန်',
+    deleteAccountSectionTitle: 'အကောင့် ဖျက်သိမ်းရန်',
+    deleteAccountSectionHint:
+      'သင့်အကောင့်နှင့် စက်အားလုံးရှိ Sync ဒေတာများကို အပြီးတိုင် ဖျက်သိမ်းပါမည်။ ပြန်ယူ၍ မရနိုင်ပါ။',
+    typeToConfirmDelete: 'အတည်ပြုရန် DELETE ဟု ရိုက်ထည့်ပါ',
+    deleteAccountConfirmBtn: 'အကောင့်ကို အပြီးတိုင် ဖျက်ရန်',
+    deletingAccountBtn: 'အကောင့် ဖျက်နေသည်...',
+    offlineDangerDisabledHint:
+      'Sync ဒေတာ ရှင်းလင်းရန် သို့မဟုတ် အကောင့်ဖျက်ရန် အင်တာနက် ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်။',
 
     dailyExpensesTitle: 'နေ့စဉ် အသုံးစရိတ်',
     dailyExpensesSubtitle: ({ month, currency }) =>
@@ -1478,6 +1678,22 @@ export const TRANSLATIONS = {
     authInvalidEmail: '请输入您的邮箱地址。',
     authShortPassword: '密码至少需要 6 个字符。',
     authConfirmEmailInfo: '账号已创建！请在登录前前往邮箱点击确认链接。',
+    forgotPasswordLink: '忘记密码？',
+    resetPasswordTitle: '重置密码',
+    resetPasswordHint: '请输入您的账户邮箱，我们将向您发送密码重置链接。',
+    sendResetLinkBtn: '发送重置链接',
+    backToSignInBtn: '返回登录',
+    authResetEmailSent: '密码重置链接已发送！请查收邮箱并设置新密码。',
+    setNewPasswordTitle: '设置新密码',
+    setNewPasswordHint: '请在下方输入您的新密码以完成重置。',
+    newPasswordLabel: '新密码',
+    confirmPasswordLabel: '确认新密码',
+    passwordsMismatchError: '两次输入的密码不一致。',
+    updatePasswordBtn: '更新密码',
+    updatingPasswordBtn: '正在更新...',
+    changePasswordSectionTitle: '修改密码',
+    changePasswordSectionHint: '在已登录状态下更改您的登录密码。',
+    toastPasswordUpdated: '密码已更新。',
 
     languageLabel: '语言',
     displayCurrencyLabel: '显示币种',
@@ -1490,6 +1706,10 @@ export const TRANSLATIONS = {
     currencySettingsLabel: '汇率设置',
     exportBtn: '导出',
     exportExpensesLabel: '导出记录',
+    importExportBtn: '导入 / 导出',
+    importExportLabel: '导入或导出记录',
+    toolsBtn: '工具',
+    importDataBtn: '导入数据',
     syncExpensesLabel: '同步数据',
     addExpense: '记一笔',
     signOutLabel: '退出登录',
@@ -1616,6 +1836,7 @@ export const TRANSLATIONS = {
     noExpensesYetHint:
       '使用 MMK、USD、THB、SGD 或 TWD 记录您的第一笔支出或储蓄，图表将自动更新。',
     addFirstExpense: '添加第一笔记录',
+    importCsvJsonBtn: '导入 CSV / JSON',
     noMatchingExpenses: '没有符合条件的记录',
     noMatchingExpensesHint: '请尝试切换月份、分类或更改搜索关键词。',
     clearAllFilters: '清除全部筛选',
@@ -1831,8 +2052,39 @@ export const TRANSLATIONS = {
     recordCount: ({ count }) => `${count} 条记录`,
     downloadCsv: '下载 CSV',
     csvSubtitle: '兼容 Excel 与 Google 表格',
+    includeExtraCsvLabel: '在 CSV 中包含收入、预算和黄金记录',
+    includeExtraCsvHint:
+      '除支出和储蓄外，还将导出收入、预算追加与黄金金库记录。',
     downloadJson: '下载 JSON',
-    jsonSubtitle: '包含完整数据结构与汇率',
+    jsonSubtitle: '完整账户备份（记录、目标、黄金与设置）',
+    importGoalsFound: ({ count }) => `${count} 个储蓄目标`,
+    importGoldFound: ({ count }) => `${count} 条黄金记录`,
+    importBudgetFound: ({ count }) => `${count} 条预算记录`,
+    importSettingsBadge: '工作区设置',
+    importRestoreSettingsLabel: '恢复工作区设置与自定义分类',
+    importRestoreSettingsHint:
+      '包含自定义分类、汇率、月度目标、预算周期和黄金价格。',
+    dataBackupTitle: '导入与导出',
+    exportTab: '导出',
+    importTab: '导入',
+    importSubtitle: '恢复 JSON 备份文件或从 CSV 导入支出记录。',
+    importDropzoneTitle: '将 JSON 或 CSV 文件拖放到此处',
+    importChooseFileBtn: '选择文件',
+    importSupportedFormats:
+      '支持 JSON 备份及 CSV 表格（date, category, amount, currency, note）',
+    importChangeFileBtn: '更换文件',
+    importDetectedBadge: ({ format }) => `已识别 ${format.toUpperCase()}`,
+    importExpensesFound: ({ count }) => `${count} 条支出/储蓄`,
+    importIncomesFound: ({ count }) => `${count} 条收入`,
+    importDuplicatesLabel: '重复记录处理',
+    importSkipDuplicates: '跳过重复项',
+    importSkipDuplicatesHint: ({ count }) => `将跳过 ${count} 条相同记录`,
+    importAllOption: '全部导入',
+    importAllHint: '将所有有效记录作为新条目导入',
+    importInvalidRowsWarning: ({ count }) => `已跳过 ${count} 行无效数据。`,
+    importConfirmBtn: ({ count }) => `导入 ${count} 条记录`,
+    importNothingNewBtn: '没有可导入的新记录',
+    importingProgressBtn: '正在导入...',
 
     toastDemoActive: '演示模式已开启 — 数据仅保存在当前浏览器会话中。',
     toastCurrencySwitched: ({ currency }) => `显示币种已切换为 ${currency}`,
@@ -1869,6 +2121,40 @@ export const TRANSLATIONS = {
     toastEntryDeleted: '记录已删除。',
     toastExportedCsv: ({ count }) => `已导出 ${count} 条记录为 CSV。`,
     toastExportedJson: ({ count }) => `已导出 ${count} 条记录为 JSON。`,
+    toastImportedRecords: ({ count }) => `已成功导入 ${count} 条记录。`,
+    toastImportedOffline: ({ count }) =>
+      `已在本地导入 ${count} 条记录（联网后将自动同步）。`,
+    toastDataCleared: '已清除工作区数据。',
+    toastDemoRestored: '已恢复示例演示数据。',
+    toastAccountDeleted: '您的账户和所有数据已永久删除。',
+
+    accountDataBtn: '账户与数据',
+    accountDataLabel: '管理账户与数据',
+    accountMenuLabel: '账户菜单',
+    accountDataModalTitle: '账户与数据',
+    accountSignedInAs: '当前登录账户',
+    backupFirstTitle: '先下载备份',
+    backupFirstHint: '在清除或删除数据之前，建议先导出完整 JSON 备份。',
+    downloadJsonBackupBtn: '下载 JSON 备份',
+    clearDataSectionTitle: '清除工作区数据',
+    clearDataSectionHint: '清除您的记录数据，同时保留登录账户。',
+    clearRecordsOnlyOption: '仅清除记录',
+    clearRecordsOnlyHint:
+      '删除支出、储蓄、收入、目标和黄金记录，保留自定义分类和汇率。',
+    clearFullResetOption: '完全重置',
+    clearFullResetHint:
+      '删除所有记录，并将分类、汇率、预算与金价恢复默认设置。',
+    typeToConfirmClear: '输入 CLEAR 以确认',
+    clearDataConfirmBtn: '清除数据',
+    clearingDataBtn: '正在清除...',
+    restoreDemoSampleBtn: '恢复示例演示数据',
+    deleteAccountSectionTitle: '删除账户',
+    deleteAccountSectionHint:
+      '永久删除您的登录账户以及所有设备上的同步数据，此操作不可撤销。',
+    typeToConfirmDelete: '输入 DELETE 以确认',
+    deleteAccountConfirmBtn: '永久删除账户',
+    deletingAccountBtn: '正在删除账户...',
+    offlineDangerDisabledHint: '清除同步数据或删除账户前请先连接网络。',
 
     dailyExpensesTitle: '每日支出',
     dailyExpensesSubtitle: ({ month, currency }) =>
