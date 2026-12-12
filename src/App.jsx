@@ -11,6 +11,9 @@ import { ExpenseList } from './components/ExpenseList.jsx';
 import { ExpenseModal } from './components/ExpenseModal.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
+import { GoldSettingsModal } from './components/GoldSettingsModal.jsx';
+import { GoldTransactionModal } from './components/GoldTransactionModal.jsx';
+import { GoldVaultSection } from './components/GoldVaultSection.jsx';
 import { Header } from './components/Header.jsx';
 import { IncomeModal } from './components/IncomeModal.jsx';
 import { IncomeSection } from './components/IncomeSection.jsx';
@@ -33,10 +36,20 @@ import {
 import { convertAmount } from './lib/currency.js';
 import {
   createInitialDemoExpenses,
+  createInitialDemoGoldTransactions,
   createInitialDemoIncomes,
   createInitialDemoSavingsGoals,
   createInitialDemoSettings,
 } from './lib/demoData.js';
+import {
+  calculateGoldPortfolio,
+  DEFAULT_GOLD_SETTINGS,
+  formatGoldWeight,
+  getGoldTxCashAmount,
+  normalizeGoldSettings,
+  sanitizeGoldTransactionPayload,
+  sortGoldTransactionsNewestFirst,
+} from './lib/gold.js';
 import {
   DEFAULT_BUDGET_CONFIG,
   normalizeCustomCategories,
@@ -200,7 +213,9 @@ function AppContent() {
   const [expenses, setExpenses] = useState([]);
   const [incomes, setIncomes] = useState([]);
   const [savingsGoals, setSavingsGoals] = useState([]);
+  const [goldTransactions, setGoldTransactions] = useState([]);
   const [customCategories, setCustomCategories] = useState([]);
+  const [goldSettings, setGoldSettings] = useState(DEFAULT_GOLD_SETTINGS);
   const [displayCurrency, setDisplayCurrency] = useState(DEFAULT_DISPLAY_CURRENCY);
   const [exchangeRates, setExchangeRates] = useState(DEFAULT_EXCHANGE_RATES);
   const [monthlySavingsGoal, setMonthlySavingsGoal] = useState(0);
@@ -221,6 +236,7 @@ function AppContent() {
     expenses: [],
     incomes: [],
     savingsGoals: [],
+    goldTransactions: [],
     settings: createDefaultSettingsSnapshot(),
     schemaNeedsUpdate: false,
     missingClientTimestamp: false,
@@ -282,6 +298,15 @@ function AppContent() {
   const [editingIncome, setEditingIncome] = useState(null);
   const [savingIncome, setSavingIncome] = useState(false);
   const [deletingIncomeId, setDeletingIncomeId] = useState(null);
+
+  const [goldTxModalOpen, setGoldTxModalOpen] = useState(false);
+  const [goldTxInitialType, setGoldTxInitialType] = useState('buy');
+  const [editingGoldTx, setEditingGoldTx] = useState(null);
+  const [savingGoldTx, setSavingGoldTx] = useState(false);
+  const [deletingGoldId, setDeletingGoldId] = useState(null);
+  const [goldSettingsModalOpen, setGoldSettingsModalOpen] = useState(false);
+  const [savingGoldSettings, setSavingGoldSettings] = useState(false);
+
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -330,7 +355,9 @@ function AppContent() {
     setExpenses([]);
     setIncomes([]);
     setSavingsGoals([]);
+    setGoldTransactions([]);
     setCustomCategories([]);
+    setGoldSettings(DEFAULT_GOLD_SETTINGS);
     setDisplayCurrency(DEFAULT_DISPLAY_CURRENCY);
     setExchangeRates(DEFAULT_EXCHANGE_RATES);
     setMonthlySavingsGoal(0);
@@ -348,6 +375,7 @@ function AppContent() {
       expenses: [],
       incomes: [],
       savingsGoals: [],
+      goldTransactions: [],
       settings: emptySettings,
       schemaNeedsUpdate: false,
       missingClientTimestamp: false,
@@ -362,6 +390,9 @@ function AppContent() {
       const nextExpenses = sortExpensesNewestFirst(snapshot.expenses || []);
       const nextIncomes = sortIncomesNewestFirst(snapshot.incomes || []);
       const nextGoals = snapshot.savingsGoals || [];
+      const nextGoldTransactions = sortGoldTransactionsNewestFirst(
+        snapshot.goldTransactions || []
+      );
       const nextSettings = snapshot.settings || createDefaultSettingsSnapshot();
       const nextDisplayCurrency =
         nextSettings.display_currency || DEFAULT_DISPLAY_CURRENCY;
@@ -369,7 +400,9 @@ function AppContent() {
       setExpenses(nextExpenses);
       setIncomes(nextIncomes);
       setSavingsGoals(nextGoals);
+      setGoldTransactions(nextGoldTransactions);
       setCustomCategories(nextSettings.custom_categories || []);
+      setGoldSettings(normalizeGoldSettings(nextSettings.gold_settings));
       setDisplayCurrency(nextDisplayCurrency);
       setExchangeRates(nextSettings.exchange_rates || DEFAULT_EXCHANGE_RATES);
       setMonthlySavingsGoal(nextSettings.monthly_savings_goal ?? 0);
@@ -391,6 +424,7 @@ function AppContent() {
         expenses: nextExpenses,
         incomes: nextIncomes,
         savingsGoals: nextGoals,
+        goldTransactions: nextGoldTransactions,
         settings: nextSettings,
         schemaNeedsUpdate: Boolean(snapshot.schemaNeedsUpdate),
         missingClientTimestamp: Boolean(snapshot.missingClientTimestamp),
@@ -657,7 +691,11 @@ function AppContent() {
     setExpenses(sortExpensesNewestFirst(createInitialDemoExpenses()));
     setIncomes(sortIncomesNewestFirst(createInitialDemoIncomes()));
     setSavingsGoals(createInitialDemoSavingsGoals());
+    setGoldTransactions(
+      sortGoldTransactionsNewestFirst(createInitialDemoGoldTransactions())
+    );
     setCustomCategories(demoSettings.custom_categories || []);
+    setGoldSettings(normalizeGoldSettings(demoSettings.gold_settings));
     setDisplayCurrency(demoSettings.display_currency);
     setExchangeRates(demoSettings.exchange_rates);
     setMonthlySavingsGoal(demoSettings.monthly_savings_goal);
@@ -772,6 +810,7 @@ function AppContent() {
       let reconciledExpenses = normalizedSnapshot.expenses;
       let reconciledIncomes = normalizedSnapshot.incomes;
       let reconciledGoals = normalizedSnapshot.savingsGoals;
+      let reconciledGold = normalizedSnapshot.goldTransactions || [];
       for (const item of pushResult.updatedRecords || []) {
         if (item.entity === 'expense') {
           reconciledExpenses = reconciledExpenses.map((e) =>
@@ -785,6 +824,10 @@ function AppContent() {
           reconciledGoals = reconciledGoals.map((g) =>
             g.id === item.record.id ? item.record : g
           );
+        } else if (item.entity === 'gold_transaction') {
+          reconciledGold = reconciledGold.map((g) =>
+            g.id === item.record.id ? item.record : g
+          );
         }
       }
 
@@ -793,6 +836,7 @@ function AppContent() {
         expenses: sortExpensesNewestFirst(reconciledExpenses),
         incomes: sortIncomesNewestFirst(reconciledIncomes),
         savingsGoals: reconciledGoals,
+        goldTransactions: sortGoldTransactionsNewestFirst(reconciledGold),
         settings: pushResult.updatedSettings || normalizedSnapshot.settings,
         lastSyncedAt: new Date().toISOString(),
       };
@@ -839,11 +883,15 @@ function AppContent() {
       spending_budget_config: spendingBudgetConfig,
       spending_budget_entries: spendingBudgetEntries,
       custom_categories: customCategories,
+      gold_settings: goldSettings,
       ...overrides,
       updated_at: new Date().toISOString(),
     };
     if (overrides?.custom_categories !== undefined) {
       next.custom_categories = normalizeCustomCategories(overrides.custom_categories);
+    }
+    if (overrides?.gold_settings !== undefined) {
+      next.gold_settings = normalizeGoldSettings(overrides.gold_settings);
     }
     return next;
   }
@@ -1355,6 +1403,11 @@ function AppContent() {
               : inc
           )
         );
+        setGoldTransactions((prev) =>
+          prev.map((g) =>
+            g.savings_goal_id === goalId ? { ...g, savings_goal_id: null } : g
+          )
+        );
         showToast(t('toastGoalDeleted'));
         return;
       }
@@ -1370,6 +1423,11 @@ function AppContent() {
           ? { ...inc, savings_goal_id: null }
           : inc
       );
+      const nextGoldTransactions = (
+        snapshotRef.current.goldTransactions || []
+      ).map((g) =>
+        g.savings_goal_id === goalId ? { ...g, savings_goal_id: null } : g
+      );
 
       const { synced } = await commitHybridWrite({
         nextSnapshot: {
@@ -1377,6 +1435,7 @@ function AppContent() {
           savingsGoals: nextGoals,
           expenses: nextExpenses,
           incomes: nextIncomes,
+          goldTransactions: nextGoldTransactions,
         },
         ops: [
           {
@@ -2327,6 +2386,431 @@ function AppContent() {
     }
   }
 
+  const handleOpenBuyGold = useCallback(() => {
+    setEditingGoldTx(null);
+    setGoldTxInitialType('buy');
+    setGoldTxModalOpen(true);
+  }, []);
+
+  const handleOpenSellGold = useCallback(() => {
+    setEditingGoldTx(null);
+    setGoldTxInitialType('sell');
+    setGoldTxModalOpen(true);
+  }, []);
+
+  const handleEditGoldTx = useCallback((tx) => {
+    setEditingGoldTx(tx);
+    setGoldTxInitialType(tx.tx_type || 'buy');
+    setGoldTxModalOpen(true);
+  }, []);
+
+  const handleOpenGoldSettings = useCallback(() => {
+    setGoldSettingsModalOpen(true);
+  }, []);
+
+  async function handleSaveGoldTx(payload) {
+    setSavingGoldTx(true);
+    try {
+      const clean = sanitizeGoldTransactionPayload(payload);
+      const now = new Date().toISOString();
+      const cashAmount = getGoldTxCashAmount(clean);
+      const weightText = formatGoldWeight(clean.weight_yway, {
+        kyat: t('goldKyatUnit'),
+        pae: t('goldPaeUnit'),
+        yway: t('goldYwayUnit'),
+      });
+      const baseNote =
+        clean.tx_type === 'sell'
+          ? t('goldLinkedCashNoteSell', {
+              weight: weightText,
+              purity: clean.purity,
+            })
+          : t('goldLinkedCashNoteBuy', {
+              weight: weightText,
+              purity: clean.purity,
+            });
+      const linkedNote = (
+        clean.note ? `${baseNote} — ${clean.note}` : baseNote
+      ).slice(0, 500);
+
+      const existingExpenses = isDemoMode
+        ? expenses
+        : snapshotRef.current.expenses;
+      const existingIncomes = isDemoMode
+        ? incomes
+        : snapshotRef.current.incomes;
+      const existingGold = isDemoMode
+        ? goldTransactions
+        : snapshotRef.current.goldTransactions || [];
+
+      let nextExpenses = [...existingExpenses];
+      let nextIncomes = [...existingIncomes];
+      const preOps = [];
+      const postOps = [];
+
+      const wantsLinkedExpense =
+        cashAmount > 0 &&
+        ((clean.tx_type === 'buy' &&
+          ['monthly_savings', 'extra_savings', 'transfer_pot'].includes(
+            clean.funding_source
+          )) ||
+          (clean.tx_type === 'sell' && clean.funding_source === 'deposit_pot'));
+
+      const wantsLinkedIncome =
+        cashAmount > 0 &&
+        clean.tx_type === 'sell' &&
+        clean.funding_source === 'add_income';
+
+      const prevLinkedExpenseId = editingGoldTx?.linked_expense_id || null;
+      const existingLinkedExpense = prevLinkedExpenseId
+        ? existingExpenses.find((e) => e.id === prevLinkedExpenseId)
+        : null;
+      let nextLinkedExpenseId = existingLinkedExpense ? prevLinkedExpenseId : null;
+
+      if (wantsLinkedExpense) {
+        const savingsPayload = sanitizeExpensePayload({
+          amount: cashAmount,
+          currency: clean.currency,
+          category: 'Savings',
+          expense_date: clean.tx_date,
+          note: linkedNote,
+          savings_type:
+            clean.funding_source === 'transfer_pot' ? 'withdrawal' : 'deposit',
+          savings_source:
+            clean.funding_source === 'monthly_savings' ? 'monthly' : 'extra',
+          savings_goal_id:
+            clean.funding_source === 'transfer_pot' ||
+            clean.funding_source === 'deposit_pot'
+              ? clean.savings_goal_id || null
+              : null,
+        });
+
+        if (existingLinkedExpense) {
+          const updatedExp = {
+            ...existingLinkedExpense,
+            ...savingsPayload,
+            updated_at: now,
+          };
+          nextExpenses = nextExpenses.map((e) =>
+            e.id === prevLinkedExpenseId ? updatedExp : e
+          );
+          if (!isDemoMode) {
+            preOps.push({
+              entity: 'expense',
+              action: 'update',
+              recordId: prevLinkedExpenseId,
+              payload: savingsPayload,
+              baseUpdatedAt: existingLinkedExpense.updated_at || null,
+              clientUpdatedAt: now,
+            });
+          }
+        } else {
+          const newExpId = isDemoMode
+            ? `demo-gold-exp-${Date.now()}`
+            : generateUuid();
+          nextLinkedExpenseId = newExpId;
+          nextExpenses = [
+            {
+              id: newExpId,
+              user_id: isDemoMode ? 'demo-user' : activeUserId,
+              ...savingsPayload,
+              created_at: now,
+              updated_at: now,
+            },
+            ...nextExpenses,
+          ];
+          if (!isDemoMode) {
+            preOps.push({
+              entity: 'expense',
+              action: 'create',
+              recordId: newExpId,
+              payload: savingsPayload,
+              clientUpdatedAt: now,
+            });
+          }
+        }
+      } else if (existingLinkedExpense) {
+        nextExpenses = nextExpenses.filter((e) => e.id !== prevLinkedExpenseId);
+        nextLinkedExpenseId = null;
+        if (!isDemoMode) {
+          postOps.push({
+            entity: 'expense',
+            action: 'delete',
+            recordId: prevLinkedExpenseId,
+          });
+        }
+      }
+
+      const prevLinkedIncomeId = editingGoldTx?.linked_income_id || null;
+      const existingLinkedIncome = prevLinkedIncomeId
+        ? existingIncomes.find((i) => i.id === prevLinkedIncomeId)
+        : null;
+      let nextLinkedIncomeId = existingLinkedIncome ? prevLinkedIncomeId : null;
+
+      if (wantsLinkedIncome) {
+        const incomePayload = sanitizeIncomePayload({
+          amount: cashAmount,
+          currency: clean.currency,
+          source: 'Gold Sale',
+          income_date: clean.tx_date,
+          note: linkedNote,
+          saved_amount: 0,
+          spending_amount: 0,
+          savings_source: 'extra',
+          savings_goal_id: null,
+        });
+
+        if (existingLinkedIncome) {
+          const updatedInc = {
+            ...existingLinkedIncome,
+            ...incomePayload,
+            updated_at: now,
+          };
+          nextIncomes = nextIncomes.map((i) =>
+            i.id === prevLinkedIncomeId ? updatedInc : i
+          );
+          if (!isDemoMode) {
+            preOps.push({
+              entity: 'income',
+              action: 'update',
+              recordId: prevLinkedIncomeId,
+              payload: incomePayload,
+              baseUpdatedAt: existingLinkedIncome.updated_at || null,
+              clientUpdatedAt: now,
+            });
+          }
+        } else {
+          const newIncId = isDemoMode
+            ? `demo-gold-inc-${Date.now()}`
+            : generateUuid();
+          nextLinkedIncomeId = newIncId;
+          nextIncomes = [
+            {
+              id: newIncId,
+              user_id: isDemoMode ? 'demo-user' : activeUserId,
+              ...incomePayload,
+              linked_savings_expense_id: null,
+              linked_budget_entry_id: null,
+              created_at: now,
+              updated_at: now,
+            },
+            ...nextIncomes,
+          ];
+          if (!isDemoMode) {
+            preOps.push({
+              entity: 'income',
+              action: 'create',
+              recordId: newIncId,
+              payload: incomePayload,
+              clientUpdatedAt: now,
+            });
+          }
+        }
+      } else if (existingLinkedIncome) {
+        nextIncomes = nextIncomes.filter((i) => i.id !== prevLinkedIncomeId);
+        nextLinkedIncomeId = null;
+        if (!isDemoMode) {
+          postOps.push({
+            entity: 'income',
+            action: 'delete',
+            recordId: prevLinkedIncomeId,
+          });
+        }
+      }
+
+      const finalGoldPayload = sanitizeGoldTransactionPayload({
+        ...clean,
+        linked_expense_id: nextLinkedExpenseId,
+        linked_income_id: nextLinkedIncomeId,
+      });
+
+      const goldId = editingGoldTx
+        ? editingGoldTx.id
+        : isDemoMode
+          ? `demo-gold-${Date.now()}`
+          : generateUuid();
+
+      const nextGoldRow = editingGoldTx
+        ? { ...editingGoldTx, ...finalGoldPayload, updated_at: now }
+        : {
+            id: goldId,
+            user_id: isDemoMode ? 'demo-user' : activeUserId,
+            ...finalGoldPayload,
+            created_at: now,
+            updated_at: now,
+          };
+
+      const nextGoldTransactions = sortGoldTransactionsNewestFirst(
+        editingGoldTx
+          ? existingGold.map((g) => (g.id === goldId ? nextGoldRow : g))
+          : [nextGoldRow, ...existingGold]
+      );
+
+      if (isDemoMode) {
+        setExpenses(sortExpensesNewestFirst(nextExpenses));
+        setIncomes(sortIncomesNewestFirst(nextIncomes));
+        setGoldTransactions(nextGoldTransactions);
+        setGoldTxModalOpen(false);
+        setEditingGoldTx(null);
+        showToast(
+          editingGoldTx ? t('toastGoldUpdated') : t('toastGoldCreated')
+        );
+        return;
+      }
+
+      const queuedOps = [
+        ...preOps,
+        {
+          entity: 'gold_transaction',
+          action: editingGoldTx ? 'update' : 'create',
+          recordId: goldId,
+          payload: finalGoldPayload,
+          baseUpdatedAt: editingGoldTx?.updated_at || null,
+          clientUpdatedAt: now,
+        },
+        ...postOps,
+      ];
+
+      const { synced, conflicts } = await commitHybridWrite({
+        nextSnapshot: {
+          ...snapshotRef.current,
+          expenses: sortExpensesNewestFirst(nextExpenses),
+          incomes: sortIncomesNewestFirst(nextIncomes),
+          goldTransactions: nextGoldTransactions,
+        },
+        ops: queuedOps,
+      });
+
+      setGoldTxModalOpen(false);
+      setEditingGoldTx(null);
+      if (conflicts.length > 0) {
+        showConflictToast(conflicts);
+      } else if (!synced) {
+        showToast(t('toastSavedOffline'));
+      } else {
+        showToast(
+          editingGoldTx ? t('toastGoldUpdated') : t('toastGoldCreated')
+        );
+      }
+    } finally {
+      setSavingGoldTx(false);
+    }
+  }
+
+  const handleDeleteGoldTx = useCallback(
+    async (txId) => {
+      setDeletingGoldId(txId);
+      try {
+        const list = isDemoMode
+          ? goldTransactions
+          : snapshotRef.current.goldTransactions || [];
+        const target = list.find((g) => g.id === txId);
+        if (!target) return;
+
+        if (isDemoMode) {
+          setGoldTransactions((prev) => prev.filter((g) => g.id !== txId));
+          if (target.linked_expense_id) {
+            setExpenses((prev) =>
+              prev.filter((e) => e.id !== target.linked_expense_id)
+            );
+          }
+          if (target.linked_income_id) {
+            setIncomes((prev) =>
+              prev.filter((i) => i.id !== target.linked_income_id)
+            );
+          }
+          showToast(t('toastGoldDeleted'));
+          return;
+        }
+
+        const queuedOps = [
+          {
+            entity: 'gold_transaction',
+            action: 'delete',
+            recordId: txId,
+          },
+        ];
+
+        let nextExpenses = snapshotRef.current.expenses;
+        if (
+          target.linked_expense_id &&
+          nextExpenses.some((e) => e.id === target.linked_expense_id)
+        ) {
+          nextExpenses = nextExpenses.filter(
+            (e) => e.id !== target.linked_expense_id
+          );
+          queuedOps.push({
+            entity: 'expense',
+            action: 'delete',
+            recordId: target.linked_expense_id,
+          });
+        }
+
+        let nextIncomes = snapshotRef.current.incomes;
+        if (
+          target.linked_income_id &&
+          nextIncomes.some((i) => i.id === target.linked_income_id)
+        ) {
+          nextIncomes = nextIncomes.filter(
+            (i) => i.id !== target.linked_income_id
+          );
+          queuedOps.push({
+            entity: 'income',
+            action: 'delete',
+            recordId: target.linked_income_id,
+          });
+        }
+
+        const nextGoldTransactions = (
+          snapshotRef.current.goldTransactions || []
+        ).filter((g) => g.id !== txId);
+
+        const { synced } = await commitHybridWrite({
+          nextSnapshot: {
+            ...snapshotRef.current,
+            expenses: nextExpenses,
+            incomes: nextIncomes,
+            goldTransactions: nextGoldTransactions,
+          },
+          ops: queuedOps,
+        });
+
+        showToast(synced ? t('toastGoldDeleted') : t('toastSavedOffline'));
+      } catch (err) {
+        showToast(err?.message || 'Failed to delete gold transaction.', 'error');
+      } finally {
+        setDeletingGoldId(null);
+      }
+    },
+    [isDemoMode, goldTransactions, showToast, t]
+  );
+
+  async function handleSaveGoldSettings(nextGoldSettings) {
+    setSavingGoldSettings(true);
+    try {
+      const normalized = normalizeGoldSettings(nextGoldSettings);
+      if (isDemoMode) {
+        setGoldSettings(normalized);
+        setGoldSettingsModalOpen(false);
+        showToast(t('toastGoldSettingsSaved'));
+        return;
+      }
+
+      const { synced, conflicts } = await persistSettings(
+        { gold_settings: normalized },
+        ['gold_settings']
+      );
+      setGoldSettingsModalOpen(false);
+      if (conflicts.length > 0) {
+        showConflictToast(conflicts);
+      } else {
+        showToast(synced ? t('toastGoldSettingsSaved') : t('toastSavedOffline'));
+      }
+    } finally {
+      setSavingGoldSettings(false);
+    }
+  }
+
   const currentMonth = getCurrentYearMonth();
   const todayDate = getTodayLocalDate();
 
@@ -2513,6 +2997,17 @@ function AppContent() {
         exchangeRates
       ),
     [savingsGoals, expenses, displayCurrency, exchangeRates]
+  );
+
+  const goldPortfolio = useMemo(
+    () =>
+      calculateGoldPortfolio(
+        goldTransactions,
+        goldSettings,
+        displayCurrency,
+        exchangeRates
+      ),
+    [goldTransactions, goldSettings, displayCurrency, exchangeRates]
   );
 
   const budgetBreakdown = useMemo(
@@ -2929,10 +3424,10 @@ function AppContent() {
             <div
               className={
                 activeTab === 'savings'
-                  ? 'block'
+                  ? 'space-y-5'
                   : activeTab === 'all'
-                    ? 'hidden md:block'
-                    : 'hidden xl:block'
+                    ? 'hidden space-y-5 md:block'
+                    : 'hidden space-y-5 xl:block'
               }
             >
               <SavingsSection
@@ -2971,6 +3466,19 @@ function AppContent() {
                   })
                 }
                 deletingGoalId={deletingGoalId}
+              />
+
+              <GoldVaultSection
+                goldTransactions={goldTransactions}
+                portfolio={goldPortfolio}
+                savingsGoals={savingsGoals}
+                displayCurrency={displayCurrency}
+                onOpenBuyGold={handleOpenBuyGold}
+                onOpenSellGold={handleOpenSellGold}
+                onEditGoldTx={handleEditGoldTx}
+                onDeleteGoldTx={handleDeleteGoldTx}
+                onOpenGoldSettings={handleOpenGoldSettings}
+                deletingGoldId={deletingGoldId}
               />
             </div>
 
@@ -3273,6 +3781,39 @@ function AppContent() {
         onSubmit={handleSaveIncome}
         saving={savingIncome}
       />
+
+      {goldTxModalOpen && (
+        <GoldTransactionModal
+          isOpen={goldTxModalOpen}
+          initialTxType={goldTxInitialType}
+          editingTx={editingGoldTx}
+          savingsGoals={savingsGoals}
+          goldPortfolio={goldPortfolio}
+          goldSettings={goldSettings}
+          displayCurrency={displayCurrency}
+          onClose={() => {
+            if (!savingGoldTx) {
+              setGoldTxModalOpen(false);
+              setEditingGoldTx(null);
+            }
+          }}
+          onSubmit={handleSaveGoldTx}
+          saving={savingGoldTx}
+        />
+      )}
+
+      {goldSettingsModalOpen && (
+        <GoldSettingsModal
+          isOpen={goldSettingsModalOpen}
+          goldSettings={goldSettings}
+          knownPurities={goldPortfolio.knownPurities}
+          onClose={() => {
+            if (!savingGoldSettings) setGoldSettingsModalOpen(false);
+          }}
+          onSave={handleSaveGoldSettings}
+          saving={savingGoldSettings}
+        />
+      )}
     </div>
   );
 }

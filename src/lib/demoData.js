@@ -174,6 +174,12 @@ export function createInitialDemoSettings() {
     custom_categories: [
       { name: 'Coffee', color: '#ec4899', icon: 'Coffee' },
     ],
+    gold_settings: {
+      target_yway: 256, // 2 Kyat goal in demo
+      prices_by_purity: {
+        '16ပဲရည် (24K)': { price_per_kyat: 5850000, currency: 'MMK' },
+      },
+    },
     updated_at: new Date().toISOString(),
   };
 }
@@ -194,6 +200,28 @@ export function createInitialDemoIncomes() {
       savings_goal_id: 'goal-emergency',
       linked_savings_expense_id: 'demo-9',
       linked_budget_entry_id: null,
+      created_at: new Date().toISOString(),
+    },
+  ];
+}
+
+export function createInitialDemoGoldTransactions() {
+  return [
+    {
+      id: 'demo-gold-1',
+      user_id: 'demo-user',
+      tx_type: 'buy',
+      weight_yway: 32, // 4 Pae
+      purity: '16ပဲရည် (24K)',
+      total_amount: 1350000,
+      making_fee: 0,
+      currency: 'MMK',
+      funding_source: 'gold_only',
+      savings_goal_id: null,
+      linked_expense_id: null,
+      linked_income_id: null,
+      tx_date: daysAgoDate(10),
+      note: 'First quarter-kyat gold bar',
       created_at: new Date().toISOString(),
     },
   ];

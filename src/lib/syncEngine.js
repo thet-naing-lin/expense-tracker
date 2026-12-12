@@ -4,14 +4,18 @@ import {
 } from './constants.js';
 import {
   createExpense,
+  createGoldTransaction,
   createIncome,
   createSavingsGoal,
   DEFAULT_BUDGET_CONFIG,
   deleteExpense,
+  deleteGoldTransaction,
   deleteIncome,
   deleteSavingsGoal,
   fetchExpenseById,
   fetchExpenses,
+  fetchGoldTransactionById,
+  fetchGoldTransactions,
   fetchIncomeById,
   fetchIncomes,
   fetchSavingsGoalById,
@@ -20,9 +24,11 @@ import {
   renameCategoryInExpenses,
   saveUserSettings,
   updateExpense,
+  updateGoldTransaction,
   updateIncome,
   updateSavingsGoal,
 } from './expenseService.js';
+import { DEFAULT_GOLD_SETTINGS } from './gold.js';
 import {
   getCachedSnapshot,
   getOutboxOps,
@@ -232,6 +238,7 @@ export function mergeUserSettings({
     'monthly_spending_budget',
     'monthly_spending_budget_currency',
     'spending_budget_config',
+    'gold_settings',
   ];
 
   const merged = { ...remoteSettings };
@@ -359,6 +366,20 @@ function getEntityHandlers(entity) {
       update: updateSavingsGoal,
       remove: deleteSavingsGoal,
       sanitizeFkErrorPayload: null,
+    };
+  }
+  if (entity === 'gold_transaction') {
+    return {
+      fetchById: fetchGoldTransactionById,
+      create: createGoldTransaction,
+      update: updateGoldTransaction,
+      remove: deleteGoldTransaction,
+      sanitizeFkErrorPayload: (payload) => ({
+        ...payload,
+        savings_goal_id: null,
+        linked_expense_id: null,
+        linked_income_id: null,
+      }),
     };
   }
   return null;
@@ -586,6 +607,7 @@ export function overlayPendingOpsOnSnapshot(snapshot, pendingOps = []) {
   let expenses = [...(snapshot.expenses || [])];
   let incomes = [...(snapshot.incomes || [])];
   let savingsGoals = [...(snapshot.savingsGoals || [])];
+  let goldTransactions = [...(snapshot.goldTransactions || [])];
   let settings = snapshot.settings ? { ...snapshot.settings } : null;
 
   for (const op of pendingOps) {
@@ -652,6 +674,27 @@ export function overlayPendingOpsOnSnapshot(snapshot, pendingOps = []) {
       } else if (op.action === 'delete') {
         savingsGoals = savingsGoals.filter((g) => g.id !== op.recordId);
       }
+    } else if (op.entity === 'gold_transaction') {
+      if (op.action === 'create') {
+        const exists = goldTransactions.some((g) => g.id === op.recordId);
+        if (!exists) {
+          goldTransactions.unshift({
+            id: op.recordId,
+            user_id: op.userId,
+            ...op.payload,
+            created_at: op.createdAt,
+            updated_at: op.clientUpdatedAt,
+          });
+        }
+      } else if (op.action === 'update') {
+        goldTransactions = goldTransactions.map((g) =>
+          g.id === op.recordId
+            ? { ...g, ...op.payload, updated_at: op.clientUpdatedAt }
+            : g
+        );
+      } else if (op.action === 'delete') {
+        goldTransactions = goldTransactions.filter((g) => g.id !== op.recordId);
+      }
     } else if (op.entity === 'category_rename') {
       const { oldName, newName } = op.payload || {};
       if (oldName && newName) {
@@ -676,6 +719,7 @@ export function overlayPendingOpsOnSnapshot(snapshot, pendingOps = []) {
     expenses,
     incomes,
     savingsGoals,
+    goldTransactions,
     settings,
   };
 }
@@ -691,6 +735,7 @@ export function createDefaultSettingsSnapshot() {
     spending_budget_config: DEFAULT_BUDGET_CONFIG,
     spending_budget_entries: [],
     custom_categories: [],
+    gold_settings: DEFAULT_GOLD_SETTINGS,
     updated_at: null,
   };
 }
@@ -845,6 +890,7 @@ export async function syncAccount(
         expenses: [],
         incomes: [],
         savingsGoals: [],
+        goldTransactions: [],
         settings: createDefaultSettingsSnapshot(),
         schemaNeedsUpdate: false,
         lastSyncedAt: null,
@@ -861,13 +907,19 @@ export async function syncAccount(
     }
 
     try {
-      const [fetchedExpenses, fetchedSettings, fetchedGoals, fetchedIncomes] =
-        await Promise.all([
-          fetchExpenses(userId, client),
-          fetchUserSettings(userId, client),
-          fetchSavingsGoals(userId, client),
-          fetchIncomes(userId, client),
-        ]);
+      const [
+        fetchedExpenses,
+        fetchedSettings,
+        fetchedGoals,
+        fetchedIncomes,
+        fetchedGold,
+      ] = await Promise.all([
+        fetchExpenses(userId, client),
+        fetchUserSettings(userId, client),
+        fetchSavingsGoals(userId, client),
+        fetchIncomes(userId, client),
+        fetchGoldTransactions(userId, client),
+      ]);
 
       const remoteSnapshot = {
         userId,
@@ -875,18 +927,21 @@ export async function syncAccount(
         expenses: fetchedExpenses.rows,
         incomes: fetchedIncomes.rows,
         savingsGoals: fetchedGoals.goals,
+        goldTransactions: fetchedGold.rows,
         settings: fetchedSettings,
         schemaNeedsUpdate: Boolean(
           fetchedExpenses.schemaNeedsUpdate ||
             fetchedGoals.schemaNeedsUpdate ||
             fetchedSettings.schemaNeedsUpdate ||
-            fetchedIncomes.schemaNeedsUpdate
+            fetchedIncomes.schemaNeedsUpdate ||
+            fetchedGold.schemaNeedsUpdate
         ),
         missingClientTimestamp: Boolean(
           fetchedExpenses.missingClientTimestamp ||
             fetchedGoals.missingClientTimestamp ||
             fetchedSettings.missingClientTimestamp ||
-            fetchedIncomes.missingClientTimestamp
+            fetchedIncomes.missingClientTimestamp ||
+            fetchedGold.missingClientTimestamp
         ),
         lastSyncedAt: new Date().toISOString(),
       };
@@ -913,6 +968,7 @@ export async function syncAccount(
         expenses: [],
         incomes: [],
         savingsGoals: [],
+        goldTransactions: [],
         settings: createDefaultSettingsSnapshot(),
         schemaNeedsUpdate: false,
         lastSyncedAt: null,

@@ -8,6 +8,11 @@ import {
   SAVINGS_GOAL_COLORS,
 } from './constants.js';
 import { normalizeExchangeRates } from './currency.js';
+import {
+  DEFAULT_GOLD_SETTINGS,
+  normalizeGoldSettings,
+  sanitizeGoldTransactionPayload,
+} from './gold.js';
 import { supabase } from './supabaseClient.js';
 
 const VALID_CUSTOM_ICON_KEYS = new Set(CUSTOM_CATEGORY_ICONS.map((i) => i.key));
@@ -45,6 +50,19 @@ export function isMissingIncomeSchemaError(error) {
     code === 'PGRST204' ||
     code === 'PGRST205' ||
     message.includes('incomes')
+  );
+}
+
+export function isMissingGoldSchemaError(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '').toLowerCase();
+  return (
+    code === '42703' ||
+    code === '42P01' ||
+    code === 'PGRST204' ||
+    code === 'PGRST205' ||
+    message.includes('gold_transactions') ||
+    message.includes('gold_settings')
   );
 }
 
@@ -849,12 +867,15 @@ function normalizeSettingsRow(data) {
     spending_budget_config: normalizeBudgetConfig(data?.spending_budget_config),
     spending_budget_entries: normalizeBudgetEntries(data?.spending_budget_entries),
     custom_categories: normalizeCustomCategories(data?.custom_categories),
+    gold_settings: normalizeGoldSettings(data?.gold_settings),
     client_updated_at: data?.client_updated_at || null,
     updated_at: data?.updated_at || null,
   };
 }
 
 const SETTINGS_COLUMNS_WITH_CLIENT_TS =
+  'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, gold_settings, client_updated_at, updated_at';
+const SETTINGS_COLUMNS_WITHOUT_GOLD =
   'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, client_updated_at, updated_at';
 const SETTINGS_COLUMNS_LEGACY =
   'user_id, display_currency, exchange_rates, monthly_savings_goal, monthly_savings_goal_currency, monthly_spending_budget, monthly_spending_budget_currency, spending_budget_config, spending_budget_entries, custom_categories, updated_at';
@@ -868,6 +889,19 @@ export async function fetchUserSettings(userId, client = supabase) {
     .maybeSingle();
 
   if (error) {
+    if (isMissingGoldSchemaError(error)) {
+      const withoutGold = await client
+        .from('user_settings')
+        .select(SETTINGS_COLUMNS_WITHOUT_GOLD)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!withoutGold.error && withoutGold.data) {
+        return {
+          ...normalizeSettingsRow(withoutGold.data),
+          schemaNeedsUpdate: true,
+        };
+      }
+    }
     if (isMissingClientTimestampError(error)) {
       const withoutClientTs = await client
         .from('user_settings')
@@ -888,6 +922,7 @@ export async function fetchUserSettings(userId, client = supabase) {
               spending_budget_config: DEFAULT_BUDGET_CONFIG,
               spending_budget_entries: [],
               custom_categories: [],
+              gold_settings: DEFAULT_GOLD_SETTINGS,
             },
             client
           );
@@ -972,6 +1007,7 @@ export async function fetchUserSettings(userId, client = supabase) {
         spending_budget_config: DEFAULT_BUDGET_CONFIG,
         spending_budget_entries: [],
         custom_categories: [],
+        gold_settings: DEFAULT_GOLD_SETTINGS,
       },
       client
     );
@@ -992,6 +1028,7 @@ export async function saveUserSettings(
     spending_budget_config = DEFAULT_BUDGET_CONFIG,
     spending_budget_entries = [],
     custom_categories = [],
+    gold_settings = DEFAULT_GOLD_SETTINGS,
     client_updated_at = null,
   },
   client = supabase
@@ -1022,9 +1059,10 @@ export async function saveUserSettings(
   const safeBudgetConfig = normalizeBudgetConfig(spending_budget_config);
   const safeBudgetEntries = normalizeBudgetEntries(spending_budget_entries);
   const safeCustomCategories = normalizeCustomCategories(custom_categories);
+  const safeGoldSettings = normalizeGoldSettings(gold_settings);
   const clientUpdatedAt = extractClientTimestamp({ client_updated_at });
 
-  const basePayload = {
+  const basePayloadWithoutGold = {
     user_id: userId,
     display_currency: safeCurrency,
     exchange_rates: safeRates,
@@ -1035,6 +1073,10 @@ export async function saveUserSettings(
     spending_budget_config: safeBudgetConfig,
     spending_budget_entries: safeBudgetEntries,
     custom_categories: safeCustomCategories,
+  };
+  const basePayload = {
+    ...basePayloadWithoutGold,
+    gold_settings: safeGoldSettings,
   };
   const upsertPayload = clientUpdatedAt
     ? { ...basePayload, client_updated_at: clientUpdatedAt }
@@ -1051,10 +1093,31 @@ export async function saveUserSettings(
     .single();
 
   if (error) {
+    if (isMissingGoldSchemaError(error)) {
+      const payloadWithoutGold = clientUpdatedAt
+        ? { ...basePayloadWithoutGold, client_updated_at: clientUpdatedAt }
+        : basePayloadWithoutGold;
+      const retry = await client
+        .from('user_settings')
+        .upsert(payloadWithoutGold, { onConflict: 'user_id' })
+        .select(
+          clientUpdatedAt
+            ? SETTINGS_COLUMNS_WITHOUT_GOLD
+            : SETTINGS_COLUMNS_LEGACY
+        )
+        .single();
+      if (!retry.error) {
+        return {
+          ...normalizeSettingsRow(retry.data),
+          gold_settings: safeGoldSettings,
+          schemaNeedsUpdate: true,
+        };
+      }
+    }
     if (isMissingClientTimestampError(error)) {
       const retry = await client
         .from('user_settings')
-        .upsert(basePayload, { onConflict: 'user_id' })
+        .upsert(basePayloadWithoutGold, { onConflict: 'user_id' })
         .select(SETTINGS_COLUMNS_LEGACY)
         .single();
       if (!retry.error) {
@@ -1422,4 +1485,183 @@ export async function deleteIncome(userId, incomeId, client = supabase) {
     .eq('user_id', userId);
 
   if (error) throw wrapIncomeSchemaError(error);
+}
+
+const GOLD_COLUMNS_WITH_CLIENT_TS =
+  'id, user_id, tx_type, weight_yway, purity, total_amount, making_fee, currency, funding_source, savings_goal_id, linked_expense_id, linked_income_id, tx_date, note, client_updated_at, created_at, updated_at';
+const GOLD_COLUMNS =
+  'id, user_id, tx_type, weight_yway, purity, total_amount, making_fee, currency, funding_source, savings_goal_id, linked_expense_id, linked_income_id, tx_date, note, created_at, updated_at';
+
+function normalizeGoldTransactionRow(row) {
+  return {
+    ...row,
+    tx_type: row.tx_type === 'sell' ? 'sell' : 'buy',
+    weight_yway: Number(row.weight_yway || 0),
+    total_amount: Number(row.total_amount || 0),
+    making_fee: Number(row.making_fee || 0),
+    savings_goal_id: row.savings_goal_id || null,
+    linked_expense_id: row.linked_expense_id || null,
+    linked_income_id: row.linked_income_id || null,
+  };
+}
+
+function wrapGoldSchemaError(error) {
+  if (isMissingGoldSchemaError(error)) {
+    return new Error(
+      'Gold Vault requires running the updated schema.sql in your Supabase SQL Editor first.'
+    );
+  }
+  return error;
+}
+
+export async function fetchGoldTransactions(userId, client = supabase) {
+  assertClient(client);
+
+  const buildScopedQuery = (columns) =>
+    client
+      .from('gold_transactions')
+      .select(columns)
+      .eq('user_id', userId)
+      .order('tx_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
+
+  try {
+    const rows = await fetchPagedExpenses(() =>
+      buildScopedQuery(GOLD_COLUMNS_WITH_CLIENT_TS)
+    );
+    return {
+      rows: rows.map(normalizeGoldTransactionRow),
+      schemaNeedsUpdate: false,
+    };
+  } catch (error) {
+    if (isMissingClientTimestampError(error)) {
+      try {
+        const legacyRows = await fetchPagedExpenses(() =>
+          buildScopedQuery(GOLD_COLUMNS)
+        );
+        return {
+          rows: legacyRows.map(normalizeGoldTransactionRow),
+          schemaNeedsUpdate: true,
+          missingClientTimestamp: true,
+        };
+      } catch (legacyErr) {
+        if (isMissingGoldSchemaError(legacyErr)) {
+          return { rows: [], schemaNeedsUpdate: true };
+        }
+        throw legacyErr;
+      }
+    }
+    if (isMissingGoldSchemaError(error)) {
+      return { rows: [], schemaNeedsUpdate: true };
+    }
+    throw error;
+  }
+}
+
+export async function fetchGoldTransactionById(userId, txId, client = supabase) {
+  assertClient(client);
+  const runSelect = (columns) =>
+    client
+      .from('gold_transactions')
+      .select(columns)
+      .eq('id', txId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+  const { data, error } = await runSelect(GOLD_COLUMNS_WITH_CLIENT_TS);
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const legacy = await runSelect(GOLD_COLUMNS);
+      if (legacy.error) throw wrapGoldSchemaError(legacy.error);
+      return legacy.data ? normalizeGoldTransactionRow(legacy.data) : null;
+    }
+    throw wrapGoldSchemaError(error);
+  }
+  return data ? normalizeGoldTransactionRow(data) : null;
+}
+
+export async function createGoldTransaction(userId, payload, client = supabase) {
+  assertClient(client);
+  const clean = sanitizeGoldTransactionPayload(payload);
+  const explicitId =
+    typeof payload?.id === 'string' && payload.id.trim()
+      ? payload.id.trim()
+      : null;
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const rowToInsert = {
+    ...(explicitId ? { id: explicitId } : {}),
+    ...clean,
+    ...(clientUpdatedAt ? { client_updated_at: clientUpdatedAt } : {}),
+    user_id: userId,
+  };
+  const { data, error } = await client
+    .from('gold_transactions')
+    .insert([rowToInsert])
+    .select(clientUpdatedAt ? GOLD_COLUMNS_WITH_CLIENT_TS : GOLD_COLUMNS)
+    .single();
+
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const { client_updated_at: _omitTs, ...withoutTs } = rowToInsert;
+      const retry = await client
+        .from('gold_transactions')
+        .insert([withoutTs])
+        .select(GOLD_COLUMNS)
+        .single();
+      if (retry.error) throw wrapGoldSchemaError(retry.error);
+      return normalizeGoldTransactionRow({
+        ...retry.data,
+        client_updated_at: clientUpdatedAt,
+      });
+    }
+    throw wrapGoldSchemaError(error);
+  }
+  return normalizeGoldTransactionRow(data);
+}
+
+export async function updateGoldTransaction(userId, txId, payload, client = supabase) {
+  assertClient(client);
+  const clean = sanitizeGoldTransactionPayload(payload);
+  const clientUpdatedAt = extractClientTimestamp(payload);
+  const patch = clientUpdatedAt
+    ? { ...clean, client_updated_at: clientUpdatedAt }
+    : clean;
+  const { data, error } = await client
+    .from('gold_transactions')
+    .update(patch)
+    .eq('id', txId)
+    .eq('user_id', userId)
+    .select(clientUpdatedAt ? GOLD_COLUMNS_WITH_CLIENT_TS : GOLD_COLUMNS)
+    .single();
+
+  if (error) {
+    if (isMissingClientTimestampError(error)) {
+      const retry = await client
+        .from('gold_transactions')
+        .update(clean)
+        .eq('id', txId)
+        .eq('user_id', userId)
+        .select(GOLD_COLUMNS)
+        .single();
+      if (retry.error) throw wrapGoldSchemaError(retry.error);
+      return normalizeGoldTransactionRow({
+        ...retry.data,
+        client_updated_at: clientUpdatedAt,
+      });
+    }
+    throw wrapGoldSchemaError(error);
+  }
+  return normalizeGoldTransactionRow(data);
+}
+
+export async function deleteGoldTransaction(userId, txId, client = supabase) {
+  assertClient(client);
+  const { error } = await client
+    .from('gold_transactions')
+    .delete()
+    .eq('id', txId)
+    .eq('user_id', userId);
+
+  if (error) throw wrapGoldSchemaError(error);
 }
