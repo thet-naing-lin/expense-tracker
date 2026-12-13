@@ -678,7 +678,10 @@ export function BudgetBreakdownSection({
           {effectiveViewMode === 'history' ? (
             renderHistoryList()
           ) : effectiveViewMode === 'week' ? (
-            <div className="mt-2.5 divide-y divide-slate-100 rounded-xl border border-slate-200/80 dark:divide-slate-800 dark:border-slate-800">
+            <div
+              role="list"
+              className="mt-2.5 divide-y divide-slate-100 rounded-xl border border-slate-200/80 dark:divide-slate-800 dark:border-slate-800"
+            >
               {weeks.map((week) => {
                 const weekOver = week.remainingBalance < 0;
                 const weekRemainingLabel = weekOver
@@ -698,6 +701,7 @@ export function BudgetBreakdownSection({
                 return (
                   <div
                     key={week.weekNumber}
+                    role="listitem"
                     className={`px-3.5 py-3 first:rounded-t-xl last:rounded-b-xl ${
                       week.isCurrentWeek
                         ? 'bg-emerald-50/40 dark:bg-emerald-950/20'

@@ -190,7 +190,7 @@ export function SummaryCards({
           }
         >
           {/* 1. This Month's Spending */}
-          <div
+          <article
             className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -218,10 +218,10 @@ export function SummaryCards({
                 count: thisMonthSpentCount,
               })}
             </p>
-          </div>
+          </article>
 
           {/* 2. Active Period Spending & Budget */}
-          <div
+          <article
             className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -371,10 +371,10 @@ export function SummaryCards({
                 </button>
               )
             )}
-          </div>
+          </article>
 
           {/* 3. Total / Filtered Saved */}
-          <div
+          <article
             className={`${cardClass} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -421,10 +421,10 @@ export function SummaryCards({
                       )}`,
                     })}
             </p>
-          </div>
+          </article>
 
           {/* 4. Total / Filtered Spent */}
-          <div
+          <article
             className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -454,7 +454,7 @@ export function SummaryCards({
                   })
                 : t('acrossExpensesExclSavings', { count: filteredSpentCount })}
             </p>
-          </div>
+          </article>
         </div>
       </div>
     </section>

@@ -7,6 +7,18 @@ function daysAgoDate(daysAgo) {
   return getTodayLocalDate(d);
 }
 
+function previousMonthDate(day = 20) {
+  const now = new Date();
+  const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0);
+  const clampedDay = Math.min(Math.max(1, day), prevMonthLastDay.getDate());
+  const d = new Date(
+    prevMonthLastDay.getFullYear(),
+    prevMonthLastDay.getMonth(),
+    clampedDay
+  );
+  return getTodayLocalDate(d);
+}
+
 export function createInitialDemoSavingsGoals() {
   return [
     {
@@ -137,7 +149,7 @@ export function createInitialDemoExpenses() {
       amount: 250,
       currency: 'USD',
       category: 'Savings',
-      expense_date: daysAgoDate(12),
+      expense_date: previousMonthDate(20),
       note: 'Initial emergency reserve',
       savings_goal_id: 'goal-emergency',
       savings_type: 'deposit',

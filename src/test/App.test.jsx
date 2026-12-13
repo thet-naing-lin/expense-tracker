@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
 import { CategoryChart } from '../components/CategoryChart.jsx';
 import { ExpenseList } from '../components/ExpenseList.jsx';
@@ -25,6 +25,10 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
     document.documentElement.lang = 'en';
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('switches UI between English, Burmese, and Chinese and persists preference', async () => {
@@ -77,11 +81,10 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
-  it('supports expenses, savings goals, deposits/withdrawals, monthly goal, comparison chart, currency switching, and export', async () => {
+  it('renders summary cards, savings hub, and opens import/export modal in demo mode', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    // Enter local demo mode
     const demoButton = await screen.findByRole('button', {
       name: /preview local demo/i,
     });
@@ -116,6 +119,23 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(summarySection).getByText(/This Month's Spending/i)
     ).toBeInTheDocument();
     expect(screen.getByText('Savings Hub')).toBeInTheDocument();
+
+    // Open unified Import / Export modal
+    await user.click(
+      screen.getByRole('button', { name: /import or export expenses/i })
+    );
+    expect(screen.getByText(/Download CSV/i)).toBeInTheDocument();
+    expect(screen.getByText(/Download JSON/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /import/i })).toBeInTheDocument();
+  });
+
+  it('creates a savings goal, records deposits and withdrawals, updates monthly goal, and toggles comparison chart', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
 
     // Create a new Savings Goal
     await user.click(screen.getByRole('button', { name: /new savings goal/i }));
@@ -175,6 +195,15 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(
       screen.getByRole('heading', { name: /savings vs\. spending/i })
     ).toBeInTheDocument();
+  });
+
+  it('adds, searches, edits, and deletes a spending expense', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
 
     // Add a regular spending expense
     const addButtons = screen.getAllByRole('button', { name: /add expense/i });
@@ -211,19 +240,6 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       screen.getAllByText('Dental checkup follow-up').length
     ).toBeGreaterThan(0);
 
-    // Switch global display currency to MMK and customize rate
-    const currencySelect = screen.getByLabelText(/display currency/i);
-    await selectDropdownOption(user, currencySelect, /^MMK\b/i);
-
-    await user.click(screen.getByRole('button', { name: /currency settings/i }));
-    const ratesDialog = screen.getByRole('dialog');
-    const mmkInput = within(ratesDialog).getByLabelText(/mmk per 1 usd/i);
-    await user.clear(mmkInput);
-    await user.type(mmkInput, '5000');
-    await user.click(within(ratesDialog).getByRole('button', { name: /save rates/i }));
-
-    expect(screen.getAllByText('500,000 MMK').length).toBeGreaterThan(0);
-
     // Delete the added expense via confirmation
     const deleteButtons = screen.getAllByRole('button', {
       name: /delete health expense/i,
@@ -238,14 +254,34 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       screen.queryByText('Dental checkup follow-up')
     ).not.toBeInTheDocument();
 
-    // Clear filters and open unified Import / Export modal
+    // Clear filters restores demo entries
     await user.click(screen.getByRole('button', { name: /^clear filters$/i }));
+    expect(
+      screen.getAllByText('Shan noodles & iced coffee').length
+    ).toBeGreaterThan(0);
+  });
+
+  it('switches display currency to MMK and applies customized exchange rate', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
     await user.click(
-      screen.getByRole('button', { name: /import or export expenses/i })
+      await screen.findByRole('button', { name: /preview local demo/i })
     );
-    expect(screen.getByText(/Download CSV/i)).toBeInTheDocument();
-    expect(screen.getByText(/Download JSON/i)).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /import/i })).toBeInTheDocument();
+
+    // Switch global display currency to MMK and customize rate (1 USD = 5000 MMK)
+    const currencySelect = screen.getByLabelText(/display currency/i);
+    await selectDropdownOption(user, currencySelect, /^MMK\b/i);
+
+    await user.click(screen.getByRole('button', { name: /currency settings/i }));
+    const ratesDialog = screen.getByRole('dialog');
+    const mmkInput = within(ratesDialog).getByLabelText(/mmk per 1 usd/i);
+    await user.clear(mmkInput);
+    await user.type(mmkInput, '5000');
+    await user.click(within(ratesDialog).getByRole('button', { name: /save rates/i }));
+
+    // Demo's $500.00 monthly budget converts to 2,500,000 MMK at 5,000 MMK/USD
+    expect(screen.getAllByText('2,500,000 MMK').length).toBeGreaterThan(0);
   });
 
   it('creates, edits/renames, logs expenses with, filters, and deletes custom categories', async () => {
@@ -745,6 +781,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
   });
 
   it('records, updates, edits inline from the budget table, uses Weekly and Ongoing cycles without 2-week option, and clears budget', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00'));
+
     const user = userEvent.setup();
     render(<App />);
 
@@ -824,10 +863,10 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     const budgetTable = within(breakdownSection).getByRole('table');
     expect(budgetTable).toBeInTheDocument();
 
-    const editDayButtons = within(budgetTable).getAllByRole('button', {
-      name: /edit budget for/i,
+    const editDec1Button = within(budgetTable).getByRole('button', {
+      name: /edit budget for dec 1/i,
     });
-    await user.click(editDayButtons[0]);
+    await user.click(editDec1Button);
 
     const inlineAmount = within(budgetTable).getByLabelText(/^amount$/i);
     await user.clear(inlineAmount);
@@ -897,7 +936,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       name: /week & day budget breakdown/i,
     });
     const addedBadge = within(updatedBreakdown).getByText(/\+100,000 MMK added/i);
-    const targetWeekRow = addedBadge.closest('div[class*="px-3.5 py-3"]');
+    const targetWeekRow = addedBadge.closest('[role="listitem"]');
     const week2EditBtn = within(targetWeekRow).getByRole('button', {
       name: /add budget for week/i,
     });
@@ -940,6 +979,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
   });
 
   it('tracks monthly savings separately from other/extra savings in monthly goal progress', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00'));
+
     const user = userEvent.setup();
     render(<App />);
 
@@ -1194,10 +1236,10 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
 
     const spentCard = within(summarySection)
       .getByText(/Total Spent/i)
-      .closest('div').parentElement;
+      .closest('article');
     const savedCard = within(summarySection)
       .getByText(/Total Saved/i)
-      .closest('div').parentElement;
+      .closest('article');
 
     const initialSpent = parseUsd(
       within(spentCard).getByText(/^\$/).textContent
@@ -1591,7 +1633,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     });
     const spentCard = within(summarySection)
       .getByText(/Total Spent/i)
-      .closest('div').parentElement;
+      .closest('article');
     const spentBefore = spentCard.textContent;
 
     // Add a 6,000 MMK budget top-up directly in the Budget Breakdown table
