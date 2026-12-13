@@ -79,6 +79,9 @@ export async function saveCachedSnapshot(userId, snapshot) {
     expenses: Array.isArray(snapshot.expenses) ? snapshot.expenses : [],
     incomes: Array.isArray(snapshot.incomes) ? snapshot.incomes : [],
     savingsGoals: Array.isArray(snapshot.savingsGoals) ? snapshot.savingsGoals : [],
+    goldTransactions: Array.isArray(snapshot.goldTransactions)
+      ? snapshot.goldTransactions
+      : [],
     settings: snapshot.settings || null,
     schemaNeedsUpdate: Boolean(snapshot.schemaNeedsUpdate),
     lastSyncedAt: snapshot.lastSyncedAt || null,
@@ -186,10 +189,12 @@ export async function enqueueOutboxOp(userId, opInput) {
     }
   }
 
-  // Coalesce record-level CRUD for expense, income, savings_goal
+  // Coalesce record-level CRUD for expense, income, savings_goal, gold_transaction
   if (
     opInput.recordId &&
-    ['expense', 'income', 'savings_goal'].includes(opInput.entity)
+    ['expense', 'income', 'savings_goal', 'gold_transaction'].includes(
+      opInput.entity
+    )
   ) {
     const matching = existingOps.filter(
       (op) => op.entity === opInput.entity && op.recordId === opInput.recordId

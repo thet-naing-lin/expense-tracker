@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  clearAllUserData,
   createExpense,
   createIncome,
   createSavingsGoal,
+  deleteCurrentUserAccount,
   deleteExpense,
   deleteIncome,
   deleteSavingsGoal,
@@ -542,5 +544,54 @@ describe('expenseService Supabase layer', () => {
     await deleteIncome('user-1', 'inc-1', { from: vi.fn(() => deleteChain) });
     expect(deleteChain.eq).toHaveBeenCalledWith('id', 'inc-1');
     expect(deleteChain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+  });
+
+  it('clears all user data in FK-safe order and invokes delete-account Edge Function', async () => {
+    const callOrder = [];
+    const mockClient = {
+      from: vi.fn((table) => {
+        callOrder.push(table);
+        return createQueryChain({ error: null });
+      }),
+      functions: {
+        invoke: vi.fn(async () => ({ data: { success: true }, error: null })),
+      },
+    };
+
+    await clearAllUserData('user-1', { includeSettings: false }, mockClient);
+    expect(callOrder).toEqual([
+      'gold_transactions',
+      'incomes',
+      'expenses',
+      'savings_goals',
+    ]);
+
+    callOrder.length = 0;
+    await clearAllUserData('user-1', { includeSettings: true }, mockClient);
+    expect(callOrder).toEqual([
+      'gold_transactions',
+      'incomes',
+      'expenses',
+      'savings_goals',
+      'user_settings',
+    ]);
+
+    const res = await deleteCurrentUserAccount(mockClient);
+    expect(res).toEqual({ success: true });
+    expect(mockClient.functions.invoke).toHaveBeenCalledWith('delete-account', {
+      method: 'POST',
+    });
+
+    const missingFnClient = {
+      functions: {
+        invoke: vi.fn(async () => ({
+          data: null,
+          error: { name: 'FunctionsFetchError', message: 'Failed to send a request' },
+        })),
+      },
+    };
+    await expect(deleteCurrentUserAccount(missingFnClient)).rejects.toThrow(
+      /delete-account/i
+    );
   });
 });

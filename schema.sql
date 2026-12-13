@@ -263,6 +263,56 @@ begin
 end;
 $$;
 
+-- Validate that gold_settings JSONB has a non-negative target_yway and valid prices_by_purity map
+create or replace function public.is_valid_gold_settings(gs jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  purity_key text;
+  entry jsonb;
+begin
+  if gs is null or jsonb_typeof(gs) <> 'object' then
+    return false;
+  end if;
+
+  if (gs ? 'target_yway')
+     and jsonb_typeof(gs -> 'target_yway') <> 'number' then
+    return false;
+  end if;
+
+  if (gs ? 'target_yway')
+     and (gs ->> 'target_yway')::numeric < 0 then
+    return false;
+  end if;
+
+  if (gs ? 'prices_by_purity') then
+    if jsonb_typeof(gs -> 'prices_by_purity') <> 'object' then
+      return false;
+    end if;
+    for purity_key, entry in select * from jsonb_each(gs -> 'prices_by_purity') loop
+      if char_length(trim(purity_key)) < 1 or char_length(trim(purity_key)) > 40 then
+        return false;
+      end if;
+      if jsonb_typeof(entry) <> 'object' then
+        return false;
+      end if;
+      if jsonb_typeof(entry -> 'price_per_kyat') <> 'number'
+         or (entry ->> 'price_per_kyat')::numeric < 0 then
+        return false;
+      end if;
+      if jsonb_typeof(entry -> 'currency') <> 'string'
+         or (entry ->> 'currency') not in ('MMK', 'USD', 'THB', 'SGD', 'TWD') then
+        return false;
+      end if;
+    end loop;
+  end if;
+
+  return true;
+end;
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Tables
 -- -----------------------------------------------------------------------------
@@ -417,6 +467,9 @@ create table if not exists public.user_settings (
   custom_categories jsonb not null default '[]'::jsonb check (
     public.is_valid_custom_categories(custom_categories)
   ),
+  gold_settings jsonb not null default '{"target_yway":0,"prices_by_purity":{}}'::jsonb check (
+    public.is_valid_gold_settings(gold_settings)
+  ),
   client_updated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -446,6 +499,9 @@ alter table public.user_settings
 
 alter table public.user_settings
   add column if not exists custom_categories jsonb not null default '[]'::jsonb;
+
+alter table public.user_settings
+  add column if not exists gold_settings jsonb not null default '{"target_yway":0,"prices_by_purity":{}}'::jsonb;
 
 do $$
 begin
@@ -525,6 +581,17 @@ begin
       add constraint user_settings_custom_categories_check
       check (public.is_valid_custom_categories(custom_categories));
   end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'user_settings_gold_settings_check'
+      and conrelid = 'public.user_settings'::regclass
+  ) then
+    alter table public.user_settings
+      add constraint user_settings_gold_settings_check
+      check (public.is_valid_gold_settings(gold_settings));
+  end if;
 end $$;
 
 -- 4. Incomes table: tracks received money (salary, pocket money, gifts) and optional auto-splits
@@ -555,6 +622,42 @@ alter table public.incomes
 create index if not exists idx_incomes_user_date
   on public.incomes (user_id, income_date desc, created_at desc);
 
+-- 5. Gold Transactions table: tracks gold buy/sell weights (canonical yway) and cashflow links
+create table if not exists public.gold_transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  tx_type text not null check (tx_type in ('buy', 'sell')),
+  weight_yway numeric(18, 4) not null check (weight_yway > 0),
+  purity text not null default '16ပဲရည် (24K)' check (char_length(trim(purity)) between 1 and 40),
+  total_amount numeric(18, 4) not null check (total_amount >= 0),
+  making_fee numeric(18, 4) not null default 0 check (making_fee >= 0),
+  currency text not null check (currency in ('MMK', 'USD', 'THB', 'SGD', 'TWD')),
+  funding_source text not null default 'monthly_savings' check (
+    funding_source in (
+      'monthly_savings',
+      'extra_savings',
+      'transfer_pot',
+      'gold_only',
+      'deposit_pot',
+      'add_income'
+    )
+  ),
+  savings_goal_id uuid references public.savings_goals(id) on delete set null,
+  linked_expense_id uuid references public.expenses(id) on delete set null,
+  linked_income_id uuid references public.incomes(id) on delete set null,
+  tx_date date not null default current_date,
+  note text not null default '' check (char_length(note) <= 500),
+  client_updated_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.gold_transactions
+  add column if not exists client_updated_at timestamptz;
+
+create index if not exists idx_gold_transactions_user_date
+  on public.gold_transactions (user_id, tx_date desc, created_at desc);
+
 -- -----------------------------------------------------------------------------
 -- Triggers
 -- -----------------------------------------------------------------------------
@@ -580,6 +683,12 @@ create trigger set_user_settings_updated_at
 drop trigger if exists set_incomes_updated_at on public.incomes;
 create trigger set_incomes_updated_at
   before update on public.incomes
+  for each row
+  execute function public.set_updated_at();
+
+drop trigger if exists set_gold_transactions_updated_at on public.gold_transactions;
+create trigger set_gold_transactions_updated_at
+  before update on public.gold_transactions
   for each row
   execute function public.set_updated_at();
 
@@ -613,16 +722,19 @@ revoke all on public.savings_goals from anon, public;
 revoke all on public.expenses from anon, public;
 revoke all on public.user_settings from anon, public;
 revoke all on public.incomes from anon, public;
+revoke all on public.gold_transactions from anon, public;
 
 grant select, insert, update, delete on public.savings_goals to authenticated;
 grant select, insert, update, delete on public.expenses to authenticated;
 grant select, insert, update, delete on public.user_settings to authenticated;
 grant select, insert, update, delete on public.incomes to authenticated;
+grant select, insert, update, delete on public.gold_transactions to authenticated;
 
 alter table public.savings_goals enable row level security;
 alter table public.expenses enable row level security;
 alter table public.user_settings enable row level security;
 alter table public.incomes enable row level security;
+alter table public.gold_transactions enable row level security;
 
 -- Savings Goals policies (users can only access their own goals)
 drop policy if exists "savings_goals_select_own" on public.savings_goals;
@@ -740,6 +852,36 @@ create policy "incomes_update_own"
 drop policy if exists "incomes_delete_own" on public.incomes;
 create policy "incomes_delete_own"
   on public.incomes
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Gold Transactions policies (users can only access their own gold records)
+drop policy if exists "gold_transactions_select_own" on public.gold_transactions;
+create policy "gold_transactions_select_own"
+  on public.gold_transactions
+  for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "gold_transactions_insert_own" on public.gold_transactions;
+create policy "gold_transactions_insert_own"
+  on public.gold_transactions
+  for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "gold_transactions_update_own" on public.gold_transactions;
+create policy "gold_transactions_update_own"
+  on public.gold_transactions
+  for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "gold_transactions_delete_own" on public.gold_transactions;
+create policy "gold_transactions_delete_own"
+  on public.gold_transactions
   for delete
   to authenticated
   using ((select auth.uid()) = user_id);

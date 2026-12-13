@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  ArrowUpDown,
+  ChevronDown,
   ChevronRight,
   Download,
   Globe,
@@ -8,8 +10,11 @@ import {
   Menu,
   Plus,
   RefreshCw,
+  ShieldAlert,
   SlidersHorizontal,
   Tag,
+  Upload,
+  UserCircle,
   Wallet,
   WifiOff,
   X,
@@ -35,6 +40,8 @@ export function Header({
   onOpenCategories,
   onOpenCurrencySettings,
   onOpenExport,
+  onOpenImport,
+  onOpenAccount,
   onOpenAddExpense,
   onRefresh,
   isRefreshing,
@@ -42,10 +49,12 @@ export function Header({
 }) {
   const { language, setLanguage, t, tCurrency } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopAccountOpen, setDesktopAccountOpen] = useState(false);
   useScrollLock(mobileMenuOpen);
   const menuTriggerRef = useRef(null);
   const mobileMenuRef = useRef(null);
   const mobileBackdropRef = useRef(null);
+  const desktopAccountRef = useRef(null);
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
@@ -74,8 +83,34 @@ export function Header({
     };
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    if (!desktopAccountOpen) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        setDesktopAccountOpen(false);
+      }
+    }
+    function handlePointerDown(e) {
+      if (
+        typeof Node !== "undefined" &&
+        e?.target instanceof Node &&
+        desktopAccountRef.current?.contains(e.target)
+      ) {
+        return;
+      }
+      setDesktopAccountOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [desktopAccountOpen]);
+
   function runAndClose(action) {
     setMobileMenuOpen(false);
+    setDesktopAccountOpen(false);
     action();
   }
 
@@ -186,15 +221,15 @@ export function Header({
             <button
               type="button"
               onClick={onOpenExport}
-              aria-label={t("exportExpensesLabel")}
-              title={t("exportExpensesLabel")}
+              aria-label={t("importExportLabel")}
+              title={t("importExportLabel")}
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
-              <Download
+              <ArrowUpDown
                 className="h-4 w-4 text-slate-400 dark:text-slate-400"
                 aria-hidden="true"
               />
-              <span>{t("exportBtn")}</span>
+              <span>{t("importExportBtn")}</span>
             </button>
           </nav>
 
@@ -235,7 +270,7 @@ export function Header({
           {/* Theme Toggle (always 1 tap) */}
           <ThemeToggle theme={theme} onToggle={onToggleTheme} variant="ghost" />
 
-          {/* Desktop Sync */}
+          {/* Laptop & Desktop Sync */}
           {!isDemoMode && (
             <button
               type="button"
@@ -243,7 +278,7 @@ export function Header({
               disabled={isRefreshing}
               aria-label={t("syncExpensesLabel")}
               title={t("syncExpensesLabel")}
-              className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 xl:inline-flex dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 lg:inline-flex dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <RefreshCw
                 className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
@@ -262,18 +297,78 @@ export function Header({
             <span>{t("addExpense")}</span>
           </button>
 
-          {/* Desktop Sign Out */}
-          <button
-            type="button"
-            onClick={onSignOut}
-            aria-label={isDemoMode ? t("exitDemoLabel") : t("signOutLabel")}
-            title={isDemoMode ? t("exitDemoLabel") : t("signOutLabel")}
-            className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 xl:inline-flex dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-          </button>
+          {/* Desktop Account Menu (👤 ▾ : Account & Data + Sign Out) */}
+          <div ref={desktopAccountRef} className="relative hidden xl:block">
+            <button
+              type="button"
+              onClick={() => setDesktopAccountOpen((prev) => !prev)}
+              aria-label={t("accountMenuLabel")}
+              title={t("accountMenuLabel")}
+              aria-expanded={desktopAccountOpen}
+              aria-haspopup="menu"
+              className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-100/90 px-2.5 text-slate-700 transition hover:bg-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <UserCircle className="h-4.5 w-4.5" aria-hidden="true" />
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-slate-500 transition-transform dark:text-slate-400 ${
+                  desktopAccountOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
 
-          {/* Phone & Tablet Menu Trigger */}
+            {desktopAccountOpen && (
+              <div
+                role="menu"
+                aria-label={t("accountMenuLabel")}
+                className="absolute top-full right-0 z-40 mt-1.5 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="border-b border-slate-100 px-2.5 py-2 dark:border-slate-800">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    {t("accountSignedInAs")}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+                    {userEmail}
+                  </p>
+                </div>
+
+                <div className="mt-1.5 space-y-1">
+                  {onOpenAccount && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => runAndClose(onOpenAccount)}
+                      className="flex min-h-[40px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <ShieldAlert
+                          className="h-4 w-4 text-slate-400"
+                          aria-hidden="true"
+                        />
+                        <span>{t("accountDataBtn")}</span>
+                      </span>
+                      <ChevronRight
+                        className="h-4 w-4 text-slate-400"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => runAndClose(onSignOut)}
+                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span>{isDemoMode ? t("exitDemo") : t("signOutLabel")}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Phone, Tablet & Laptop Menu Trigger */}
           <button
             ref={menuTriggerRef}
             type="button"
@@ -283,13 +378,16 @@ export function Header({
             }
             aria-expanded={mobileMenuOpen}
             aria-haspopup="menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100/90 text-slate-700 transition hover:bg-slate-200/80 xl:hidden dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl bg-slate-100/90 text-slate-700 transition hover:bg-slate-200/80 lg:w-auto lg:px-3 xl:hidden dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             {mobileMenuOpen ? (
-              <X className="h-4.5 w-4.5" aria-hidden="true" />
+              <X className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
             ) : (
-              <Menu className="h-4.5 w-4.5" aria-hidden="true" />
+              <Menu className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
             )}
+            <span className="hidden text-xs font-semibold lg:inline">
+              {t("toolsBtn")}
+            </span>
           </button>
         </div>
       </div>
@@ -385,11 +483,30 @@ export function Header({
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => runAndClose(onOpenExport)}
+                onClick={() => runAndClose(onOpenImport || onOpenExport)}
                 className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <span className="flex items-center gap-2.5">
                   <Download
+                    className="h-4 w-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <span>{t("importDataBtn")}</span>
+                </span>
+                <ChevronRight
+                  className="h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runAndClose(onOpenExport)}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Upload
                     className="h-4 w-4 text-slate-400"
                     aria-hidden="true"
                   />
@@ -426,7 +543,28 @@ export function Header({
               )}
             </div>
 
-            <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+            <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+              {onOpenAccount && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAndClose(onOpenAccount)}
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <ShieldAlert
+                      className="h-4 w-4 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <span>{t("accountDataBtn")}</span>
+                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+
               <button
                 type="button"
                 role="menuitem"

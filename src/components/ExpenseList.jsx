@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Check,
   List,
+  Download,
   Pencil,
   Plus,
   Receipt,
@@ -44,6 +45,7 @@ export function ExpenseList({
   onEditIncome,
   onDeleteIncome,
   onOpenAdd,
+  onOpenImport,
   onClearFilters,
   deletingId,
   deletingBudgetId = null,
@@ -101,14 +103,26 @@ export function ExpenseList({
         <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
           {t('noExpensesYetHint')}
         </p>
-        <button
-          type="button"
-          onClick={onOpenAdd}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('addFirstExpense')}
-        </button>
+        <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <button
+            type="button"
+            onClick={onOpenAdd}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('addFirstExpense')}
+          </button>
+          {onOpenImport && (
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Download className="h-4 w-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              {t('importCsvJsonBtn')}
+            </button>
+          )}
+        </div>
       </section>
     );
   }

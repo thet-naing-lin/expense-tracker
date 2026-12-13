@@ -710,4 +710,112 @@ describe('Offline outbox & multi-device conflict resolution', () => {
     expect(res.snapshot.schemaNeedsUpdate).toBe(true);
     expect(res.snapshot.missingClientTimestamp).toBe(true);
   });
+
+  it('queues gold_transaction offline and flushes to Supabase on reconnect', async () => {
+    await saveCachedSnapshot('u1', {
+      userId: 'u1',
+      email: 'user@example.com',
+      expenses: [],
+      incomes: [],
+      savingsGoals: [],
+      goldTransactions: [],
+      settings: {
+        display_currency: 'MMK',
+        exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+        monthly_savings_goal: 0,
+        monthly_savings_goal_currency: 'MMK',
+        monthly_spending_budget: 0,
+        monthly_spending_budget_currency: 'MMK',
+        spending_budget_config: { period_type: 'monthly', start_date: null, end_date: null },
+        spending_budget_entries: [],
+        custom_categories: [],
+        gold_settings: { target_yway: 128, prices_by_purity: {} },
+      },
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'gold_transaction',
+      action: 'create',
+      recordId: 'gold-off-1',
+      payload: {
+        tx_type: 'buy',
+        weight_yway: 32,
+        purity: '16ပဲရည် (24K)',
+        total_amount: 1450000,
+        making_fee: 0,
+        currency: 'MMK',
+        funding_source: 'gold_only',
+        savings_goal_id: null,
+        linked_expense_id: null,
+        linked_income_id: null,
+        tx_date: '2026-12-12',
+        note: 'Offline gold buy',
+      },
+      clientUpdatedAt: '2026-12-12T10:00:00.000Z',
+    });
+
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+    const offlineRes = await syncAccount('u1', { email: 'user@example.com' });
+    expect(offlineRes.status).toBe('offline');
+    expect(offlineRes.snapshot.goldTransactions).toHaveLength(1);
+
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    });
+
+    const serverGold = [];
+    const mockOnlineClient = {
+      from: vi.fn((table) =>
+        createQueryChain({
+          execute: (state) => {
+            if (table === 'gold_transactions' && state.op === 'insert') {
+              const row = {
+                ...state.payload[0],
+                created_at: '2026-12-12T10:00:00.000Z',
+                updated_at: '2026-12-12T10:00:00.000Z',
+              };
+              serverGold.unshift(row);
+              return { data: row, error: null };
+            }
+            if (table === 'gold_transactions' && state.op === 'select') {
+              return { data: serverGold, error: null };
+            }
+            if (table === 'user_settings') {
+              return {
+                data: {
+                  user_id: 'u1',
+                  display_currency: 'MMK',
+                  exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+                  monthly_savings_goal: 0,
+                  monthly_savings_goal_currency: 'MMK',
+                  monthly_spending_budget: 0,
+                  monthly_spending_budget_currency: 'MMK',
+                  spending_budget_config: { period_type: 'monthly', start_date: null, end_date: null },
+                  spending_budget_entries: [],
+                  custom_categories: [],
+                  gold_settings: { target_yway: 128, prices_by_purity: {} },
+                  updated_at: '2026-12-12T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: [], error: null };
+          },
+        })
+      ),
+    };
+
+    const onlineRes = await syncAccount('u1', {
+      email: 'user@example.com',
+      client: mockOnlineClient,
+    });
+    expect(onlineRes.status).toBe('synced');
+    expect(onlineRes.pendingCount).toBe(0);
+    expect(onlineRes.snapshot.goldTransactions).toHaveLength(1);
+    expect(onlineRes.snapshot.goldTransactions[0].weight_yway).toBe(32);
+  });
 });
