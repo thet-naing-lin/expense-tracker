@@ -68,17 +68,6 @@ export function ExportModal({
     setDragActive(false);
   }, [isOpen, initialTab]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !importing) {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, importing, onClose]);
-
   if (!isOpen) return null;
 
   const targetExpenses = scope === 'filtered' ? filteredExpenses : allExpenses;

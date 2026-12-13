@@ -43,15 +43,6 @@ export function MonthlyTargetModal({
     setCurrency(initialCurrency || displayCurrency || 'USD');
   }, [isOpen, initialAmount, initialCurrency, displayCurrency]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !saving) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, onClose]);
-
   if (!isOpen) return null;
 
   const numericAmount = amount.trim() === '' ? 0 : Number(amount);

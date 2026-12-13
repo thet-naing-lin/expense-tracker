@@ -65,17 +65,6 @@ export function AccountDataModal({
     setActionError('');
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !busy) {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, busy, onClose]);
-
   if (!isOpen) return null;
 
   const networkBlocked = !isDemoMode && !isOnline;

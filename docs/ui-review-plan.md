@@ -22,7 +22,7 @@ For Task 6 (`App.jsx` and `BudgetBreakdownSection.jsx` decomposition), consider 
     - Split the oversized test `supports expenses, savings goals, deposits/withdrawals, monthly goal, comparison chart, currency switching, and export` (line 80, timed out at 5,162 ms) into smaller focused tests, and replace fragile CSS/DOM traversal selectors (`div[class*="px-3.5 py-3"]`, `.closest('div').parentElement`).
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 2: Centralize modal Escape handling, focus trap, and focus restoration**
+- [x] **Task 2: Centralize modal Escape handling, focus trap, and focus restoration**
   - **Files:** `src/components/ModalShell.jsx` and all 12 modal components (`ExpenseModal.jsx`, `CategoriesModal.jsx`, `IncomeModal.jsx`, `MonthlyBudgetModal.jsx`, `EndBudgetCycleModal.jsx`, `AccountDataModal.jsx`, `ExportModal.jsx`, `GoldTransactionModal.jsx`, `GoldSettingsModal.jsx`, `SavingsGoalModal.jsx`, `MonthlyTargetModal.jsx`, `CurrencySettingsModal.jsx`)
   - **What to fix:**
     - Add a ref-counted/stacked modal registry in `ModalShell.jsx` so `Escape` only closes the topmost open modal (fixing the bug where pressing `Escape` in `CategoriesModal` stacked over `ExpenseModal` closes both modals).

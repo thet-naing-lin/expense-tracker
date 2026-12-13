@@ -98,17 +98,6 @@ export function ExpenseModal({
     }
   }, [isOpen, editingExpense, presetDraft, defaultCurrency]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !saving) {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, onClose]);
-
   if (!isOpen) return null;
 
   const selectableCategories = getSelectableCategories(customCategories);
