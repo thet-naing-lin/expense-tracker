@@ -50,6 +50,8 @@ export function EndBudgetCycleModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    const today = getTodayLocalDate();
+    const currentStartDate = budgetBreakdown?.period?.startDate || today;
     const defaultClose = today >= currentStartDate ? today : currentStartDate;
     const nextDay = addDaysToLocalDate(defaultClose, 1);
     setError('');
@@ -63,7 +65,7 @@ export function EndBudgetCycleModal({
     setStartingAmount('');
     setStartingCurrency(displayCurrency || 'USD');
     setStartingNote('');
-  }, [isOpen, today, currentStartDate, currentPeriodType, displayCurrency]);
+  }, [isOpen, currentPeriodType, displayCurrency]);
 
   if (!isOpen) return null;
 

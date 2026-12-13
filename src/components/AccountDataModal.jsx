@@ -151,7 +151,7 @@ export function AccountDataModal({
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
             <ShieldAlert className="h-4.5 w-4.5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2
               id="account-data-modal-title"
               className="text-lg font-bold text-slate-900 dark:text-slate-100"

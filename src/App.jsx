@@ -1272,12 +1272,51 @@ function AppContent() {
     });
   }
 
-  async function handleSaveCustomCategories(nextCategories) {
+  async function handleSaveCustomCategories(nextCategories, renameInfo) {
     setSavingCategories(true);
     try {
+      const oldName = renameInfo?.oldName;
+      const newName = renameInfo?.newName;
+
       if (isDemoMode) {
         setCustomCategories(nextCategories);
+        if (oldName && newName) {
+          setExpenses((prev) =>
+            prev.map((exp) =>
+              exp.category === oldName ? { ...exp, category: newName } : exp
+            )
+          );
+          if (selectedCategory === oldName) {
+            setSelectedCategory(newName);
+          }
+        }
         showToast(t('toastCategoriesUpdated'));
+        return;
+      }
+
+      if (oldName && newName) {
+        const nextExpenses = snapshotRef.current.expenses.map((exp) =>
+          exp.category === oldName ? { ...exp, category: newName } : exp
+        );
+        if (selectedCategory === oldName) {
+          setSelectedCategory(newName);
+        }
+
+        await commitHybridWrite({
+          nextSnapshot: {
+            ...snapshotRef.current,
+            expenses: nextExpenses,
+            custom_categories: nextCategories,
+          },
+          ops: [
+            {
+              entity: 'category_rename',
+              action: 'rename',
+              payload: { oldName, newName, nextCategories },
+            },
+          ],
+        });
+        showToast(t('toastCategoriesSynced'));
         return;
       }
 

@@ -40,7 +40,7 @@ For Task 6 (`App.jsx` and `BudgetBreakdownSection.jsx` decomposition), consider 
     - Add arrow-key menu navigation and focus management for `role="menu"` popovers in `Header.jsx`.
   - **Verification:** `npm test` passes.
 
-- [ ] **Task 4: Add React Error Boundary and fix correctness quick wins**
+- [x] **Task 4: Add React Error Boundary and fix correctness quick wins**
   - **Files:** `src/main.jsx`, `src/App.jsx`, `src/components/GoldTransactionModal.jsx`, `src/components/MonthlyBudgetModal.jsx`, `src/components/BudgetBreakdownSection.jsx`, `src/components/CategoriesModal.jsx`, `src/components/AccountDataModal.jsx`, `src/components/SummaryCards.jsx`, `src/components/SavingsSection.jsx`, `src/components/GoldVaultSection.jsx`
   - **What to fix:**
     - Wrap `<App />` (and optionally chart sections) in a React Error Boundary with a friendly recovery UI.

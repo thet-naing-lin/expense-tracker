@@ -124,7 +124,7 @@ export function GoldTransactionModal({
 
       const presetPrice = goldSettings?.prices_by_purity?.[defaultPurity];
       setCurrency(
-        presetPrice?.currency || (displayCurrency === 'MMK' ? 'MMK' : 'MMK')
+        presetPrice?.currency || displayCurrency || 'MMK'
       );
       setPricePerKyat(
         presetPrice?.price_per_kyat > 0 ? String(presetPrice.price_per_kyat) : ''

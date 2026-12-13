@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { formatMoney } from '../lib/currency.js';
+import { generateUuid } from '../lib/offlineDb.js';
 import {
   formatExpenseDate,
   sumBudgetEntriesInPeriod,
@@ -144,8 +145,8 @@ export function BudgetBreakdownSection({
       ...e,
       id:
         e.id === 'legacy-budget'
-          ? `budget-${Date.now()}-${idx}`
-          : e.id || `budget-${Date.now()}-${idx}`,
+          ? generateUuid()
+          : e.id || generateUuid(),
     }));
   }
 
@@ -221,7 +222,7 @@ export function BudgetBreakdownSection({
       nextEntries = [
         ...baseEntries,
         {
-          id: `budget-${Date.now()}`,
+          id: generateUuid(),
           amount: Number(numericAmount.toFixed(4)),
           currency: draftCurrency,
           entry_date: dayDate,

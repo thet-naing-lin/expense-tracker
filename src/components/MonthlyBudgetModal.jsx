@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Flag, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
+import { generateUuid } from '../lib/offlineDb.js';
 import {
   addDaysToLocalDate,
   filterBudgetEntriesForCycle,
@@ -55,6 +56,7 @@ export function MonthlyBudgetModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    const today = getTodayLocalDate();
     setError('');
     setEditingEntryId(null);
     const rawType = budgetConfig?.period_type || 'monthly';
@@ -130,7 +132,6 @@ export function MonthlyBudgetModal({
     budgetEntries,
     budgetBreakdown,
     displayCurrency,
-    today,
   ]);
 
   if (!isOpen) return null;
@@ -277,8 +278,8 @@ export function MonthlyBudgetModal({
       ...e,
       id:
         e.id === 'legacy-budget'
-          ? `budget-${Date.now()}-${idx}`
-          : e.id || `budget-${Date.now()}-${idx}`,
+          ? generateUuid()
+          : e.id || generateUuid(),
     }));
   }
 
@@ -332,7 +333,7 @@ export function MonthlyBudgetModal({
       const isEditing = Boolean(editingEntryId);
       const baseEntries = getMaterializedBaseEntries();
       const updatedEntry = {
-        id: editingEntryId || `budget-${Date.now()}`,
+        id: editingEntryId || generateUuid(),
         amount: Number(numericAmount.toFixed(4)),
         currency,
         entry_date: entryDate || today,
@@ -410,7 +411,7 @@ export function MonthlyBudgetModal({
         : [
             ...entriesOutsidePeriod,
             {
-              id: `budget-${Date.now()}`,
+              id: generateUuid(),
               amount: Number(numericAmount.toFixed(4)),
               currency,
               entry_date: previewPeriod.startDate,

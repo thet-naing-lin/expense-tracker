@@ -96,10 +96,11 @@ export function CategoriesModal({
         const nextList = customCategories.map((c) =>
           c.name === editingName ? validated : c
         );
-        await onSaveCategories(nextList);
-        if (editingName !== validated.name && onRenameCategory) {
-          await onRenameCategory(editingName, validated.name);
-        }
+        const renameInfo =
+          editingName !== validated.name
+            ? { oldName: editingName, newName: validated.name }
+            : undefined;
+        await onSaveCategories(nextList, renameInfo);
         resetForm();
       } else {
         const nextList = [...customCategories, validated];
