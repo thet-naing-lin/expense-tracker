@@ -30,7 +30,7 @@ For Task 6 (`App.jsx` and `BudgetBreakdownSection.jsx` decomposition), consider 
     - Remove the 12 duplicated `window.addEventListener('keydown', ...)` Escape `useEffect` hooks from individual modal components.
   - **Verification:** `npm test` passes; add tests in `src/test/ModalShell.test.jsx` covering stacked `Escape` behavior, focus trapping, and focus restoration.
 
-- [ ] **Task 3: Fix keyboard and ARIA accessibility gaps on custom controls**
+- [x] **Task 3: Fix keyboard and ARIA accessibility gaps on custom controls**
   - **Files:** `src/components/CustomSelect.jsx`, `src/components/CustomDatePicker.jsx`, `src/components/GoldTransactionModal.jsx`, `src/components/GoldSettingsModal.jsx`, `src/components/Header.jsx`
   - **What to fix:**
     - Replace bare `focus:outline-none` with visible `focus-visible:ring-2` styles in `CustomSelect.jsx` (line 164) and `CustomDatePicker.jsx` (line 136).

@@ -46,6 +46,7 @@ function handleGlobalModalKeyDown(e) {
   }
 
   if (e.key === 'Tab') {
+    if (e.defaultPrevented) return;
     const panelEl = top.panelRef.current;
     if (!panelEl) return;
     const focusables = getFocusableElements(panelEl);

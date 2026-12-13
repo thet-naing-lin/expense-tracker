@@ -282,7 +282,10 @@ export function GoldSettingsModal({
         </div>
 
         {error && (
-          <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+          <p
+            role="alert"
+            className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+          >
             {error}
           </p>
         )}

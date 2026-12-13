@@ -79,9 +79,12 @@ export function CustomSelect({
   const generatedId = useId();
   const listboxId = `${id || generatedId}-listbox`;
   const triggerRef = useRef(null);
+  const optionRefs = useRef([]);
 
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  const getOptionId = (idx) => `${listboxId}-option-${idx}`;
 
   const selectedIndex = useMemo(
     () => options.findIndex((opt) => opt.value === value),
@@ -94,6 +97,13 @@ export function CustomSelect({
       setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
     }
   }, [open, selectedIndex]);
+
+  useEffect(() => {
+    if (!open || highlightedIndex < 0) return;
+    optionRefs.current[highlightedIndex]?.scrollIntoView?.({
+      block: 'nearest',
+    });
+  }, [open, highlightedIndex]);
 
   const handleClose = useCallback(() => setOpen(false), []);
 
@@ -144,6 +154,10 @@ export function CustomSelect({
   const sizeClasses = SIZE_CLASSES[size] || SIZE_CLASSES.md;
   const variantClasses = getVariantClasses(variant, open, disabled);
   const estimatedHeight = Math.min(264, options.length * 40 + 16);
+  const activeDescendantId =
+    open && highlightedIndex >= 0 && highlightedIndex < options.length
+      ? getOptionId(highlightedIndex)
+      : undefined;
 
   return (
     <>
@@ -156,12 +170,13 @@ export function CustomSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeDescendantId}
         disabled={disabled}
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}
         onKeyDown={handleTriggerKeyDown}
-        className={`inline-flex items-center justify-between gap-1.5 rounded-xl transition focus:outline-none ${sizeClasses} ${variantClasses} ${className}`}
+        className={`inline-flex items-center justify-between gap-1.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 focus-visible:ring-offset-1 dark:focus-visible:ring-emerald-400/60 dark:focus-visible:ring-offset-slate-900 ${sizeClasses} ${variantClasses} ${className}`}
       >
         <span className="flex min-w-0 items-center gap-1.5">
           {Icon && (
@@ -200,6 +215,10 @@ export function CustomSelect({
           return (
             <button
               key={opt.value}
+              ref={(el) => {
+                optionRefs.current[idx] = el;
+              }}
+              id={getOptionId(idx)}
               type="button"
               role="option"
               aria-label={

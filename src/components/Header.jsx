@@ -55,12 +55,76 @@ export function Header({
   const mobileMenuRef = useRef(null);
   const mobileBackdropRef = useRef(null);
   const desktopAccountRef = useRef(null);
+  const desktopAccountTriggerRef = useRef(null);
+  const desktopAccountMenuRef = useRef(null);
+  const mobileOpenFocusTargetRef = useRef("first");
+  const desktopOpenFocusTargetRef = useRef("first");
+
+  function focusMenuItem(menuEl, target = "first") {
+    if (!menuEl) return;
+    const items = Array.from(
+      menuEl.querySelectorAll('[role="menuitem"]:not([disabled])')
+    );
+    if (items.length === 0) return;
+    const index = target === "last" ? items.length - 1 : 0;
+    items[index]?.focus();
+  }
+
+  function handleMenuKeyDown(e, menuEl, onCloseMenu, { trapTabsInMenu = false } = {}) {
+    if (!menuEl) return;
+    const items = Array.from(
+      menuEl.querySelectorAll('[role="menuitem"]:not([disabled])')
+    );
+
+    if (e.key === "ArrowDown" && items.length > 0) {
+      e.preventDefault();
+      const currentIndex = items.indexOf(document.activeElement);
+      const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % items.length : 0;
+      items[nextIndex]?.focus();
+    } else if (e.key === "ArrowUp" && items.length > 0) {
+      e.preventDefault();
+      const currentIndex = items.indexOf(document.activeElement);
+      const prevIndex =
+        currentIndex >= 0
+          ? (currentIndex - 1 + items.length) % items.length
+          : items.length - 1;
+      items[prevIndex]?.focus();
+    } else if (e.key === "Home" && items.length > 0) {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === "End" && items.length > 0) {
+      e.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (e.key === "Tab") {
+      if (trapTabsInMenu) {
+        const focusables = Array.from(
+          menuEl.querySelectorAll("button:not([disabled])")
+        );
+        const currentIndex = focusables.indexOf(document.activeElement);
+        const leavingBackward = e.shiftKey && currentIndex <= 0;
+        const leavingForward =
+          !e.shiftKey &&
+          (currentIndex === -1 || currentIndex >= focusables.length - 1);
+        if (leavingBackward || leavingForward) {
+          onCloseMenu();
+        }
+      } else {
+        onCloseMenu();
+      }
+    }
+  }
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
+    const target = mobileOpenFocusTargetRef.current;
+    mobileOpenFocusTargetRef.current = "first";
+    focusMenuItem(mobileMenuRef.current, target);
+
     function handleKeyDown(e) {
       if (e.key === "Escape") {
+        e.preventDefault();
         setMobileMenuOpen(false);
+        menuTriggerRef.current?.focus();
       }
     }
     function handlePointerDown(e) {
@@ -85,9 +149,15 @@ export function Header({
 
   useEffect(() => {
     if (!desktopAccountOpen) return undefined;
+    const target = desktopOpenFocusTargetRef.current;
+    desktopOpenFocusTargetRef.current = "first";
+    focusMenuItem(desktopAccountMenuRef.current, target);
+
     function handleKeyDown(e) {
       if (e.key === "Escape") {
+        e.preventDefault();
         setDesktopAccountOpen(false);
+        desktopAccountTriggerRef.current?.focus();
       }
     }
     function handlePointerDown(e) {
@@ -300,13 +370,25 @@ export function Header({
           {/* Desktop Account Menu (👤 ▾ : Account & Data + Sign Out) */}
           <div ref={desktopAccountRef} className="relative hidden xl:block">
             <button
+              ref={desktopAccountTriggerRef}
               type="button"
-              onClick={() => setDesktopAccountOpen((prev) => !prev)}
+              onClick={() => {
+                desktopOpenFocusTargetRef.current = "first";
+                setDesktopAccountOpen((prev) => !prev);
+              }}
+              onKeyDown={(e) => {
+                if (!desktopAccountOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                  e.preventDefault();
+                  desktopOpenFocusTargetRef.current =
+                    e.key === "ArrowUp" ? "last" : "first";
+                  setDesktopAccountOpen(true);
+                }
+              }}
               aria-label={t("accountMenuLabel")}
               title={t("accountMenuLabel")}
               aria-expanded={desktopAccountOpen}
               aria-haspopup="menu"
-              className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-100/90 px-2.5 text-slate-700 transition hover:bg-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-100/90 px-2.5 text-slate-700 transition hover:bg-slate-200/80 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-emerald-400/60"
             >
               <UserCircle className="h-4.5 w-4.5" aria-hidden="true" />
               <ChevronDown
@@ -319,8 +401,14 @@ export function Header({
 
             {desktopAccountOpen && (
               <div
+                ref={desktopAccountMenuRef}
                 role="menu"
                 aria-label={t("accountMenuLabel")}
+                onKeyDown={(e) =>
+                  handleMenuKeyDown(e, desktopAccountMenuRef.current, () =>
+                    setDesktopAccountOpen(false)
+                  )
+                }
                 className="absolute top-full right-0 z-40 mt-1.5 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="border-b border-slate-100 px-2.5 py-2 dark:border-slate-800">
@@ -338,7 +426,7 @@ export function Header({
                       type="button"
                       role="menuitem"
                       onClick={() => runAndClose(onOpenAccount)}
-                      className="flex min-h-[40px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      className="flex min-h-[40px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
                     >
                       <span className="flex items-center gap-2.5">
                         <ShieldAlert
@@ -358,7 +446,7 @@ export function Header({
                     type="button"
                     role="menuitem"
                     onClick={() => runAndClose(onSignOut)}
-                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                    className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 dark:text-rose-400 dark:hover:bg-rose-950/50"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     <span>{isDemoMode ? t("exitDemo") : t("signOutLabel")}</span>
@@ -372,13 +460,24 @@ export function Header({
           <button
             ref={menuTriggerRef}
             type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            onClick={() => {
+              mobileOpenFocusTargetRef.current = "first";
+              setMobileMenuOpen((prev) => !prev);
+            }}
+            onKeyDown={(e) => {
+              if (!mobileMenuOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                e.preventDefault();
+                mobileOpenFocusTargetRef.current =
+                  e.key === "ArrowUp" ? "last" : "first";
+                setMobileMenuOpen(true);
+              }
+            }}
             aria-label={
               mobileMenuOpen ? t("closeMenuLabel") : t("openMenuLabel")
             }
             aria-expanded={mobileMenuOpen}
             aria-haspopup="menu"
-            className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl bg-slate-100/90 text-slate-700 transition hover:bg-slate-200/80 lg:w-auto lg:px-3 xl:hidden dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl bg-slate-100/90 text-slate-700 transition hover:bg-slate-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 lg:w-auto lg:px-3 xl:hidden dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-emerald-400/60"
           >
             {mobileMenuOpen ? (
               <X className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
@@ -410,6 +509,14 @@ export function Header({
             ref={mobileMenuRef}
             role="menu"
             aria-label={t("toolsSection")}
+            onKeyDown={(e) =>
+              handleMenuKeyDown(
+                e,
+                mobileMenuRef.current,
+                () => setMobileMenuOpen(false),
+                { trapTabsInMenu: true }
+              )
+            }
             className="absolute top-full right-3 left-3 z-40 mt-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:right-6 sm:left-auto sm:w-80 xl:hidden dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="border-b border-slate-100 px-2 pb-2.5 dark:border-slate-800">
@@ -449,7 +556,7 @@ export function Header({
                 type="button"
                 role="menuitem"
                 onClick={() => runAndClose(onOpenCategories)}
-                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
               >
                 <span className="flex items-center gap-2.5">
                   <Tag className="h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -465,7 +572,7 @@ export function Header({
                 type="button"
                 role="menuitem"
                 onClick={() => runAndClose(onOpenCurrencySettings)}
-                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
               >
                 <span className="flex items-center gap-2.5">
                   <SlidersHorizontal
@@ -484,7 +591,7 @@ export function Header({
                 type="button"
                 role="menuitem"
                 onClick={() => runAndClose(onOpenImport || onOpenExport)}
-                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
               >
                 <span className="flex items-center gap-2.5">
                   <Download
@@ -503,7 +610,7 @@ export function Header({
                 type="button"
                 role="menuitem"
                 onClick={() => runAndClose(onOpenExport)}
-                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
               >
                 <span className="flex items-center gap-2.5">
                   <Upload
@@ -524,7 +631,7 @@ export function Header({
                   role="menuitem"
                   disabled={isRefreshing}
                   onClick={() => runAndClose(onRefresh)}
-                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
                 >
                   <span className="flex items-center gap-2.5">
                     <RefreshCw
@@ -549,7 +656,7 @@ export function Header({
                   type="button"
                   role="menuitem"
                   onClick={() => runAndClose(onOpenAccount)}
-                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
                 >
                   <span className="flex items-center gap-2.5">
                     <ShieldAlert
@@ -569,7 +676,7 @@ export function Header({
                 type="button"
                 role="menuitem"
                 onClick={() => runAndClose(onSignOut)}
-                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 dark:text-rose-400 dark:hover:bg-rose-950/50"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>{isDemoMode ? t("exitDemo") : t("signOutLabel")}</span>
