@@ -17,10 +17,11 @@ const mockState = {
   serverGoals: [],
   serverSettings: null,
   insertedPayloads: [],
+  upsertedSettingsPayloads: [],
 };
 
 function makeChain(table) {
-  const ctx = { op: 'select', payload: null };
+  const ctx = { op: 'select', payload: null, filters: [] };
   const chain = {
     select: vi.fn(() => {
       if (!ctx.op) ctx.op = 'select';
@@ -45,7 +46,10 @@ function makeChain(table) {
       ctx.payload = row;
       return chain;
     }),
-    eq: vi.fn(() => chain),
+    eq: vi.fn((col, val) => {
+      ctx.filters.push([col, val]);
+      return chain;
+    }),
     order: vi.fn(() => chain),
     range: vi.fn(() => chain),
     single: vi.fn(async () => execute()),
@@ -65,27 +69,58 @@ function makeChain(table) {
         mockState.serverExpenses = [row, ...mockState.serverExpenses];
         return { data: row, error: null };
       }
+      if (ctx.op === 'update') {
+        const matchedIds = [];
+        mockState.serverExpenses = mockState.serverExpenses.map((row) => {
+          const matches = ctx.filters.every(([col, val]) => row[col] === val);
+          if (!matches) return row;
+          matchedIds.push(row.id);
+          return {
+            ...row,
+            ...ctx.payload,
+            updated_at: '2026-12-08T10:00:00.000Z',
+          };
+        });
+        const updatedRows = mockState.serverExpenses.filter((row) =>
+          matchedIds.includes(row.id)
+        );
+        return {
+          data: updatedRows.length === 1 ? updatedRows[0] : updatedRows,
+          error: null,
+        };
+      }
       return { data: mockState.serverExpenses, error: null };
     }
     if (table === 'user_settings') {
-      return {
-        data: mockState.serverSettings || {
-          user_id: 'hybrid-user-1',
-          display_currency: 'USD',
-          exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
-          monthly_savings_goal: 0,
-          monthly_savings_goal_currency: 'USD',
-          monthly_spending_budget: 0,
-          monthly_spending_budget_currency: 'USD',
-          spending_budget_config: {
-            period_type: 'monthly',
-            start_date: null,
-            end_date: null,
-          },
-          spending_budget_entries: [],
-          custom_categories: [],
-          updated_at: '2026-12-07T08:00:00.000Z',
+      const defaultSettings = {
+        user_id: 'hybrid-user-1',
+        display_currency: 'USD',
+        exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+        monthly_savings_goal: 0,
+        monthly_savings_goal_currency: 'USD',
+        monthly_spending_budget: 0,
+        monthly_spending_budget_currency: 'USD',
+        spending_budget_config: {
+          period_type: 'monthly',
+          start_date: null,
+          end_date: null,
         },
+        spending_budget_entries: [],
+        custom_categories: [],
+        updated_at: '2026-12-07T08:00:00.000Z',
+      };
+      if (ctx.op === 'upsert') {
+        const saved = {
+          ...(mockState.serverSettings || defaultSettings),
+          ...ctx.payload,
+          updated_at: '2026-12-08T10:00:00.000Z',
+        };
+        mockState.serverSettings = saved;
+        mockState.upsertedSettingsPayloads.push(saved);
+        return { data: saved, error: null };
+      }
+      return {
+        data: mockState.serverSettings || defaultSettings,
         error: null,
       };
     }
@@ -155,6 +190,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     mockState.serverGoals = [];
     mockState.serverSettings = null;
     mockState.insertedPayloads = [];
+    mockState.upsertedSettingsPayloads = [];
     Object.defineProperty(globalThis.navigator, 'onLine', {
       configurable: true,
       value: true,
@@ -507,6 +543,143 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
 
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({
       password: 'updated456',
+    });
+  });
+
+  it('persists custom category renames to both expenses and user_settings.custom_categories across offline/online sync', async () => {
+    mockState.serverExpenses = [
+      {
+        id: 'srv-coffee-1',
+        user_id: 'hybrid-user-1',
+        amount: '6.5000',
+        currency: 'USD',
+        category: 'Coffee',
+        expense_date: '2026-12-07',
+        note: 'Morning pour-over',
+        savings_goal_id: null,
+        savings_type: 'deposit',
+        savings_source: 'monthly',
+        created_at: '2026-12-07T08:00:00.000Z',
+        updated_at: '2026-12-07T08:00:00.000Z',
+      },
+    ];
+    mockState.serverSettings = {
+      user_id: 'hybrid-user-1',
+      display_currency: 'USD',
+      exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+      monthly_savings_goal: 0,
+      monthly_savings_goal_currency: 'USD',
+      monthly_spending_budget: 0,
+      monthly_spending_budget_currency: 'USD',
+      spending_budget_config: {
+        period_type: 'monthly',
+        start_date: null,
+        end_date: null,
+      },
+      spending_budget_entries: [],
+      custom_categories: [{ name: 'Coffee', color: '#8b5cf6', icon: 'Coffee' }],
+      updated_at: '2026-12-07T08:00:00.000Z',
+    };
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      (await screen.findAllByText('Morning pour-over')).length
+    ).toBeGreaterThan(0);
+
+    // 1. Go offline and rename custom category "Coffee" -> "Cafe"
+    await act(async () => {
+      Object.defineProperty(globalThis.navigator, 'onLine', {
+        configurable: true,
+        value: false,
+      });
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: /manage categories/i })
+    );
+    const categoriesDialog = screen.getByRole('dialog', {
+      name: /custom categories/i,
+    });
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /edit category coffee/i,
+      })
+    );
+    const nameInput = within(categoriesDialog).getByLabelText(/category name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Cafe');
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /save category changes/i,
+      })
+    );
+
+    expect(
+      await screen.findByText(/saved offline — will sync automatically/i)
+    ).toBeInTheDocument();
+    expect(
+      within(categoriesDialog).getByText('Cafe')
+    ).toBeInTheDocument();
+    expect(
+      within(categoriesDialog).queryByText('Coffee')
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('offline-status-badge')).getByText('2')
+    ).toBeInTheDocument();
+    expect(mockState.serverExpenses[0].category).toBe('Coffee');
+    expect(mockState.serverSettings.custom_categories).toEqual([
+      { name: 'Coffee', color: '#8b5cf6', icon: 'Coffee' },
+    ]);
+
+    // 2. Reconnect online -> flushes both category_rename and user_settings upsert
+    await act(async () => {
+      Object.defineProperty(globalThis.navigator, 'onLine', {
+        configurable: true,
+        value: true,
+      });
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() => {
+      expect(mockState.serverExpenses[0].category).toBe('Cafe');
+      expect(mockState.serverSettings.custom_categories).toEqual([
+        { name: 'Cafe', color: '#8b5cf6', icon: 'Coffee' },
+      ]);
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId('offline-status-badge')
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('pending-sync-badge')
+      ).not.toBeInTheDocument();
+    });
+
+    // 3. Rename again while online ("Cafe" -> "Espresso") and verify immediate sync & toast
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /edit category cafe/i,
+      })
+    );
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Espresso');
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /save category changes/i,
+      })
+    );
+
+    expect(
+      await screen.findByText(/custom categories saved & synced\./i)
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockState.serverExpenses[0].category).toBe('Espresso');
+      expect(mockState.serverSettings.custom_categories).toEqual([
+        { name: 'Espresso', color: '#8b5cf6', icon: 'Coffee' },
+      ]);
     });
   });
 });

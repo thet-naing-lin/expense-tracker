@@ -16,7 +16,6 @@ export function CategoriesModal({
   expenses = [],
   onClose,
   onSaveCategories,
-  onRenameCategory,
   onCreatedCategory,
   saving,
 }) {

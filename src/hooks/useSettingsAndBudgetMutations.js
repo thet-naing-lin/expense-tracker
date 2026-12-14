@@ -48,7 +48,9 @@ export function useSettingsAndBudgetMutations({
     setCustomCategories,
     setExpenses,
     snapshotRef,
+    lastSyncedSettingsRef,
     commitHybridWrite,
+    buildNextSettings,
     persistSettings,
   } = workspace;
 
@@ -453,21 +455,42 @@ export function useSettingsAndBudgetMutations({
           setSelectedCategory(newName);
         }
 
-        await commitHybridWrite({
+        const baseSettings =
+          lastSyncedSettingsRef.current || snapshotRef.current.settings;
+        const nextSettings = buildNextSettings({
+          custom_categories: nextCategories,
+        });
+
+        const { synced, conflicts } = await commitHybridWrite({
           nextSnapshot: {
             ...snapshotRef.current,
             expenses: nextExpenses,
-            custom_categories: nextCategories,
+            settings: nextSettings,
           },
           ops: [
             {
               entity: 'category_rename',
               action: 'rename',
-              payload: { oldName, newName, nextCategories },
+              payload: { oldName, newName },
+            },
+            {
+              entity: 'user_settings',
+              action: 'upsert',
+              payload: nextSettings,
+              baseData: baseSettings,
+              changedKeys: ['custom_categories'],
+              clientUpdatedAt: nextSettings.updated_at,
             },
           ],
+          fromServerSettings: true,
         });
-        showToast(t('toastCategoriesSynced'));
+        if (conflicts.length > 0) {
+          showConflictToast(conflicts);
+        } else {
+          showToast(
+            synced ? t('toastCategoriesSynced') : t('toastSavedOffline')
+          );
+        }
         return;
       }
 
@@ -485,41 +508,6 @@ export function useSettingsAndBudgetMutations({
     }
   }
 
-  async function handleRenameCategory(oldName, newName) {
-    if (isDemoMode) {
-      setExpenses((prev) =>
-        prev.map((exp) =>
-          exp.category === oldName ? { ...exp, category: newName } : exp
-        )
-      );
-      if (selectedCategory === oldName) {
-        setSelectedCategory(newName);
-      }
-      return;
-    }
-
-    const nextExpenses = snapshotRef.current.expenses.map((exp) =>
-      exp.category === oldName ? { ...exp, category: newName } : exp
-    );
-    if (selectedCategory === oldName) {
-      setSelectedCategory(newName);
-    }
-
-    await commitHybridWrite({
-      nextSnapshot: {
-        ...snapshotRef.current,
-        expenses: nextExpenses,
-      },
-      ops: [
-        {
-          entity: 'category_rename',
-          action: 'rename',
-          payload: { oldName, newName },
-        },
-      ],
-    });
-  }
-
   return {
     savingRates,
     savingMonthlyGoal,
@@ -534,6 +522,5 @@ export function useSettingsAndBudgetMutations({
     handleDeleteHistoryCycle,
     handleDeleteBudgetEntryFromList,
     handleSaveCustomCategories,
-    handleRenameCategory,
   };
 }

@@ -543,7 +543,6 @@ function AppContent() {
     handleDeleteHistoryCycle,
     handleDeleteBudgetEntryFromList,
     handleSaveCustomCategories,
-    handleRenameCategory,
   } = useSettingsAndBudgetMutations({
     workspace,
     t,
@@ -1273,7 +1272,6 @@ function AppContent() {
             }
           }}
           onSaveCategories={handleSaveCustomCategories}
-          onRenameCategory={handleRenameCategory}
           onCreatedCategory={(newCatName) => {
             if (categoriesOpenedFromExpense) {
               setSelectedCategoryOverride(newCatName);
