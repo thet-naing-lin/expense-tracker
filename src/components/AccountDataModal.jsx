@@ -347,16 +347,18 @@ export function AccountDataModal({
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
-              <p className="text-xs font-bold">{t('clearRecordsOnlyOption')}</p>
-              <p
-                className={`mt-1 text-[11px] leading-snug ${
+              <span className="block text-xs font-bold">
+                {t('clearRecordsOnlyOption')}
+              </span>
+              <span
+                className={`mt-1 block text-[11px] leading-snug ${
                   clearScope === 'records'
                     ? 'text-slate-300 dark:text-slate-900'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {t('clearRecordsOnlyHint')}
-              </p>
+              </span>
             </button>
 
             <button
@@ -371,16 +373,18 @@ export function AccountDataModal({
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
-              <p className="text-xs font-bold">{t('clearFullResetOption')}</p>
-              <p
-                className={`mt-1 text-[11px] leading-snug ${
+              <span className="block text-xs font-bold">
+                {t('clearFullResetOption')}
+              </span>
+              <span
+                className={`mt-1 block text-[11px] leading-snug ${
                   clearScope === 'full'
                     ? 'text-slate-300 dark:text-slate-900'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {t('clearFullResetHint')}
-              </p>
+              </span>
             </button>
           </div>
 

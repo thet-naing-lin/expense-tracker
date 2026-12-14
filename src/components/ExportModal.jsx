@@ -373,16 +373,18 @@ export function ExportModal({
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
-                <p className="text-sm font-semibold">{t('filteredView')}</p>
-                <p
-                  className={`mt-0.5 text-xs ${
+                <span className="block text-sm font-semibold">
+                  {t('filteredView')}
+                </span>
+                <span
+                  className={`mt-0.5 block text-xs ${
                     scope === 'filtered'
                       ? 'text-slate-300 dark:text-slate-800'
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {t('recordCount', { count: filteredExpenses.length })}
-                </p>
+                </span>
               </button>
 
               <button
@@ -396,16 +398,18 @@ export function ExportModal({
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
-                <p className="text-sm font-semibold">{t('allRecords')}</p>
-                <p
-                  className={`mt-0.5 text-xs ${
+                <span className="block text-sm font-semibold">
+                  {t('allRecords')}
+                </span>
+                <span
+                  className={`mt-0.5 block text-xs ${
                     scope === 'all'
                       ? 'text-slate-300 dark:text-slate-800'
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {t('recordCount', { count: allExpenses.length })}
-                </p>
+                </span>
               </button>
             </div>
           </div>

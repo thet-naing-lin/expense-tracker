@@ -60,11 +60,17 @@ export function Header({
   const mobileOpenFocusTargetRef = useRef("first");
   const desktopOpenFocusTargetRef = useRef("first");
 
-  function focusMenuItem(menuEl, target = "first") {
-    if (!menuEl) return;
-    const items = Array.from(
-      menuEl.querySelectorAll('[role="menuitem"]:not([disabled])')
+  function getMenuItems(menuEl) {
+    if (!menuEl) return [];
+    return Array.from(
+      menuEl.querySelectorAll(
+        '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled])'
+      )
     );
+  }
+
+  function focusMenuItem(menuEl, target = "first") {
+    const items = getMenuItems(menuEl);
     if (items.length === 0) return;
     const index = target === "last" ? items.length - 1 : 0;
     items[index]?.focus();
@@ -72,9 +78,7 @@ export function Header({
 
   function handleMenuKeyDown(e, menuEl, onCloseMenu, { trapTabsInMenu = false } = {}) {
     if (!menuEl) return;
-    const items = Array.from(
-      menuEl.querySelectorAll('[role="menuitem"]:not([disabled])')
-    );
+    const items = getMenuItems(menuEl);
 
     if (e.key === "ArrowDown" && items.length > 0) {
       e.preventDefault();
@@ -89,6 +93,21 @@ export function Header({
           ? (currentIndex - 1 + items.length) % items.length
           : items.length - 1;
       items[prevIndex]?.focus();
+    } else if (
+      (e.key === "ArrowRight" || e.key === "ArrowLeft") &&
+      document.activeElement?.getAttribute?.("role") === "menuitemradio"
+    ) {
+      const radios = Array.from(
+        menuEl.querySelectorAll('[role="menuitemradio"]:not([disabled])')
+      );
+      const currentRadioIndex = radios.indexOf(document.activeElement);
+      if (currentRadioIndex >= 0 && radios.length > 0) {
+        e.preventDefault();
+        const delta = e.key === "ArrowRight" ? 1 : -1;
+        const nextRadioIndex =
+          (currentRadioIndex + delta + radios.length) % radios.length;
+        radios[nextRadioIndex]?.focus();
+      }
     } else if (e.key === "Home" && items.length > 0) {
       e.preventDefault();
       items[0]?.focus();
@@ -100,13 +119,17 @@ export function Header({
         const focusables = Array.from(
           menuEl.querySelectorAll("button:not([disabled])")
         );
-        const currentIndex = focusables.indexOf(document.activeElement);
-        const leavingBackward = e.shiftKey && currentIndex <= 0;
-        const leavingForward =
-          !e.shiftKey &&
-          (currentIndex === -1 || currentIndex >= focusables.length - 1);
-        if (leavingBackward || leavingForward) {
-          onCloseMenu();
+        if (focusables.length > 0) {
+          e.preventDefault();
+          const currentIndex = focusables.indexOf(document.activeElement);
+          const nextIndex = e.shiftKey
+            ? currentIndex <= 0
+              ? focusables.length - 1
+              : currentIndex - 1
+            : currentIndex === -1 || currentIndex >= focusables.length - 1
+              ? 0
+              : currentIndex + 1;
+          focusables[nextIndex]?.focus();
         }
       } else {
         onCloseMenu();
@@ -527,18 +550,27 @@ export function Header({
 
             {/* Segmented Language Selector */}
             <div className="py-2.5">
-              <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <p
+                id="mobile-menu-language-label"
+                className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+              >
                 {t("languageLabel")}
               </p>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+              <div
+                role="group"
+                aria-labelledby="mobile-menu-language-label"
+                className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+              >
                 {LANGUAGES.map((lang) => {
                   const active = language === lang.code;
                   return (
                     <button
                       key={lang.code}
                       type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
                       onClick={() => setLanguage(lang.code)}
-                      className={`h-8 rounded-lg text-xs font-semibold transition ${
+                      className={`h-8 rounded-lg text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:focus-visible:ring-emerald-400/60 ${
                         active
                           ? "bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100"
                           : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"

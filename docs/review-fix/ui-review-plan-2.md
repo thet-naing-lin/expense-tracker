@@ -47,7 +47,7 @@ Read docs/review-fix/ui-review-plan-2.md and implement the next unchecked task. 
     - Add tests in `src/test/BudgetBreakdownSection.test.jsx` covering cancel/confirm cycle deletion and error handling.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 5: Fix Gold input accessibility, mobile `Header` menu keyboard navigation, and button HTML semantics**
+- [x] **Task 5: Fix Gold input accessibility, mobile `Header` menu keyboard navigation, and button HTML semantics**
   - **Files:** `src/components/GoldTransactionModal.jsx`, `src/components/GoldSettingsModal.jsx`, `src/components/Header.jsx`, `src/components/BudgetHistoryList.jsx`, `src/components/ExportModal.jsx`, `src/components/AccountDataModal.jsx`, `src/lib/i18n.js`, `src/test/AccessibilityControls.test.jsx`
   - **What to fix:**
     - Add accessible labels (`<label className="sr-only">` or `aria-label`) to the custom purity `<input>` in `GoldTransactionModal.jsx` (line 577) and the add-custom-purity `<input>` in `GoldSettingsModal.jsx` (line 265), and replace bare `outline-none` on Gold inputs with visible `focus-visible:ring-2` focus rings.

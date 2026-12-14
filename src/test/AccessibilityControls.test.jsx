@@ -155,13 +155,24 @@ describe('Task 3 keyboard and ARIA accessibility controls', () => {
     expect(radios.length).toBeGreaterThanOrEqual(2);
     expect(radios[0]).toHaveAttribute('aria-checked', 'true');
 
+    // Custom purity input has an accessible label and focus-visible ring
+    const purityCombo = screen.getByRole('combobox', { name: /purity/i });
+    await user.click(purityCombo);
+    const purityListbox = await screen.findByRole('listbox');
+    await user.click(
+      within(purityListbox).getByRole('option', { name: /custom purity/i })
+    );
+    const customPurityInput = screen.getByLabelText(/custom purity name/i);
+    expect(customPurityInput).toBeInTheDocument();
+    expect(customPurityInput).toHaveClass('focus-visible:ring-2');
+
     // Submitting without weight/amount displays role="alert"
     await user.click(screen.getByRole('button', { name: /save gold entry/i }));
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
     unmount();
 
-    // Verify GoldSettingsModal error banner has role="alert"
+    // Verify GoldSettingsModal add-custom-purity input label, focus ring, and error alert
     render(
       <I18nProvider>
         <GoldSettingsModal
@@ -175,6 +186,10 @@ describe('Task 3 keyboard and ARIA accessibility controls', () => {
         />
       </I18nProvider>
     );
+    const addPurityInput = screen.getByLabelText(/add custom purity name/i);
+    expect(addPurityInput).toBeInTheDocument();
+    expect(addPurityInput).toHaveClass('focus-visible:ring-2');
+
     await user.click(
       screen.getByRole('button', { name: /save gold settings/i })
     );
@@ -224,17 +239,37 @@ describe('Task 3 keyboard and ARIA accessibility controls', () => {
     expect(screen.queryByRole('menu', { name: /account menu/i })).not.toBeInTheDocument();
     expect(accountTrigger).toHaveFocus();
 
-    // Mobile/Tablet Tools Menu
+    // Mobile/Tablet Tools Menu (includes menuitemradio language buttons + menuitem actions)
     const toolsTrigger = screen.getByRole('button', { name: /open menu/i });
     toolsTrigger.focus();
     await user.keyboard('{ArrowUp}');
 
     const toolsMenu = screen.getByRole('menu', { name: /workspace tools/i });
+    const langRadios = within(toolsMenu).getAllByRole('menuitemradio');
     const toolItems = within(toolsMenu).getAllByRole('menuitem');
+    expect(langRadios).toHaveLength(3);
+    expect(langRadios[0]).toHaveAttribute('aria-checked', 'true');
     expect(toolItems[toolItems.length - 1]).toHaveFocus();
 
+    // ArrowDown from last menuitem wraps to first language menuitemradio
+    await user.keyboard('{ArrowDown}');
+    expect(langRadios[0]).toHaveFocus();
+
+    // ArrowRight navigates across language menuitemradios; ArrowDown advances through menu
+    await user.keyboard('{ArrowRight}');
+    expect(langRadios[1]).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(langRadios[2]).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(toolItems[0]).toHaveFocus();
+
+    // Shift+Tab / Tab wrap inside the menu rather than escaping behind the backdrop
+    await user.keyboard('{Home}');
+    expect(langRadios[0]).toHaveFocus();
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(toolItems[toolItems.length - 1]).toHaveFocus();
+    await user.keyboard('{Tab}');
+    expect(langRadios[0]).toHaveFocus();
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();

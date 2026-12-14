@@ -62,7 +62,7 @@ export function BudgetHistoryList({
               onClick={() => onSelectCycle(item.id)}
               className="min-w-0 flex-1 text-left"
             >
-              <div className="flex flex-wrap items-center gap-1.5">
+              <span className="flex flex-wrap items-center gap-1.5">
                 <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                   {getPeriodBadgeLabel(item.periodType, t)}
                 </span>
@@ -81,9 +81,9 @@ export function BudgetHistoryList({
                 >
                   {reasonLabel}
                 </span>
-              </div>
+              </span>
 
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
                 <span className="tabular-nums">
                   {t('budgetTotalLabel')}:{' '}
                   <strong className="font-semibold text-slate-800 dark:text-slate-200">
@@ -104,7 +104,7 @@ export function BudgetHistoryList({
                     })}
                   </span>
                 )}
-              </div>
+              </span>
             </button>
 
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">

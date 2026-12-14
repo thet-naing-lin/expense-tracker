@@ -171,7 +171,7 @@ export function GoldSettingsModal({
                 placeholder="0"
                 value={targetKyat}
                 onChange={(e) => setTargetKyat(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
               />
             </div>
             <div>
@@ -190,7 +190,7 @@ export function GoldSettingsModal({
                 placeholder="0"
                 value={targetPae}
                 onChange={(e) => setTargetPae(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
               />
             </div>
             <div>
@@ -209,7 +209,7 @@ export function GoldSettingsModal({
                 placeholder="0"
                 value={targetYway}
                 onChange={(e) => setTargetYway(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
               />
             </div>
           </div>
@@ -245,7 +245,7 @@ export function GoldSettingsModal({
                   onChange={(e) =>
                     handleUpdateRow(idx, { price: e.target.value })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-base text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
                 />
                 <CustomSelect
                   size="sm"
@@ -262,13 +262,17 @@ export function GoldSettingsModal({
           </div>
 
           <div className="flex flex-col gap-2 pt-1 min-[420px]:flex-row min-[420px]:items-center">
+            <label htmlFor="gold-add-custom-purity-input" className="sr-only">
+              {t('goldAddCustomPurityLabel')}
+            </label>
             <input
+              id="gold-add-custom-purity-input"
               type="text"
               maxLength={40}
               placeholder={t('goldCustomPurityPlaceholder')}
               value={newPurityName}
               onChange={(e) => setNewPurityName(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:bg-white md:text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800"
+              className="h-9 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800 dark:focus-visible:ring-amber-400/40"
             />
             <button
               type="button"

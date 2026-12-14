@@ -501,7 +501,7 @@ export function GoldTransactionModal({
                 placeholder="16.606"
                 value={grams}
                 onChange={(e) => handleGramsChange(e.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
               />
             </div>
           ) : (
@@ -522,7 +522,7 @@ export function GoldTransactionModal({
                   placeholder="0"
                   value={kyat}
                   onChange={(e) => handleKyatPaeYwayChange('kyat', e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 sm:px-3 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 sm:px-3 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
                 />
               </div>
               <div>
@@ -541,7 +541,7 @@ export function GoldTransactionModal({
                   placeholder="0"
                   value={pae}
                   onChange={(e) => handleKyatPaeYwayChange('pae', e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 sm:px-3 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 sm:px-3 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
                 />
               </div>
               <div>
@@ -560,7 +560,7 @@ export function GoldTransactionModal({
                   placeholder="0"
                   value={yway}
                   onChange={(e) => handleKyatPaeYwayChange('yway', e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 sm:px-3 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 sm:px-3 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus-visible:ring-amber-400/40"
                 />
               </div>
             </div>
@@ -612,14 +612,20 @@ export function GoldTransactionModal({
             ]}
           />
           {puritySelect === CUSTOM_PURITY_SENTINEL && (
-            <input
-              type="text"
-              maxLength={40}
-              placeholder={t('goldPurityCustomPlaceholder')}
-              value={customPurity}
-              onChange={(e) => setCustomPurity(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:bg-white md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800"
-            />
+            <div>
+              <label htmlFor="gold-custom-purity-input" className="sr-only">
+                {t('goldCustomPurityLabel')}
+              </label>
+              <input
+                id="gold-custom-purity-input"
+                type="text"
+                maxLength={40}
+                placeholder={t('goldPurityCustomPlaceholder')}
+                value={customPurity}
+                onChange={(e) => setCustomPurity(e.target.value)}
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800 dark:focus-visible:ring-amber-400/40"
+              />
+            </div>
           )}
           {txType === 'sell' &&
             effectiveWeightYway > heldPurityYway + 0.0001 && (
@@ -649,7 +655,7 @@ export function GoldTransactionModal({
               placeholder="5850000"
               value={pricePerKyat}
               onChange={(e) => handlePricePerKyatChange(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:bg-white md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800 dark:focus-visible:ring-amber-400/40"
             />
           </div>
 
@@ -690,7 +696,7 @@ export function GoldTransactionModal({
               placeholder="0"
               value={totalAmount}
               onChange={(e) => handleTotalAmountChange(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:bg-white md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800 dark:focus-visible:ring-amber-400/40"
             />
           </div>
 
@@ -712,7 +718,7 @@ export function GoldTransactionModal({
               placeholder="0"
               value={makingFee}
               onChange={(e) => setMakingFee(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:bg-white md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800 dark:focus-visible:ring-amber-400/40"
             />
           </div>
         </div>
@@ -842,7 +848,7 @@ export function GoldTransactionModal({
               placeholder={t('notePlaceholderSavings')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:bg-white md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-amber-400 dark:focus:bg-slate-800 dark:focus-visible:ring-amber-400/40"
             />
           </div>
         </div>
