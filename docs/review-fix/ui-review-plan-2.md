@@ -39,7 +39,7 @@ Read docs/review-fix/ui-review-plan-2.md and implement the next unchecked task. 
     - Add component tests verifying unsaved modal inputs survive background prop updates and `keepOpen` entry edits preserve `'add'` mode.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 4: Add delete confirmation and error handling for past budget cycles**
+- [x] **Task 4: Add delete confirmation and error handling for past budget cycles**
   - **Files:** `src/components/BudgetHistoryList.jsx`, `src/components/BudgetBreakdownSection.jsx`, `src/test/BudgetBreakdownSection.test.jsx`
   - **What to fix:**
     - Add an inline `confirmDeleteId` two-step confirmation flow (matching `IncomeSection` and `GoldVaultSection`) to the delete action in `BudgetHistoryList.jsx` (lines 129–141) so a single accidental click cannot delete an archived cycle and its budget entries.

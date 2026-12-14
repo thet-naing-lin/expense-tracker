@@ -1552,6 +1552,11 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
         name: /remove past cycle/i,
       })
     );
+    await user.click(
+      within(breakdownSection).getByRole('button', {
+        name: /^delete /i,
+      })
+    );
     expect(
       within(breakdownSection).queryByRole('button', { name: /history/i })
     ).not.toBeInTheDocument();

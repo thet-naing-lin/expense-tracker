@@ -244,4 +244,114 @@ describe('BudgetBreakdownSection', () => {
     expect(added.entry_date).toBe('2026-12-07');
     expect(added.cycle_id).toBe('cycle-past');
   });
+
+  it('requires two-step confirmation to delete a past cycle and surfaces deletion errors cleanly', async () => {
+    const user = userEvent.setup();
+    const budgetConfig = {
+      period_type: 'ongoing',
+      start_date: '2026-12-12',
+      cycle_id: 'cycle-active',
+      started_at: '2026-12-12T10:00:00.001Z',
+      history: [
+        {
+          id: 'cycle-past',
+          period_type: 'ongoing',
+          start_date: '2026-12-05',
+          end_date: '2026-12-12',
+          closed_at: '2026-12-12T10:00:00.000Z',
+          closed_reason: 'used_up',
+        },
+      ],
+    };
+    const budgetEntries = [
+      {
+        id: 'b-past-1',
+        amount: 81000,
+        currency: 'MMK',
+        entry_date: '2026-12-05',
+        note: 'Past initial',
+        cycle_id: 'cycle-past',
+      },
+      {
+        id: 'b-active-1',
+        amount: 50000,
+        currency: 'MMK',
+        entry_date: '2026-12-12',
+        note: 'Active start',
+        cycle_id: 'cycle-active',
+        created_at: '2026-12-12T10:00:00.001Z',
+      },
+    ];
+    const breakdown = calculatePeriodBudgetBreakdown({
+      allExpenses: [],
+      budgetConfig,
+      budgetEntries,
+      displayCurrency: 'MMK',
+      today: '2026-12-12',
+    });
+    const history = buildBudgetCycleHistory({
+      allExpenses: [],
+      budgetConfig,
+      budgetEntries,
+      displayCurrency: 'MMK',
+      today: '2026-12-12',
+    });
+
+    const onDeleteHistoryCycle = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Network error deleting cycle'))
+      .mockResolvedValueOnce(undefined);
+
+    render(
+      <I18nProvider>
+        <BudgetBreakdownSection
+          budgetBreakdown={breakdown}
+          budgetConfig={budgetConfig}
+          budgetEntries={budgetEntries}
+          cycleHistory={history}
+          displayCurrency="MMK"
+          onOpenBudgetModal={vi.fn()}
+          onDeleteHistoryCycle={onDeleteHistoryCycle}
+          onSaveBudgetChange={vi.fn()}
+        />
+      </I18nProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: /history \(1\)/i }));
+
+    // 1. First click shows confirmation without calling onDeleteHistoryCycle, and cancel dismisses it
+    await user.click(
+      screen.getByRole('button', { name: /remove past cycle/i })
+    );
+    expect(onDeleteHistoryCycle).not.toHaveBeenCalled();
+
+    const cancelBtn = screen.getByRole('button', { name: /cancel delete/i });
+    expect(cancelBtn).toBeInTheDocument();
+    await user.click(cancelBtn);
+    expect(onDeleteHistoryCycle).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: /cancel delete/i })
+    ).not.toBeInTheDocument();
+
+    // 2. Confirming when delete rejects surfaces the error alert cleanly
+    await user.click(
+      screen.getByRole('button', { name: /remove past cycle/i })
+    );
+    await user.click(screen.getByRole('button', { name: /^delete /i }));
+
+    expect(onDeleteHistoryCycle).toHaveBeenCalledTimes(1);
+    expect(onDeleteHistoryCycle).toHaveBeenCalledWith('cycle-past');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Network error deleting cycle'
+    );
+
+    // 3. Retrying confirmation when delete resolves clears the error alert
+    await user.click(
+      screen.getByRole('button', { name: /remove past cycle/i })
+    );
+    await user.click(screen.getByRole('button', { name: /^delete /i }));
+
+    expect(onDeleteHistoryCycle).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

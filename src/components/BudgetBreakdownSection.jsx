@@ -52,6 +52,7 @@ export function BudgetBreakdownSection({
   const [draftCurrency, setDraftCurrency] = useState(displayCurrency || 'USD');
   const [draftNote, setDraftNote] = useState('');
   const [inlineError, setInlineError] = useState('');
+  const [historyError, setHistoryError] = useState('');
 
   const selectedHistoryEntry = selectedHistoryId
     ? cycleHistory.find((item) => item.id === selectedHistoryId) || null
@@ -240,17 +241,23 @@ export function BudgetBreakdownSection({
 
   function handleSelectHistoryCycle(cycleId) {
     closeDayEditor();
+    setHistoryError('');
     setSelectedHistoryId(cycleId);
     setViewMode('day');
     setShowAllDays(false);
   }
 
-  function handleDeleteCycle(cycleId) {
-    if (selectedHistoryId === cycleId) {
-      closeDayEditor();
-      setSelectedHistoryId(null);
+  async function handleDeleteCycle(cycleId) {
+    setHistoryError('');
+    try {
+      await onDeleteHistoryCycle?.(cycleId);
+      if (selectedHistoryId === cycleId) {
+        closeDayEditor();
+        setSelectedHistoryId(null);
+      }
+    } catch (err) {
+      setHistoryError(err?.message || t('errDeleteBudgetEntry'));
     }
-    onDeleteHistoryCycle?.(cycleId);
   }
 
   const canEndActiveCycle =
@@ -345,6 +352,15 @@ export function BudgetBreakdownSection({
         </div>
       </div>
 
+      {historyError && (
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+        >
+          {historyError}
+        </div>
+      )}
+
       {!hasBudget && !isViewingHistory ? (
         <div className="mt-4 space-y-4">
           <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-4 text-center sm:flex-row sm:text-left dark:border-slate-700 dark:bg-slate-800/40">
@@ -427,7 +443,10 @@ export function BudgetBreakdownSection({
               <button
                 type="button"
                 aria-pressed={effectiveViewMode === 'day'}
-                onClick={() => setViewMode('day')}
+                onClick={() => {
+                  setHistoryError('');
+                  setViewMode('day');
+                }}
                 className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
                   effectiveViewMode === 'day'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
@@ -440,7 +459,10 @@ export function BudgetBreakdownSection({
               <button
                 type="button"
                 aria-pressed={effectiveViewMode === 'week'}
-                onClick={() => setViewMode('week')}
+                onClick={() => {
+                  setHistoryError('');
+                  setViewMode('week');
+                }}
                 className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
                   effectiveViewMode === 'week'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
@@ -454,7 +476,10 @@ export function BudgetBreakdownSection({
                 <button
                   type="button"
                   aria-pressed={effectiveViewMode === 'history'}
-                  onClick={() => setViewMode('history')}
+                  onClick={() => {
+                    setHistoryError('');
+                    setViewMode('history');
+                  }}
                   className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
                     effectiveViewMode === 'history'
                       ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
