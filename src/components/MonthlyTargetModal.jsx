@@ -22,11 +22,9 @@ export function MonthlyTargetModal({
   amountLabel,
   amountPlaceholder,
   saveLabel,
-  clearLabel,
   invalidErrorMessage,
   closeAriaLabel,
   fallbackErrorMessage,
-  allowClearButton = false,
   onClose,
   onSubmitAmount,
   saving,
@@ -51,22 +49,18 @@ export function MonthlyTargetModal({
     numericAmount > 0 &&
     currency !== displayCurrency;
 
-  async function saveValue(nextAmount) {
-    setError('');
-    try {
-      await onSubmitAmount({ amount: nextAmount, currency });
-    } catch (err) {
-      setError(err?.message || fallbackErrorMessage);
-    }
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
     if (!Number.isFinite(numericAmount) || numericAmount < 0) {
       setError(invalidErrorMessage);
       return;
     }
-    await saveValue(numericAmount);
+    setError('');
+    try {
+      await onSubmitAmount({ amount: numericAmount, currency });
+    } catch (err) {
+      setError(err?.message || fallbackErrorMessage);
+    }
   }
 
   const titleId = `${idPrefix}-modal-title`;
@@ -187,16 +181,6 @@ export function MonthlyTargetModal({
             >
               {t('cancel')}
             </button>
-            {allowClearButton && initialAmount > 0 && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => saveValue(0)}
-                className="h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-900/50"
-              >
-                {clearLabel}
-              </button>
-            )}
             <button
               type="submit"
               disabled={saving}

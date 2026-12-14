@@ -69,7 +69,7 @@ Read docs/review-fix/ui-review-plan-2.md and implement the next unchecked task. 
     - Keep `src/test/I18nAndThemeTokens.test.jsx` passing with identical keys across `en`, `my`, and `zh`.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 7: Lazy-load heavy modals to reduce initial bundle size under 500 kB**
+- [x] **Task 7: Lazy-load heavy modals to reduce initial bundle size under 500 kB**
   - **Files:** `src/App.jsx`, `src/components/MonthlyTargetModal.jsx`, `src/test/PerformanceAndLazyCharts.test.jsx`
   - **What to fix:**
     - Convert heavy/infrequent modal imports in `src/App.jsx` (`ExportModal`, `AccountDataModal`, `GoldTransactionModal`, `GoldSettingsModal`, `MonthlyBudgetModal`, `EndBudgetCycleModal`, and optionally `AuthView` / `CategoriesModal` / `IncomeModal`) to `React.lazy` wrapped in `<Suspense fallback={null}>` (note: match named exports cleanly or add default exports).

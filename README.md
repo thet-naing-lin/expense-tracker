@@ -15,7 +15,9 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
   - Add, edit, and delete (with tap confirmation) expenses with amount, currency, built-in or **custom categories** (with custom colors & icons synced across devices), date, and note.
   - Filter by month and category, plus real-time note search.
   - Summary cards (**Total Spent** excluding savings, **This Month's Spending**, **Total Saved**, **Top Category**) and responsive charts (Spending Donut, Spending Bar, and **Savings vs. Spending** monthly comparison via Recharts).
+  - **Spending Budgets, Past Cycles & Income Splits**: Track Monthly, Weekly, Ongoing, or Custom budget cycles with day-by-day and week-by-week breakdowns, archive ended cycles into **History**, and record income with automatic Savings vs. Spending Budget splits.
   - **Savings Hub & Gold Vault**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow, and track gold savings in **Myanmar Kyat / Pae / Yway** (or grams) with preset/custom purities, buy/sell cashflow options, market prices, and profit/loss.
+  - **Offline-First PWA & Multi-Device Sync**: Installable Progressive Web App with IndexedDB caching, queued offline mutations, automatic reconnect sync, and 3-way `user_settings` conflict merging.
   - **Import & Export / Account Migration**: Export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel, optionally including Income, Budget & Gold rows) or **JSON** (`backup_version: 2` full workspace backup), and import CSV spreadsheets or JSON backups with duplicate detection and UUID link remapping.
 - **Mobile-First UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile, warm old-book paper light theme / dark mode toggle, and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
 
@@ -98,7 +100,8 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 ├── .env.example                # Environment variable template
 ├── vercel.json                 # SPA rewrite rule for Vercel hosting
 ├── src/
-│   ├── App.jsx                 # Main app state, auth lifecycle, & layout
+│   ├── App.jsx                 # Root layout, lazy modal orchestration, & tab state
+│   ├── hooks/                  # Auth/sync & domain mutation hooks
 │   ├── lib/
 │   │   ├── constants.js        # Supported currencies, categories, defaults
 │   │   ├── currency.js         # Cross-currency conversion & formatting
@@ -107,8 +110,9 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 │   │   ├── expenseService.js   # Supabase CRUD, clear data & account deletion
 │   │   ├── offlineDb.js        # IndexedDB snapshots & offline outbox
 │   │   ├── syncEngine.js       # Multi-device sync & 3-way settings merge
+│   │   ├── workspaceUtils.js   # Sorting, income-link sync, & budget helpers
 │   │   ├── i18n.js             # EN / MY / ZH translations
 │   │   └── supabaseClient.js   # Supabase browser client initialization
-│   └── components/             # Mobile-first UI components & modals
+│   └── components/             # Mobile-first UI components & lazy-loaded modals
 └── src/test/                   # Vitest unit & integration test suites
 ```

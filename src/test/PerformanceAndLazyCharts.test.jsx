@@ -108,4 +108,38 @@ describe('Task 5 memoization and lazy chart mounting', () => {
       await screen.findByRole('region', { name: /day-by-day expenses/i })
     ).toBeInTheDocument();
   });
+
+  it('lazy-loads heavy modals on demand when opened from the workspace', async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Open lazy-loaded ExportModal
+    await user.click(
+      screen.getByRole('button', { name: /import or export expenses/i })
+    );
+    const exportDialog = await screen.findByRole('dialog');
+    expect(
+      within(exportDialog).getByRole('heading', {
+        name: /import & export/i,
+      })
+    ).toBeInTheDocument();
+    await user.click(within(exportDialog).getByRole('button', { name: /close/i }));
+
+    // Open lazy-loaded MonthlyBudgetModal
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const budgetDialog = await screen.findByRole('dialog', {
+      name: /spending budget/i,
+    });
+    expect(
+      within(budgetDialog).getByLabelText(/planned budget/i)
+    ).toHaveValue(500);
+  });
 });

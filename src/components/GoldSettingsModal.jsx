@@ -11,6 +11,34 @@ import { useI18n } from '../lib/I18nContext.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
 import { ModalShell } from './ModalShell.jsx';
 
+function buildGoldSettingsFormState(goldSettings, knownPurities) {
+  const safe = normalizeGoldSettings(goldSettings);
+  const targetParts = ywayToKyatPaeYway(safe.target_yway);
+  const allPurities = Array.from(
+    new Set([
+      ...GOLD_PURITY_PRESETS,
+      ...(Array.isArray(knownPurities) ? knownPurities : []),
+      ...Object.keys(safe.prices_by_purity || {}),
+    ])
+  );
+  return {
+    targetKyat: targetParts.kyat > 0 ? String(targetParts.kyat) : '',
+    targetPae: targetParts.pae > 0 ? String(targetParts.pae) : '',
+    targetYway: targetParts.yway > 0 ? String(targetParts.yway) : '',
+    priceRows: allPurities.map((purity) => {
+      const entry = safe.prices_by_purity?.[purity];
+      return {
+        purity,
+        price:
+          entry && entry.price_per_kyat > 0
+            ? String(entry.price_per_kyat)
+            : '',
+        currency: entry?.currency || 'MMK',
+      };
+    }),
+  };
+}
+
 export function GoldSettingsModal({
   isOpen,
   goldSettings,
@@ -20,10 +48,11 @@ export function GoldSettingsModal({
   saving = false,
 }) {
   const { t } = useI18n();
-  const [targetKyat, setTargetKyat] = useState('');
-  const [targetPae, setTargetPae] = useState('');
-  const [targetYway, setTargetYway] = useState('');
-  const [priceRows, setPriceRows] = useState([]);
+  const initialForm = buildGoldSettingsFormState(goldSettings, knownPurities);
+  const [targetKyat, setTargetKyat] = useState(initialForm.targetKyat);
+  const [targetPae, setTargetPae] = useState(initialForm.targetPae);
+  const [targetYway, setTargetYway] = useState(initialForm.targetYway);
+  const [priceRows, setPriceRows] = useState(initialForm.priceRows);
   const [newPurityName, setNewPurityName] = useState('');
   const [error, setError] = useState('');
 
@@ -31,33 +60,11 @@ export function GoldSettingsModal({
     if (!isOpen) return;
     setError('');
     setNewPurityName('');
-    const safe = normalizeGoldSettings(goldSettings);
-    const targetParts = ywayToKyatPaeYway(safe.target_yway);
-    setTargetKyat(targetParts.kyat > 0 ? String(targetParts.kyat) : '');
-    setTargetPae(targetParts.pae > 0 ? String(targetParts.pae) : '');
-    setTargetYway(targetParts.yway > 0 ? String(targetParts.yway) : '');
-
-    const allPurities = Array.from(
-      new Set([
-        ...GOLD_PURITY_PRESETS,
-        ...knownPurities,
-        ...Object.keys(safe.prices_by_purity || {}),
-      ])
-    );
-
-    setPriceRows(
-      allPurities.map((purity) => {
-        const entry = safe.prices_by_purity?.[purity];
-        return {
-          purity,
-          price:
-            entry && entry.price_per_kyat > 0
-              ? String(entry.price_per_kyat)
-              : '',
-          currency: entry?.currency || 'MMK',
-        };
-      })
-    );
+    const next = buildGoldSettingsFormState(goldSettings, knownPurities);
+    setTargetKyat(next.targetKyat);
+    setTargetPae(next.targetPae);
+    setTargetYway(next.targetYway);
+    setPriceRows(next.priceRows);
   }, [isOpen, goldSettings, knownPurities]);
 
   if (!isOpen) return null;

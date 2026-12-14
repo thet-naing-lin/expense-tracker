@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -13,25 +15,16 @@ import {
   Sparkles,
   WifiOff,
 } from 'lucide-react';
-import { AccountDataModal } from './components/AccountDataModal.jsx';
-import { AuthView } from './components/AuthView.jsx';
 import { BudgetBreakdownSection } from './components/BudgetBreakdownSection.jsx';
-import { CategoriesModal } from './components/CategoriesModal.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
 import { CurrencySettingsModal } from './components/CurrencySettingsModal.jsx';
 import { DailyExpensesSection } from './components/DailyExpensesSection.jsx';
-import { EndBudgetCycleModal } from './components/EndBudgetCycleModal.jsx';
 import { ExpenseList } from './components/ExpenseList.jsx';
 import { ExpenseModal } from './components/ExpenseModal.jsx';
-import { ExportModal } from './components/ExportModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
-import { GoldSettingsModal } from './components/GoldSettingsModal.jsx';
-import { GoldTransactionModal } from './components/GoldTransactionModal.jsx';
 import { GoldVaultSection } from './components/GoldVaultSection.jsx';
 import { Header } from './components/Header.jsx';
-import { IncomeModal } from './components/IncomeModal.jsx';
 import { IncomeSection } from './components/IncomeSection.jsx';
-import { MonthlyBudgetModal } from './components/MonthlyBudgetModal.jsx';
 import { MonthlyGoalModal } from './components/MonthlyGoalModal.jsx';
 import {
   MobileBottomBar,
@@ -42,6 +35,49 @@ import { SavingsSection } from './components/SavingsSection.jsx';
 import { StatusBanner } from './components/StatusBanner.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
 import { ToastProvider, useToast } from './components/Toast.jsx';
+
+function lazyNamed(loader, exportName) {
+  return lazy(() =>
+    loader().then((mod) => ({ default: mod[exportName] }))
+  );
+}
+
+const AuthView = lazyNamed(
+  () => import('./components/AuthView.jsx'),
+  'AuthView'
+);
+const CategoriesModal = lazyNamed(
+  () => import('./components/CategoriesModal.jsx'),
+  'CategoriesModal'
+);
+const MonthlyBudgetModal = lazyNamed(
+  () => import('./components/MonthlyBudgetModal.jsx'),
+  'MonthlyBudgetModal'
+);
+const EndBudgetCycleModal = lazyNamed(
+  () => import('./components/EndBudgetCycleModal.jsx'),
+  'EndBudgetCycleModal'
+);
+const ExportModal = lazyNamed(
+  () => import('./components/ExportModal.jsx'),
+  'ExportModal'
+);
+const IncomeModal = lazyNamed(
+  () => import('./components/IncomeModal.jsx'),
+  'IncomeModal'
+);
+const GoldTransactionModal = lazyNamed(
+  () => import('./components/GoldTransactionModal.jsx'),
+  'GoldTransactionModal'
+);
+const GoldSettingsModal = lazyNamed(
+  () => import('./components/GoldSettingsModal.jsx'),
+  'GoldSettingsModal'
+);
+const AccountDataModal = lazyNamed(
+  () => import('./components/AccountDataModal.jsx'),
+  'AccountDataModal'
+);
 import { useAccountAndImportMutations } from './hooks/useAccountAndImportMutations.js';
 import { useAuthAndSync } from './hooks/useAuthAndSync.js';
 import { useExpenseAndGoalMutations } from './hooks/useExpenseAndGoalMutations.js';
@@ -793,16 +829,18 @@ function AppContent() {
 
   if ((!activeUserId && !isDemoMode) || passwordRecoveryMode) {
     return (
-      <AuthView
-        theme={theme}
-        recoveryMode={passwordRecoveryMode}
-        onPasswordRecovered={() => {
-          setPasswordRecoveryMode(false);
-          showToast(t('toastPasswordUpdated'));
-        }}
-        onToggleTheme={handleToggleTheme}
-        onEnterDemo={!isSupabaseConfigured ? handleEnterDemo : undefined}
-      />
+      <Suspense fallback={null}>
+        <AuthView
+          theme={theme}
+          recoveryMode={passwordRecoveryMode}
+          onPasswordRecovered={() => {
+            setPasswordRecoveryMode(false);
+            showToast(t('toastPasswordUpdated'));
+          }}
+          onToggleTheme={handleToggleTheme}
+          onEnterDemo={!isSupabaseConfigured ? handleEnterDemo : undefined}
+        />
+      </Suspense>
     );
   }
 
@@ -1260,28 +1298,30 @@ function AppContent() {
         />
       )}
 
-      {categoriesModalOpen && (
-        <CategoriesModal
-          isOpen={categoriesModalOpen}
-          customCategories={customCategories}
-          expenses={expenses}
-          onClose={() => {
-            if (!savingCategories) {
-              setCategoriesModalOpen(false);
-              setCategoriesOpenedFromExpense(false);
-            }
-          }}
-          onSaveCategories={handleSaveCustomCategories}
-          onCreatedCategory={(newCatName) => {
-            if (categoriesOpenedFromExpense) {
-              setSelectedCategoryOverride(newCatName);
-              setCategoriesModalOpen(false);
-              setCategoriesOpenedFromExpense(false);
-            }
-          }}
-          saving={savingCategories}
-        />
-      )}
+      <Suspense fallback={null}>
+        {categoriesModalOpen && (
+          <CategoriesModal
+            isOpen={categoriesModalOpen}
+            customCategories={customCategories}
+            expenses={expenses}
+            onClose={() => {
+              if (!savingCategories) {
+                setCategoriesModalOpen(false);
+                setCategoriesOpenedFromExpense(false);
+              }
+            }}
+            onSaveCategories={handleSaveCustomCategories}
+            onCreatedCategory={(newCatName) => {
+              if (categoriesOpenedFromExpense) {
+                setSelectedCategoryOverride(newCatName);
+                setCategoriesModalOpen(false);
+                setCategoriesOpenedFromExpense(false);
+              }
+            }}
+            saving={savingCategories}
+          />
+        )}
+      </Suspense>
 
       {goalModalOpen && (
         <SavingsGoalModal
@@ -1314,46 +1354,48 @@ function AppContent() {
         />
       )}
 
-      {monthlyBudgetModalOpen && (
-        <MonthlyBudgetModal
-          isOpen={monthlyBudgetModalOpen}
-          initialMode={monthlyBudgetInitialMode}
-          initialPresetDate={monthlyBudgetPresetDate}
-          initialWeekRange={monthlyBudgetWeekRange}
-          initialEntryId={monthlyBudgetInitialEntryId}
-          budgetConfig={spendingBudgetConfig}
-          budgetEntries={reconciledBudgetEntries}
-          budgetBreakdown={budgetBreakdown}
-          displayCurrency={displayCurrency}
-          exchangeRates={exchangeRates}
-          onClose={() => {
-            if (!savingMonthlyBudget) {
-              setMonthlyBudgetModalOpen(false);
-              setMonthlyBudgetPresetDate(null);
-              setMonthlyBudgetWeekRange(null);
-              setMonthlyBudgetInitialEntryId(null);
-            }
-          }}
-          onSave={handleSaveMonthlyBudget}
-          onRequestEndCycle={() => setEndCycleModalOpen(true)}
-          saving={savingMonthlyBudget}
-        />
-      )}
+      <Suspense fallback={null}>
+        {monthlyBudgetModalOpen && (
+          <MonthlyBudgetModal
+            isOpen={monthlyBudgetModalOpen}
+            initialMode={monthlyBudgetInitialMode}
+            initialPresetDate={monthlyBudgetPresetDate}
+            initialWeekRange={monthlyBudgetWeekRange}
+            initialEntryId={monthlyBudgetInitialEntryId}
+            budgetConfig={spendingBudgetConfig}
+            budgetEntries={reconciledBudgetEntries}
+            budgetBreakdown={budgetBreakdown}
+            displayCurrency={displayCurrency}
+            exchangeRates={exchangeRates}
+            onClose={() => {
+              if (!savingMonthlyBudget) {
+                setMonthlyBudgetModalOpen(false);
+                setMonthlyBudgetPresetDate(null);
+                setMonthlyBudgetWeekRange(null);
+                setMonthlyBudgetInitialEntryId(null);
+              }
+            }}
+            onSave={handleSaveMonthlyBudget}
+            onRequestEndCycle={() => setEndCycleModalOpen(true)}
+            saving={savingMonthlyBudget}
+          />
+        )}
 
-      {endCycleModalOpen && (
-        <EndBudgetCycleModal
-          isOpen={endCycleModalOpen}
-          budgetBreakdown={budgetBreakdown}
-          budgetConfig={spendingBudgetConfig}
-          displayCurrency={displayCurrency}
-          exchangeRates={exchangeRates}
-          saving={savingMonthlyBudget}
-          onClose={() => {
-            if (!savingMonthlyBudget) setEndCycleModalOpen(false);
-          }}
-          onConfirm={handleEndBudgetCycle}
-        />
-      )}
+        {endCycleModalOpen && (
+          <EndBudgetCycleModal
+            isOpen={endCycleModalOpen}
+            budgetBreakdown={budgetBreakdown}
+            budgetConfig={spendingBudgetConfig}
+            displayCurrency={displayCurrency}
+            exchangeRates={exchangeRates}
+            saving={savingMonthlyBudget}
+            onClose={() => {
+              if (!savingMonthlyBudget) setEndCycleModalOpen(false);
+            }}
+            onConfirm={handleEndBudgetCycle}
+          />
+        )}
+      </Suspense>
 
       {currencyModalOpen && (
         <CurrencySettingsModal
@@ -1368,108 +1410,110 @@ function AppContent() {
         />
       )}
 
-      {exportModalOpen && (
-        <ExportModal
-          isOpen={exportModalOpen}
-          initialTab={exportModalTab}
-          filteredExpenses={filteredExpenses}
-          allExpenses={expenses}
-          savingsGoals={savingsGoals}
-          incomes={reconciledIncomes}
-          goldTransactions={goldTransactions}
-          budgetEntries={reconciledBudgetEntries}
-          workspaceSettings={workspaceSettings}
-          displayCurrency={displayCurrency}
-          exchangeRates={exchangeRates}
-          onClose={() => {
-            if (!importingData) setExportModalOpen(false);
-          }}
-          onExported={(msg) => showToast(msg)}
-          onImportData={handleImportData}
-          importing={importingData}
-        />
-      )}
+      <Suspense fallback={null}>
+        {exportModalOpen && (
+          <ExportModal
+            isOpen={exportModalOpen}
+            initialTab={exportModalTab}
+            filteredExpenses={filteredExpenses}
+            allExpenses={expenses}
+            savingsGoals={savingsGoals}
+            incomes={reconciledIncomes}
+            goldTransactions={goldTransactions}
+            budgetEntries={reconciledBudgetEntries}
+            workspaceSettings={workspaceSettings}
+            displayCurrency={displayCurrency}
+            exchangeRates={exchangeRates}
+            onClose={() => {
+              if (!importingData) setExportModalOpen(false);
+            }}
+            onExported={(msg) => showToast(msg)}
+            onImportData={handleImportData}
+            importing={importingData}
+          />
+        )}
 
-      {incomeModalOpen && (
-        <IncomeModal
-          isOpen={incomeModalOpen}
-          editingIncome={editingIncome}
-          savingsGoals={savingsGoals}
-          defaultCurrency={displayCurrency}
-          displayCurrency={displayCurrency}
-          exchangeRates={exchangeRates}
-          onClose={() => {
-            if (!savingIncome) {
-              setIncomeModalOpen(false);
-              setEditingIncome(null);
-            }
-          }}
-          onSubmit={handleSaveIncome}
-          saving={savingIncome}
-        />
-      )}
+        {incomeModalOpen && (
+          <IncomeModal
+            isOpen={incomeModalOpen}
+            editingIncome={editingIncome}
+            savingsGoals={savingsGoals}
+            defaultCurrency={displayCurrency}
+            displayCurrency={displayCurrency}
+            exchangeRates={exchangeRates}
+            onClose={() => {
+              if (!savingIncome) {
+                setIncomeModalOpen(false);
+                setEditingIncome(null);
+              }
+            }}
+            onSubmit={handleSaveIncome}
+            saving={savingIncome}
+          />
+        )}
 
-      {goldTxModalOpen && (
-        <GoldTransactionModal
-          isOpen={goldTxModalOpen}
-          initialTxType={goldTxInitialType}
-          editingTx={editingGoldTx}
-          savingsGoals={savingsGoals}
-          goldPortfolio={goldPortfolio}
-          goldSettings={goldSettings}
-          displayCurrency={displayCurrency}
-          onClose={() => {
-            if (!savingGoldTx) {
-              setGoldTxModalOpen(false);
-              setEditingGoldTx(null);
-            }
-          }}
-          onSubmit={handleSaveGoldTx}
-          saving={savingGoldTx}
-        />
-      )}
+        {goldTxModalOpen && (
+          <GoldTransactionModal
+            isOpen={goldTxModalOpen}
+            initialTxType={goldTxInitialType}
+            editingTx={editingGoldTx}
+            savingsGoals={savingsGoals}
+            goldPortfolio={goldPortfolio}
+            goldSettings={goldSettings}
+            displayCurrency={displayCurrency}
+            onClose={() => {
+              if (!savingGoldTx) {
+                setGoldTxModalOpen(false);
+                setEditingGoldTx(null);
+              }
+            }}
+            onSubmit={handleSaveGoldTx}
+            saving={savingGoldTx}
+          />
+        )}
 
-      {goldSettingsModalOpen && (
-        <GoldSettingsModal
-          isOpen={goldSettingsModalOpen}
-          goldSettings={goldSettings}
-          knownPurities={goldPortfolio.knownPurities}
-          onClose={() => {
-            if (!savingGoldSettings) setGoldSettingsModalOpen(false);
-          }}
-          onSave={handleSaveGoldSettings}
-          saving={savingGoldSettings}
-        />
-      )}
+        {goldSettingsModalOpen && (
+          <GoldSettingsModal
+            isOpen={goldSettingsModalOpen}
+            goldSettings={goldSettings}
+            knownPurities={goldPortfolio.knownPurities}
+            onClose={() => {
+              if (!savingGoldSettings) setGoldSettingsModalOpen(false);
+            }}
+            onSave={handleSaveGoldSettings}
+            saving={savingGoldSettings}
+          />
+        )}
 
-      {accountModalOpen && (
-        <AccountDataModal
-          isOpen={accountModalOpen}
-          userEmail={userEmail}
-          isDemoMode={isDemoMode}
-          isOnline={isOnline}
-          allExpenses={expenses}
-          savingsGoals={savingsGoals}
-          incomes={reconciledIncomes}
-          goldTransactions={goldTransactions}
-          workspaceSettings={workspaceSettings}
-          displayCurrency={displayCurrency}
-          exchangeRates={exchangeRates}
-          onClose={() => {
-            if (!changingPassword && !clearingData && !deletingAccount) {
-              setAccountModalOpen(false);
-            }
-          }}
-          onBackupExported={(msg) => showToast(msg)}
-          onChangePassword={handleChangePassword}
-          onClearData={handleClearData}
-          onRestoreDemo={handleRestoreDemoData}
-          onDeleteAccount={handleDeleteAccount}
-          changingPassword={changingPassword}
-          clearing={clearingData}
-          deleting={deletingAccount}
-        />
-      )}
+        {accountModalOpen && (
+          <AccountDataModal
+            isOpen={accountModalOpen}
+            userEmail={userEmail}
+            isDemoMode={isDemoMode}
+            isOnline={isOnline}
+            allExpenses={expenses}
+            savingsGoals={savingsGoals}
+            incomes={reconciledIncomes}
+            goldTransactions={goldTransactions}
+            workspaceSettings={workspaceSettings}
+            displayCurrency={displayCurrency}
+            exchangeRates={exchangeRates}
+            onClose={() => {
+              if (!changingPassword && !clearingData && !deletingAccount) {
+                setAccountModalOpen(false);
+              }
+            }}
+            onBackupExported={(msg) => showToast(msg)}
+            onChangePassword={handleChangePassword}
+            onClearData={handleClearData}
+            onRestoreDemo={handleRestoreDemoData}
+            onDeleteAccount={handleDeleteAccount}
+            changingPassword={changingPassword}
+            clearing={clearingData}
+            deleting={deletingAccount}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

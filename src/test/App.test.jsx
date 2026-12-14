@@ -124,7 +124,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(
       screen.getByRole('button', { name: /import or export expenses/i })
     );
-    expect(screen.getByText(/Download CSV/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Download CSV/i)).toBeInTheDocument();
     expect(screen.getByText(/Download JSON/i)).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /import/i })).toBeInTheDocument();
   });
@@ -303,7 +303,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     );
 
     // CategoriesModal opens above ExpenseModal
-    const categoriesDialog = screen.getByRole('dialog', {
+    const categoriesDialog = await screen.findByRole('dialog', {
       name: /custom categories/i,
     });
     await user.type(
@@ -798,7 +798,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(
       screen.getByRole('button', { name: /edit monthly budget/i })
     );
-    const budgetDialog = screen.getByRole('dialog', {
+    const budgetDialog = await screen.findByRole('dialog', {
       name: /spending budget/i,
     });
     expect(
@@ -1117,7 +1117,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       })
     );
 
-    const incomeDialog = screen.getByRole('dialog', {
+    const incomeDialog = await screen.findByRole('dialog', {
       name: /record income/i,
     });
     await user.type(within(incomeDialog).getByLabelText(/^amount$/i), '40000');
@@ -1474,7 +1474,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(
       screen.getByRole('button', { name: /edit monthly budget/i })
     );
-    const budgetDialog = screen.getByRole('dialog', {
+    const budgetDialog = await screen.findByRole('dialog', {
       name: /spending budget/i,
     });
     await user.click(
@@ -1501,7 +1501,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       })
     );
 
-    const endDialog = screen.getByRole('dialog', {
+    const endDialog = await screen.findByRole('dialog', {
       name: /end cycle & start new/i,
     });
     await user.type(
@@ -1705,7 +1705,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       name: /edit budget entry/i,
     });
     await user.click(editBudgetBtns[0]);
-    const budgetDialog = screen.getByRole('dialog', {
+    const budgetDialog = await screen.findByRole('dialog', {
       name: /spending budget/i,
     });
     const modalAmount = within(budgetDialog).getByLabelText(/add amount/i);
@@ -2103,7 +2103,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(desktopMenu).getByRole('menuitem', { name: /account & data/i })
     );
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByRole('heading', { name: /account & data/i })
     ).toBeInTheDocument();

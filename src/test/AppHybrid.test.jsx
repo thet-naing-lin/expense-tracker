@@ -383,7 +383,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
         name: /edit income pocket money/i,
       })
     );
-    const editIncomeDialog = screen.getByRole('dialog', {
+    const editIncomeDialog = await screen.findByRole('dialog', {
       name: /edit income/i,
     });
     expect(
@@ -465,7 +465,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     await user.click(
       within(accountMenu).getByRole('menuitem', { name: /account & data/i })
     );
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     const deleteBtn = within(dialog).getByRole('button', {
       name: /delete account permanently/i,
     });
@@ -621,7 +621,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     await user.click(
       screen.getByRole('button', { name: /manage categories/i })
     );
-    const categoriesDialog = screen.getByRole('dialog', {
+    const categoriesDialog = await screen.findByRole('dialog', {
       name: /custom categories/i,
     });
     await user.click(

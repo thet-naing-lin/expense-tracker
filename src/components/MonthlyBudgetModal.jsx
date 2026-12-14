@@ -23,6 +23,85 @@ const PERIOD_OPTIONS = [
   { value: 'custom', labelKey: 'periodCustom' },
 ];
 
+function buildMonthlyBudgetFormState({
+  initialMode,
+  initialPresetDate,
+  initialWeekRange,
+  initialEntryId,
+  budgetConfig,
+  budgetEntries,
+  budgetBreakdown,
+  displayCurrency,
+}) {
+  const initToday = getTodayLocalDate();
+  const rawType = budgetConfig?.period_type || 'monthly';
+  const periodType = rawType === 'biweekly' ? 'custom' : rawType;
+  const startDate =
+    budgetConfig?.start_date ||
+    resolveActiveBudgetPeriod({ period_type: periodType }, initToday).startDate;
+  const endDate = budgetConfig?.end_date || addDaysToLocalDate(startDate, 13);
+
+  const activeEntries = budgetBreakdown?.entriesInPeriod || [];
+  const directEntryToEdit = initialEntryId
+    ? activeEntries.find((e) => e.id === initialEntryId) ||
+      (Array.isArray(budgetEntries)
+        ? budgetEntries.find((e) => e.id === initialEntryId)
+        : null)
+    : null;
+  const weekEntries =
+    initialWeekRange?.startDate && initialWeekRange?.endDate
+      ? activeEntries.filter(
+          (e) =>
+            e.entry_date >= initialWeekRange.startDate &&
+            e.entry_date <= initialWeekRange.endDate
+        )
+      : [];
+  const weekEntryToEdit =
+    directEntryToEdit ||
+    (weekEntries.length > 0 ? weekEntries[weekEntries.length - 1] : null);
+
+  if (weekEntryToEdit) {
+    return {
+      periodType,
+      startDate,
+      endDate,
+      mode: 'add',
+      editingEntryId: weekEntryToEdit.id,
+      amount: String(weekEntryToEdit.amount),
+      currency: weekEntryToEdit.currency || displayCurrency || 'USD',
+      entryDate: weekEntryToEdit.entry_date || initToday,
+      note: weekEntryToEdit.note || '',
+      amountDirty: true,
+    };
+  }
+
+  const mode =
+    initialMode === 'add' && activeEntries.length > 0 ? 'add' : 'set';
+  let amount = '';
+  let currency = displayCurrency || 'USD';
+  if (mode === 'add') {
+    currency = activeEntries[0]?.currency || displayCurrency || 'USD';
+  } else if (activeEntries.length === 1) {
+    amount = String(activeEntries[0].amount);
+    currency = activeEntries[0].currency || displayCurrency || 'USD';
+  } else if (activeEntries.length > 1) {
+    amount = String(Number((budgetBreakdown?.totalBudget || 0).toFixed(2)));
+  }
+
+  return {
+    periodType,
+    startDate,
+    endDate,
+    mode,
+    editingEntryId: null,
+    amount,
+    currency,
+    entryDate: initialPresetDate || initToday,
+    note: '',
+    amountDirty: false,
+  };
+}
+
 export function MonthlyBudgetModal({
   isOpen,
   initialMode = 'set',
@@ -42,30 +121,7 @@ export function MonthlyBudgetModal({
   const { t, tCurrency, locale } = useI18n();
   const today = getTodayLocalDate();
 
-  const [periodType, setPeriodType] = useState('monthly');
-  const [startDate, setStartDate] = useState(today);
-  const [endDate, setEndDate] = useState(addDaysToLocalDate(today, 13));
-  const [mode, setMode] = useState('set');
-  const [editingEntryId, setEditingEntryId] = useState(null);
-  const [amount, setAmount] = useState('');
-  const [amountDirty, setAmountDirty] = useState(false);
-  const [currency, setCurrency] = useState(displayCurrency || 'USD');
-  const [entryDate, setEntryDate] = useState(today);
-  const [note, setNote] = useState('');
-  const [error, setError] = useState('');
-
-  const wasOpenRef = useRef(false);
-  const latestInitPropsRef = useRef({
-    initialMode,
-    initialPresetDate,
-    initialWeekRange,
-    initialEntryId,
-    budgetConfig,
-    budgetEntries,
-    budgetBreakdown,
-    displayCurrency,
-  });
-  latestInitPropsRef.current = {
+  const initProps = {
     initialMode,
     initialPresetDate,
     initialWeekRange,
@@ -75,6 +131,25 @@ export function MonthlyBudgetModal({
     budgetBreakdown,
     displayCurrency,
   };
+  const initialForm = buildMonthlyBudgetFormState(initProps);
+
+  const [periodType, setPeriodType] = useState(initialForm.periodType);
+  const [startDate, setStartDate] = useState(initialForm.startDate);
+  const [endDate, setEndDate] = useState(initialForm.endDate);
+  const [mode, setMode] = useState(initialForm.mode);
+  const [editingEntryId, setEditingEntryId] = useState(
+    initialForm.editingEntryId
+  );
+  const [amount, setAmount] = useState(initialForm.amount);
+  const [amountDirty, setAmountDirty] = useState(initialForm.amountDirty);
+  const [currency, setCurrency] = useState(initialForm.currency);
+  const [entryDate, setEntryDate] = useState(initialForm.entryDate);
+  const [note, setNote] = useState(initialForm.note);
+  const [error, setError] = useState('');
+
+  const wasOpenRef = useRef(Boolean(isOpen));
+  const latestInitPropsRef = useRef(initProps);
+  latestInitPropsRef.current = initProps;
 
   useEffect(() => {
     if (!isOpen) {
@@ -84,88 +159,18 @@ export function MonthlyBudgetModal({
     if (wasOpenRef.current) return;
     wasOpenRef.current = true;
 
-    const {
-      initialMode: initMode,
-      initialPresetDate: initPresetDate,
-      initialWeekRange: initWeekRange,
-      initialEntryId: initEntryId,
-      budgetConfig: currentConfig,
-      budgetEntries: currentEntries,
-      budgetBreakdown: currentBreakdown,
-      displayCurrency: currentDisplayCurrency,
-    } = latestInitPropsRef.current;
-
-    const initToday = getTodayLocalDate();
+    const next = buildMonthlyBudgetFormState(latestInitPropsRef.current);
     setError('');
-    setEditingEntryId(null);
-    const rawType = currentConfig?.period_type || 'monthly';
-    const currentType = rawType === 'biweekly' ? 'custom' : rawType;
-    const currentStart =
-      currentConfig?.start_date ||
-      resolveActiveBudgetPeriod({ period_type: currentType }, initToday)
-        .startDate;
-    const currentEnd =
-      currentConfig?.end_date || addDaysToLocalDate(currentStart, 13);
-
-    setPeriodType(currentType);
-    setStartDate(currentStart);
-    setEndDate(currentEnd);
-
-    const activeEntries = currentBreakdown?.entriesInPeriod || [];
-    const directEntryToEdit = initEntryId
-      ? activeEntries.find((e) => e.id === initEntryId) ||
-        (Array.isArray(currentEntries)
-          ? currentEntries.find((e) => e.id === initEntryId)
-          : null)
-      : null;
-    const weekEntries =
-      initWeekRange?.startDate && initWeekRange?.endDate
-        ? activeEntries.filter(
-            (e) =>
-              e.entry_date >= initWeekRange.startDate &&
-              e.entry_date <= initWeekRange.endDate
-          )
-        : [];
-    const weekEntryToEdit =
-      directEntryToEdit ||
-      (weekEntries.length > 0 ? weekEntries[weekEntries.length - 1] : null);
-
-    if (weekEntryToEdit) {
-      setMode('add');
-      setEditingEntryId(weekEntryToEdit.id);
-      setAmount(String(weekEntryToEdit.amount));
-      setCurrency(weekEntryToEdit.currency || currentDisplayCurrency || 'USD');
-      setEntryDate(weekEntryToEdit.entry_date || initToday);
-      setNote(weekEntryToEdit.note || '');
-      setAmountDirty(true);
-    } else {
-      const nextMode =
-        initMode === 'add' && activeEntries.length > 0 ? 'add' : 'set';
-      setMode(nextMode);
-      setEntryDate(initPresetDate || initToday);
-      setNote('');
-      setAmountDirty(false);
-
-      if (nextMode === 'add') {
-        setAmount('');
-        setCurrency(
-          activeEntries[0]?.currency || currentDisplayCurrency || 'USD'
-        );
-      } else if (activeEntries.length === 1) {
-        setAmount(String(activeEntries[0].amount));
-        setCurrency(
-          activeEntries[0].currency || currentDisplayCurrency || 'USD'
-        );
-      } else if (activeEntries.length > 1) {
-        setAmount(
-          String(Number((currentBreakdown?.totalBudget || 0).toFixed(2)))
-        );
-        setCurrency(currentDisplayCurrency || 'USD');
-      } else {
-        setAmount('');
-        setCurrency(currentDisplayCurrency || 'USD');
-      }
-    }
+    setEditingEntryId(next.editingEntryId);
+    setPeriodType(next.periodType);
+    setStartDate(next.startDate);
+    setEndDate(next.endDate);
+    setMode(next.mode);
+    setAmount(next.amount);
+    setCurrency(next.currency);
+    setEntryDate(next.entryDate);
+    setNote(next.note);
+    setAmountDirty(next.amountDirty);
   }, [isOpen]);
 
   if (!isOpen) return null;
