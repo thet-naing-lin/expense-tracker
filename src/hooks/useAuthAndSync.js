@@ -116,6 +116,13 @@ export function useAuthAndSync({
     ? t('demoSessionLabel')
     : session?.user?.email || offlineSession?.email || 'Authenticated User';
 
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const activeUserIdRef = useRef(activeUserId);
+  activeUserIdRef.current = activeUserId;
+  const activeUserEmailRef = useRef(activeUserEmail);
+  activeUserEmailRef.current = activeUserEmail;
+
   const resetAccountState = useCallback(() => {
     setExpenses([]);
     setIncomes([]);
@@ -300,7 +307,7 @@ export function useAuthAndSync({
       mounted = false;
       authListener?.subscription?.unsubscribe();
     };
-  }, [showToast, resetAccountState]);
+  }, [showToast, resetAccountState, t]);
 
   const loadAccountData = useCallback(
     async (
@@ -516,174 +523,194 @@ export function useAuthAndSync({
     setSyncReauthRequired(false);
   }
 
-  async function commitHybridWrite({
-    nextSnapshot,
-    ops,
-    fromServerSettings = false,
-  }) {
-    if (!activeUserId) {
-      return { synced: false, conflicts: [] };
-    }
+  const commitHybridWrite = useCallback(
+    async ({ nextSnapshot, ops, fromServerSettings = false }) => {
+      const currentUserId = activeUserIdRef.current;
+      const currentUserEmail = activeUserEmailRef.current;
+      const currentSession = sessionRef.current;
 
-    const normalizedSnapshot = {
-      ...nextSnapshot,
-      userId: activeUserId,
-      email: activeUserEmail,
-      expenses: sortExpensesNewestFirst(nextSnapshot.expenses || []),
-      incomes: sortIncomesNewestFirst(nextSnapshot.incomes || []),
-    };
-
-    applySnapshotToState(normalizedSnapshot, { fromServer: false });
-    await saveCachedSnapshot(activeUserId, normalizedSnapshot);
-
-    const enqueuedIds = [];
-    for (const op of ops) {
-      const savedOp = await enqueueOutboxOp(activeUserId, op);
-      if (savedOp?.opId) {
-        enqueuedIds.push(savedOp.opId);
-      }
-    }
-
-    const pendingOps = await getOutboxOps(activeUserId);
-    setPendingSyncCount(pendingOps.length);
-
-    if (!isNavigatorOnline() || !session?.user?.id) {
-      return { synced: false, conflicts: [] };
-    }
-
-    const pushResult = await flushOutbox(activeUserId);
-    const remainingAfter = await getOutboxOps(activeUserId);
-    setPendingSyncCount(remainingAfter.length);
-
-    if (pushResult.status === 'synced') {
-      setSyncReauthRequired(false);
-      if (pushResult.conflicts.length > 0) {
-        await loadAccountData(activeUserId, { silent: true });
-        return { synced: true, conflicts: pushResult.conflicts };
+      if (!currentUserId) {
+        return { synced: false, conflicts: [] };
       }
 
-      let reconciledExpenses = normalizedSnapshot.expenses;
-      let reconciledIncomes = normalizedSnapshot.incomes;
-      let reconciledGoals = normalizedSnapshot.savingsGoals;
-      let reconciledGold = normalizedSnapshot.goldTransactions || [];
-      for (const item of pushResult.updatedRecords || []) {
-        if (item.entity === 'expense') {
-          reconciledExpenses = reconciledExpenses.map((e) =>
-            e.id === item.record.id ? item.record : e
-          );
-        } else if (item.entity === 'income') {
-          reconciledIncomes = reconciledIncomes.map((i) =>
-            i.id === item.record.id ? item.record : i
-          );
-        } else if (item.entity === 'savings_goal') {
-          reconciledGoals = reconciledGoals.map((g) =>
-            g.id === item.record.id ? item.record : g
-          );
-        } else if (item.entity === 'gold_transaction') {
-          reconciledGold = reconciledGold.map((g) =>
-            g.id === item.record.id ? item.record : g
-          );
+      const normalizedSnapshot = {
+        ...nextSnapshot,
+        userId: currentUserId,
+        email: currentUserEmail,
+        expenses: sortExpensesNewestFirst(nextSnapshot.expenses || []),
+        incomes: sortIncomesNewestFirst(nextSnapshot.incomes || []),
+      };
+
+      applySnapshotToState(normalizedSnapshot, { fromServer: false });
+      await saveCachedSnapshot(currentUserId, normalizedSnapshot);
+
+      const enqueuedIds = [];
+      for (const op of ops) {
+        const savedOp = await enqueueOutboxOp(currentUserId, op);
+        if (savedOp?.opId) {
+          enqueuedIds.push(savedOp.opId);
         }
       }
 
-      const syncedSnapshot = {
-        ...normalizedSnapshot,
-        expenses: sortExpensesNewestFirst(reconciledExpenses),
-        incomes: sortIncomesNewestFirst(reconciledIncomes),
-        savingsGoals: reconciledGoals,
-        goldTransactions: sortGoldTransactionsNewestFirst(reconciledGold),
-        settings: pushResult.updatedSettings || normalizedSnapshot.settings,
-        lastSyncedAt: new Date().toISOString(),
-      };
-      applySnapshotToState(syncedSnapshot, {
-        fromServer: Boolean(fromServerSettings || pushResult.updatedSettings),
-      });
-      await saveCachedSnapshot(activeUserId, syncedSnapshot);
-      return { synced: true, conflicts: [] };
-    }
+      const pendingOps = await getOutboxOps(currentUserId);
+      setPendingSyncCount(pendingOps.length);
 
-    if (pushResult.status === 'auth_required') {
-      setSyncReauthRequired(true);
-      return { synced: false, conflicts: [] };
-    }
-
-    if (pushResult.status === 'offline') {
-      return { synced: false, conflicts: [] };
-    }
-
-    if (
-      pushResult.error &&
-      isNonRetryableSchemaOrValidationError(pushResult.error)
-    ) {
-      for (const id of enqueuedIds) {
-        await removeOutboxOp(id);
+      if (!isNavigatorOnline() || !currentSession?.user?.id) {
+        return { synced: false, conflicts: [] };
       }
-      await loadAccountData(activeUserId, { silent: true });
-      throw pushResult.error;
-    }
 
-    return { synced: false, conflicts: [] };
-  }
+      const pushResult = await flushOutbox(currentUserId);
+      const remainingAfter = await getOutboxOps(currentUserId);
+      setPendingSyncCount(remainingAfter.length);
 
-  function buildNextSettings(overrides) {
-    const current =
-      snapshotRef.current.settings || createDefaultSettingsSnapshot();
-    const next = {
-      ...current,
-      display_currency: displayCurrency,
-      exchange_rates: exchangeRates,
-      monthly_savings_goal: monthlySavingsGoal,
-      monthly_savings_goal_currency: monthlySavingsGoalCurrency,
-      monthly_spending_budget: monthlySpendingBudget,
-      monthly_spending_budget_currency: monthlySpendingBudgetCurrency,
-      spending_budget_config: spendingBudgetConfig,
-      spending_budget_entries: spendingBudgetEntries,
-      custom_categories: customCategories,
-      gold_settings: goldSettings,
-      ...overrides,
-      updated_at: new Date().toISOString(),
-    };
-    if (overrides?.custom_categories !== undefined) {
-      next.custom_categories = normalizeCustomCategories(
-        overrides.custom_categories
-      );
-    }
-    if (overrides?.gold_settings !== undefined) {
-      next.gold_settings = normalizeGoldSettings(overrides.gold_settings);
-    }
-    return next;
-  }
+      if (pushResult.status === 'synced') {
+        setSyncReauthRequired(false);
+        if (pushResult.conflicts.length > 0) {
+          await loadAccountData(currentUserId, { silent: true });
+          return { synced: true, conflicts: pushResult.conflicts };
+        }
 
-  async function persistSettings(overrides, changedKeys = null) {
-    const baseSettings =
-      lastSyncedSettingsRef.current || snapshotRef.current.settings;
-    const nextSettings = buildNextSettings(overrides);
-    const nextSnapshot = {
-      ...snapshotRef.current,
-      settings: nextSettings,
-    };
-    const keys = changedKeys || Object.keys(overrides || {});
+        let reconciledExpenses = normalizedSnapshot.expenses;
+        let reconciledIncomes = normalizedSnapshot.incomes;
+        let reconciledGoals = normalizedSnapshot.savingsGoals;
+        let reconciledGold = normalizedSnapshot.goldTransactions || [];
+        for (const item of pushResult.updatedRecords || []) {
+          if (item.entity === 'expense') {
+            reconciledExpenses = reconciledExpenses.map((e) =>
+              e.id === item.record.id ? item.record : e
+            );
+          } else if (item.entity === 'income') {
+            reconciledIncomes = reconciledIncomes.map((i) =>
+              i.id === item.record.id ? item.record : i
+            );
+          } else if (item.entity === 'savings_goal') {
+            reconciledGoals = reconciledGoals.map((g) =>
+              g.id === item.record.id ? item.record : g
+            );
+          } else if (item.entity === 'gold_transaction') {
+            reconciledGold = reconciledGold.map((g) =>
+              g.id === item.record.id ? item.record : g
+            );
+          }
+        }
 
-    const result = await commitHybridWrite({
-      nextSnapshot,
-      ops: [
-        {
-          entity: 'user_settings',
-          action: 'upsert',
-          payload: nextSettings,
-          baseData: baseSettings,
-          changedKeys: keys,
-          clientUpdatedAt: nextSettings.updated_at,
-        },
-      ],
-      fromServerSettings: true,
-    });
+        const syncedSnapshot = {
+          ...normalizedSnapshot,
+          expenses: sortExpensesNewestFirst(reconciledExpenses),
+          incomes: sortIncomesNewestFirst(reconciledIncomes),
+          savingsGoals: reconciledGoals,
+          goldTransactions: sortGoldTransactionsNewestFirst(reconciledGold),
+          settings: pushResult.updatedSettings || normalizedSnapshot.settings,
+          lastSyncedAt: new Date().toISOString(),
+        };
+        applySnapshotToState(syncedSnapshot, {
+          fromServer: Boolean(fromServerSettings || pushResult.updatedSettings),
+        });
+        await saveCachedSnapshot(currentUserId, syncedSnapshot);
+        return { synced: true, conflicts: [] };
+      }
 
-    return {
-      saved: snapshotRef.current.settings || nextSettings,
-      ...result,
-    };
-  }
+      if (pushResult.status === 'auth_required') {
+        setSyncReauthRequired(true);
+        return { synced: false, conflicts: [] };
+      }
+
+      if (pushResult.status === 'offline') {
+        return { synced: false, conflicts: [] };
+      }
+
+      if (
+        pushResult.error &&
+        isNonRetryableSchemaOrValidationError(pushResult.error)
+      ) {
+        for (const id of enqueuedIds) {
+          await removeOutboxOp(id);
+        }
+        await loadAccountData(currentUserId, { silent: true });
+        throw pushResult.error;
+      }
+
+      return { synced: false, conflicts: [] };
+    },
+    [applySnapshotToState, loadAccountData]
+  );
+
+  const buildNextSettings = useCallback(
+    (overrides) => {
+      const current =
+        snapshotRef.current.settings || createDefaultSettingsSnapshot();
+      const next = {
+        ...current,
+        display_currency: displayCurrency,
+        exchange_rates: exchangeRates,
+        monthly_savings_goal: monthlySavingsGoal,
+        monthly_savings_goal_currency: monthlySavingsGoalCurrency,
+        monthly_spending_budget: monthlySpendingBudget,
+        monthly_spending_budget_currency: monthlySpendingBudgetCurrency,
+        spending_budget_config: spendingBudgetConfig,
+        spending_budget_entries: spendingBudgetEntries,
+        custom_categories: customCategories,
+        gold_settings: goldSettings,
+        ...overrides,
+        updated_at: new Date().toISOString(),
+      };
+      if (overrides?.custom_categories !== undefined) {
+        next.custom_categories = normalizeCustomCategories(
+          overrides.custom_categories
+        );
+      }
+      if (overrides?.gold_settings !== undefined) {
+        next.gold_settings = normalizeGoldSettings(overrides.gold_settings);
+      }
+      return next;
+    },
+    [
+      displayCurrency,
+      exchangeRates,
+      monthlySavingsGoal,
+      monthlySavingsGoalCurrency,
+      monthlySpendingBudget,
+      monthlySpendingBudgetCurrency,
+      spendingBudgetConfig,
+      spendingBudgetEntries,
+      customCategories,
+      goldSettings,
+    ]
+  );
+
+  const persistSettings = useCallback(
+    async (overrides, changedKeys = null) => {
+      const baseSettings =
+        lastSyncedSettingsRef.current || snapshotRef.current.settings;
+      const nextSettings = buildNextSettings(overrides);
+      const nextSnapshot = {
+        ...snapshotRef.current,
+        settings: nextSettings,
+      };
+      const keys = changedKeys || Object.keys(overrides || {});
+
+      const result = await commitHybridWrite({
+        nextSnapshot,
+        ops: [
+          {
+            entity: 'user_settings',
+            action: 'upsert',
+            payload: nextSettings,
+            baseData: baseSettings,
+            changedKeys: keys,
+            clientUpdatedAt: nextSettings.updated_at,
+          },
+        ],
+        fromServerSettings: true,
+      });
+
+      return {
+        saved: snapshotRef.current.settings || nextSettings,
+        ...result,
+      };
+    },
+    [buildNextSettings, commitHybridWrite]
+  );
 
   return {
     authLoading,

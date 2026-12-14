@@ -421,7 +421,7 @@ export function useGoldMutations({
         setDeletingGoldId(null);
       }
     },
-    [isDemoMode, goldTransactions, showToast, t]
+    [isDemoMode, goldTransactions, commitHybridWrite, showToast, t]
   );
 
   async function handleSaveGoldSettings(nextGoldSettings) {

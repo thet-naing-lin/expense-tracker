@@ -21,7 +21,7 @@ Read docs/review-fix/ui-review-plan-2.md and implement the next unchecked task. 
     - Add a hybrid integration test in `src/test/AppHybrid.test.jsx` verifying that renaming a custom category updates both expense records and `user_settings.custom_categories` across online/offline sync.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 2: Stabilize `commitHybridWrite` and `handleDeleteGoldTx` closures**
+- [x] **Task 2: Stabilize `commitHybridWrite` and `handleDeleteGoldTx` closures**
   - **Files:** `src/hooks/useAuthAndSync.js`, `src/hooks/useGoldMutations.js`, `src/test/AppHybrid.test.jsx`
   - **What to fix:**
     - In `src/hooks/useAuthAndSync.js`, track `session`, `activeUserId`, and `activeUserEmail` with refs (or wrap `commitHybridWrite`, `buildNextSettings`, and `persistSettings` in `useCallback`) so mutation callbacks never capture stale auth session state.

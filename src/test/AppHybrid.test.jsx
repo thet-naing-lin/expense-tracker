@@ -15,9 +15,11 @@ const mockState = {
   serverExpenses: [],
   serverIncomes: [],
   serverGoals: [],
+  serverGoldTransactions: [],
   serverSettings: null,
   insertedPayloads: [],
   upsertedSettingsPayloads: [],
+  deletedGoldIds: [],
 };
 
 function makeChain(table) {
@@ -130,6 +132,23 @@ function makeChain(table) {
     if (table === 'incomes') {
       return { data: mockState.serverIncomes, error: null };
     }
+    if (table === 'gold_transactions') {
+      if (ctx.op === 'delete') {
+        const removedIds = [];
+        mockState.serverGoldTransactions =
+          mockState.serverGoldTransactions.filter((row) => {
+            const matches = ctx.filters.every(([col, val]) => row[col] === val);
+            if (matches) {
+              removedIds.push(row.id);
+              return false;
+            }
+            return true;
+          });
+        mockState.deletedGoldIds.push(...removedIds);
+        return { data: null, error: null };
+      }
+      return { data: mockState.serverGoldTransactions, error: null };
+    }
     return { data: [], error: null };
   }
 
@@ -188,9 +207,11 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     ];
     mockState.serverIncomes = [];
     mockState.serverGoals = [];
+    mockState.serverGoldTransactions = [];
     mockState.serverSettings = null;
     mockState.insertedPayloads = [];
     mockState.upsertedSettingsPayloads = [];
+    mockState.deletedGoldIds = [];
     Object.defineProperty(globalThis.navigator, 'onLine', {
       configurable: true,
       value: true,
@@ -681,5 +702,98 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
         { name: 'Espresso', color: '#8b5cf6', icon: 'Coffee' },
       ]);
     });
+  });
+
+  it('flushes online gold transaction deletion immediately after session resolution', async () => {
+    const goldTx = {
+      id: 'gold-tx-1',
+      user_id: 'hybrid-user-1',
+      tx_type: 'buy',
+      purity: '24K (999)',
+      weight_yway: 128,
+      price_per_kyat: 5000000,
+      making_fee: 0,
+      total_amount: 5000000,
+      currency: 'MMK',
+      tx_date: '2026-12-07',
+      note: '1 Kyat bar',
+      funding_source: 'gold_only',
+      savings_goal_id: null,
+      linked_expense_id: null,
+      linked_income_id: null,
+      created_at: '2026-12-07T08:00:00.000Z',
+      updated_at: '2026-12-07T08:00:00.000Z',
+    };
+
+    mockState.onlineSession = null;
+    mockState.serverGoldTransactions = [goldTx];
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+
+    await saveOfflineSession({
+      userId: 'hybrid-user-1',
+      email: 'hybrid@example.com',
+    });
+    await saveCachedSnapshot('hybrid-user-1', {
+      email: 'hybrid@example.com',
+      expenses: [],
+      incomes: [],
+      savingsGoals: [],
+      goldTransactions: [goldTx],
+      settings: null,
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const goldSection = await screen.findByRole('region', {
+      name: /gold vault/i,
+    });
+    expect(
+      await within(goldSection).findByText(/1 Kyat bar/i)
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('offline-status-badge')).toBeInTheDocument();
+
+    // Resolve session and come online after cached goldTransactions already rendered
+    const resolvedSession = {
+      user: { id: 'hybrid-user-1', email: 'hybrid@example.com' },
+    };
+    mockState.onlineSession = resolvedSession;
+    await act(async () => {
+      Object.defineProperty(globalThis.navigator, 'onLine', {
+        configurable: true,
+        value: true,
+      });
+      mockState.authChangeCallback?.('SIGNED_IN', resolvedSession);
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId('offline-status-badge')
+      ).not.toBeInTheDocument();
+    });
+
+    await user.click(
+      within(goldSection).getByRole('button', {
+        name: /delete gold transaction/i,
+      })
+    );
+    await user.click(
+      within(goldSection).getByRole('button', {
+        name: /confirm delete gold transaction/i,
+      })
+    );
+
+    expect(
+      await screen.findByText(/gold transaction deleted\./i)
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockState.deletedGoldIds).toEqual(['gold-tx-1']);
+      expect(mockState.serverGoldTransactions).toHaveLength(0);
+    });
+    expect(screen.queryByTestId('pending-sync-badge')).not.toBeInTheDocument();
   });
 });
