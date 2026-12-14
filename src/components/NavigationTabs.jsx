@@ -31,7 +31,7 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
 
   return (
     <nav
-      aria-label="Tablet view sections"
+      aria-label={t('tabletViewSectionsAria')}
       className="hidden items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs md:flex xl:hidden dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="grid w-full grid-cols-5 gap-1.5">
@@ -87,7 +87,7 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
 
   return (
     <nav
-      aria-label="Mobile navigation"
+      aria-label={t('mobileNavigationAria')}
       className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/90 bg-white/95 px-1.5 pt-1.5 backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-slate-900/95"
       style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >

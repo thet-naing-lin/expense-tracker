@@ -22,6 +22,34 @@ export function getInitialTheme() {
   return 'light';
 }
 
+export function getCssThemeToken(tokenName, fallback = '') {
+  if (
+    typeof document !== 'undefined' &&
+    typeof window !== 'undefined' &&
+    typeof window.getComputedStyle === 'function'
+  ) {
+    const value = window
+      .getComputedStyle(document.documentElement)
+      .getPropertyValue(tokenName)
+      .trim();
+    if (value) return value;
+  }
+  return fallback;
+}
+
+export function getChartThemeColors() {
+  return {
+    gridStroke: getCssThemeToken(
+      '--chart-grid-stroke',
+      'var(--chart-grid-stroke)'
+    ),
+    tickColor: getCssThemeToken(
+      '--chart-tick-color',
+      'var(--chart-tick-color)'
+    ),
+  };
+}
+
 export function applyTheme(theme) {
   const isDark = theme === 'dark';
 
@@ -29,7 +57,10 @@ export function applyTheme(theme) {
     document.documentElement.classList.toggle('dark', isDark);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', isDark ? '#020617' : '#f4e9cc');
+      const surfaceBg = getCssThemeToken('--app-surface-bg');
+      if (surfaceBg) {
+        meta.setAttribute('content', surfaceBg);
+      }
     }
   }
 

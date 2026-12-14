@@ -353,10 +353,10 @@ export function ExpenseList({
             }}
             aria-label={
               isBudget
-                ? 'Confirm delete budget entry'
+                ? t('confirmDeleteBudgetEntryAria')
                 : isIncomeSplit
-                  ? 'Confirm delete income split'
-                  : 'Confirm delete expense'
+                  ? t('confirmDeleteIncomeSplitAria')
+                  : t('confirmDeleteExpenseAria')
             }
             className="inline-flex h-9 items-center gap-1 rounded-lg bg-rose-600 px-2.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
           >
@@ -367,7 +367,7 @@ export function ExpenseList({
             type="button"
             disabled={isDeleting}
             onClick={() => setConfirmDeleteId(null)}
-            aria-label="Cancel delete"
+            aria-label={t('cancelDeleteAria')}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -392,10 +392,10 @@ export function ExpenseList({
             }
             aria-label={
               isBudget
-                ? 'Edit budget entry'
+                ? t('editBudgetEntryAria')
                 : isIncomeSplit
-                  ? 'Edit income split'
-                  : `Edit ${expense.category} expense`
+                  ? t('editIncomeSplitAria')
+                  : t('editCategoryExpenseAria', { category: tc(expense.category) })
             }
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
@@ -410,10 +410,10 @@ export function ExpenseList({
             onClick={() => setConfirmDeleteId(expense.id)}
             aria-label={
               isBudget
-                ? 'Delete budget entry'
+                ? t('deleteBudgetEntryAria')
                 : isIncomeSplit
-                  ? 'Delete income split'
-                  : `Delete ${expense.category} expense`
+                  ? t('deleteIncomeSplitAria')
+                  : t('deleteCategoryExpenseAria', { category: tc(expense.category) })
             }
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
           >
@@ -616,7 +616,7 @@ export function ExpenseList({
     selectedCategory !== 'Budget';
 
   return (
-    <section aria-label="Expense transactions" className="space-y-3">
+    <section aria-label={t('expenseTransactionsAria')} className="space-y-3">
       {/* View Mode Switcher (Day-grouped vs Flat List) & Budget Toggle */}
       <div
         className={`flex flex-wrap items-center gap-2 ${

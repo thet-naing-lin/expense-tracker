@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   applyLanguage,
   CATEGORY_TRANSLATIONS,
@@ -62,10 +69,15 @@ export function I18nProvider({ children }) {
     }
   }, []);
 
-  const value = {
-    ...createTranslator(language),
-    setLanguage,
-  };
+  const translator = useMemo(() => createTranslator(language), [language]);
+
+  const value = useMemo(
+    () => ({
+      ...translator,
+      setLanguage,
+    }),
+    [translator, setLanguage]
+  );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

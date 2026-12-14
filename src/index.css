@@ -30,6 +30,12 @@ html:not(.dark) {
   --color-red-50: #f7d6bf;
   --color-teal-50: #d8e6cd;
   --color-indigo-50: #e3dbd7;
+
+  /* Canonical light-mode theme surface and chart tokens */
+  --app-surface-bg: var(--color-slate-50);
+  --app-surface-fg: var(--color-slate-900);
+  --chart-grid-stroke: var(--color-slate-200);
+  --chart-tick-color: var(--color-slate-500);
 }
 
 @layer base {
@@ -40,18 +46,17 @@ html:not(.dark) {
 
   html.dark {
     color-scheme: dark;
+    --app-surface-bg: #020617;
+    --app-surface-fg: #f1f5f9;
+    --chart-grid-stroke: #1e293b;
+    --chart-tick-color: #94a3b8;
   }
 
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: #f4e9cc;
-    color: #221b12;
-  }
-
-  html.dark body {
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: var(--app-surface-bg);
+    color: var(--app-surface-fg);
   }
 }
 

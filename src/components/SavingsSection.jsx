@@ -94,7 +94,7 @@ export function SavingsSection({
 
   return (
     <section
-      aria-label="Savings goals and monthly progress"
+      aria-label={t('savingsSectionAria')}
       className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800">
@@ -404,7 +404,7 @@ export function SavingsSection({
                               await onDeleteGoal(goal.id);
                               setConfirmDeleteGoalId(null);
                             }}
-                            aria-label={`Confirm delete goal ${goal.name}`}
+                            aria-label={t('confirmDeleteGoalAria', { name: goal.name })}
                             className="inline-flex h-7 items-center gap-1 rounded-lg bg-rose-600 px-2 text-[11px] font-semibold text-white hover:bg-rose-700"
                           >
                             <Check className="h-3 w-3" aria-hidden="true" />
@@ -414,7 +414,7 @@ export function SavingsSection({
                             type="button"
                             disabled={isDeleting}
                             onClick={() => setConfirmDeleteGoalId(null)}
-                            aria-label="Cancel delete goal"
+                            aria-label={t('cancelDeleteAria')}
                             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                           >
                             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -425,7 +425,7 @@ export function SavingsSection({
                           <button
                             type="button"
                             onClick={() => onEditGoal(goal)}
-                            aria-label={`Edit goal ${goal.name}`}
+                            aria-label={t('editGoalAria', { name: goal.name })}
                             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-800 dark:hover:bg-slate-700 dark:hover:text-slate-100"
                           >
                             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -433,7 +433,7 @@ export function SavingsSection({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteGoalId(goal.id)}
-                            aria-label={`Delete goal ${goal.name}`}
+                            aria-label={t('deleteGoalAria', { name: goal.name })}
                             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

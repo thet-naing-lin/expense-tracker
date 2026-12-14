@@ -322,7 +322,7 @@ export function GoldTransactionModal({
         note: note.trim(),
       });
     } catch (err) {
-      setError(err?.message || 'Failed to save gold transaction.');
+      setError(err?.message || t('errSaveGoldTx'));
     }
   }
 
@@ -396,7 +396,7 @@ export function GoldTransactionModal({
           type="button"
           disabled={saving}
           onClick={onClose}
-          aria-label="Close gold transaction modal"
+          aria-label={t('closeModalAria')}
           className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
         >
           <X className="h-5 w-5" aria-hidden="true" />

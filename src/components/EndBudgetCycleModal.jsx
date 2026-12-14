@@ -130,7 +130,7 @@ export function EndBudgetCycleModal({
         startingNote: startingNote.trim().slice(0, 200),
       });
     } catch (err) {
-      setError(err?.message || 'Failed to end budget cycle.');
+      setError(err?.message || t('errEndBudgetCycle'));
     }
   }
 

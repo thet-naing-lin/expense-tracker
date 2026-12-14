@@ -29,7 +29,7 @@ export function FilterBar({
 
   return (
     <section
-      aria-label="Filter expenses"
+      aria-label={t('filterExpensesAria')}
       className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:p-4 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -143,7 +143,7 @@ export function FilterBar({
         {currentMonth && (
           <div
             role="group"
-            aria-label="Quick month filter"
+            aria-label={t('quickMonthFilterAria')}
             className="order-2 ml-auto inline-flex shrink-0 rounded-lg bg-slate-100 p-0.5 sm:order-3 sm:ml-0 dark:bg-slate-800"
           >
             <button

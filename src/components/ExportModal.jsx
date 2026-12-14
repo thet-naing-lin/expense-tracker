@@ -20,14 +20,14 @@ import {
 import { useI18n } from '../lib/I18nContext.jsx';
 import { ModalShell } from './ModalShell.jsx';
 
-async function readUploadedFileText(file) {
+async function readUploadedFileText(file, readErrorMessage) {
   if (typeof file.text === 'function') {
     return file.text();
   }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new Error('Failed to read selected file.'));
+    reader.onerror = () => reject(new Error(readErrorMessage));
     reader.readAsText(file);
   });
 }
@@ -157,7 +157,7 @@ export function ExportModal({
     setImportError('');
     setSelectedFileName(file.name || 'backup');
     try {
-      const text = await readUploadedFileText(file);
+      const text = await readUploadedFileText(file, t('errReadFile'));
       const parsed = parseImportFileContent(text, {
         fileName: file.name,
         defaultCurrency: displayCurrency,
@@ -189,7 +189,7 @@ export function ExportModal({
       setParsedImport(parsed);
     } catch (err) {
       setParsedImport(null);
-      setImportError(err?.message || 'Could not parse the selected file.');
+      setImportError(err?.message || t('errParseImportFile'));
     }
   }
 
@@ -274,7 +274,7 @@ export function ExportModal({
       });
       resetImportSelection();
     } catch (err) {
-      setImportError(err?.message || 'Failed to import records.');
+      setImportError(err?.message || t('errImportRecords'));
     }
   }
 
@@ -301,7 +301,7 @@ export function ExportModal({
             if (!importing) onClose();
           }}
           disabled={importing}
-          aria-label="Close modal"
+          aria-label={t('closeModalAria')}
           className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-200"
         >
           <X className="h-5 w-5" />
@@ -360,7 +360,7 @@ export function ExportModal({
             <div
               className="grid grid-cols-2 gap-2"
               role="radiogroup"
-              aria-label="Export scope"
+              aria-label={t('exportScopeGroupAria')}
             >
               <button
                 type="button"

@@ -247,7 +247,7 @@ export function ExpenseModal({
           : {}),
       });
     } catch (err) {
-      setError(err?.message || 'Failed to save entry.');
+      setError(err?.message || t('errSaveEntry'));
     }
   }
 
@@ -275,7 +275,7 @@ export function ExpenseModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('closeModalAria')}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
@@ -350,7 +350,7 @@ export function ExpenseModal({
             <div
               className="grid grid-cols-5 gap-1.5"
               role="radiogroup"
-              aria-label="Expense currency"
+              aria-label={t('expenseCurrencyGroupAria')}
             >
               {CURRENCY_LIST.map((item) => {
                 const active = currency === item.code;
@@ -401,7 +401,7 @@ export function ExpenseModal({
             <div
               className="grid grid-cols-3 gap-2 sm:grid-cols-4"
               role="radiogroup"
-              aria-label="Expense category"
+              aria-label={t('expenseCategoryGroupAria')}
             >
               {selectableCategories.map((cat) => {
                 const active = category === cat;
@@ -457,7 +457,7 @@ export function ExpenseModal({
                 <div
                   className="grid grid-cols-2 gap-2"
                   role="radiogroup"
-                  aria-label="Savings transaction type"
+                  aria-label={t('savingsTxTypeGroupAria')}
                 >
                   <button
                     type="button"

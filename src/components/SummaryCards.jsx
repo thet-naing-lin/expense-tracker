@@ -126,7 +126,7 @@ export function SummaryCards({
 
   return (
     <section
-      aria-label="Spending and savings summary"
+      aria-label={t('spendingSavingsSummaryAria')}
       className={horizontalMobile ? 'space-y-1.5 overflow-x-clip lg:space-y-2' : undefined}
     >
       {showScrollControls && (

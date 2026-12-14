@@ -109,7 +109,7 @@ export function AccountDataModal({
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setActionError(err?.message || 'Failed to update password.');
+      setActionError(err?.message || t('errUpdatePassword'));
     }
   }
 
@@ -121,7 +121,7 @@ export function AccountDataModal({
       await onClearData?.({ includeSettings: clearScope === 'full' });
       setClearInput('');
     } catch (err) {
-      setActionError(err?.message || 'Failed to clear workspace data.');
+      setActionError(err?.message || t('errClearWorkspaceData'));
     }
   }
 
@@ -132,7 +132,7 @@ export function AccountDataModal({
     try {
       await onDeleteAccount?.();
     } catch (err) {
-      setActionError(err?.message || 'Failed to delete account.');
+      setActionError(err?.message || t('errDeleteAccount'));
     }
   }
 
@@ -169,7 +169,7 @@ export function AccountDataModal({
             if (!busy) onClose();
           }}
           disabled={busy}
-          aria-label="Close modal"
+          aria-label={t('closeModalAria')}
           className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-200"
         >
           <X className="h-5 w-5" />

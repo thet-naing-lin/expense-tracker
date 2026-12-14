@@ -267,7 +267,7 @@ export function MonthlyBudgetModal({
         actionType: 'clear',
       });
     } catch (err) {
-      setError(err?.message || 'Failed to clear budget.');
+      setError(err?.message || t('errClearBudget'));
     }
   }
 
@@ -309,7 +309,7 @@ export function MonthlyBudgetModal({
         keepOpen: true,
       });
     } catch (err) {
-      setError(err?.message || 'Failed to delete budget entry.');
+      setError(err?.message || t('errDeleteBudgetEntry'));
     }
   }
 
@@ -370,7 +370,7 @@ export function MonthlyBudgetModal({
           setNote('');
         }
       } catch (err) {
-        setError(err?.message || 'Failed to save budget entry.');
+        setError(err?.message || t('errSaveBudgetEntry'));
       }
       return;
     }
@@ -400,7 +400,7 @@ export function MonthlyBudgetModal({
           actionType: 'set',
         });
       } catch (err) {
-        setError(err?.message || 'Failed to save budget.');
+        setError(err?.message || t('errSaveBudget'));
       }
       return;
     }
@@ -430,7 +430,7 @@ export function MonthlyBudgetModal({
         actionType: numericAmount > 0 ? 'set' : 'clear',
       });
     } catch (err) {
-      setError(err?.message || 'Failed to save budget.');
+      setError(err?.message || t('errSaveBudget'));
     }
   }
 
@@ -452,7 +452,7 @@ export function MonthlyBudgetModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="Close monthly budget modal"
+            aria-label={t('closeModalAria')}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />

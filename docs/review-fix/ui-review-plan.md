@@ -51,7 +51,7 @@ For Task 6 (`App.jsx` and `BudgetBreakdownSection.jsx` decomposition), consider 
     - Add `min-w-0` to the header text container in `AccountDataModal.jsx` (line 165) and bump `h-7 w-7` mobile icon buttons to `h-9 w-9` in `SummaryCards.jsx`, `SavingsSection.jsx`, and `GoldVaultSection.jsx`.
   - **Verification:** `npm test` passes.
 
-- [ ] **Task 5: Optimize context memoization, modal mounting, and chart bundle splitting**
+- [x] **Task 5: Optimize context memoization, modal mounting, and chart bundle splitting**
   - **Files:** `src/lib/I18nContext.jsx`, `src/App.jsx`, `src/components/CategoryChart.jsx`, `src/components/DailyExpensesSection.jsx`
   - **What to fix:**
     - Memoize `createTranslator(language)` and the context value object in `I18nProvider` (`src/lib/I18nContext.jsx`) with `useMemo`.
@@ -59,7 +59,7 @@ For Task 6 (`App.jsx` and `BudgetBreakdownSection.jsx` decomposition), consider 
     - Lazy-load `CategoryChart` and `DailyExpensesSection` (or their Recharts views) with `React.lazy` and `Suspense` so `charts-vendor` is not parsed on initial mobile load.
   - **Verification:** `npm test` and `npm run build` pass.
 
-- [ ] **Task 6: Decompose `src/App.jsx` and oversized feature components**
+- [x] **Task 6: Decompose `src/App.jsx` and oversized feature components**
   - **Files:** `src/App.jsx`, `src/components/BudgetBreakdownSection.jsx`, `src/components/Toast.jsx` (and new hooks/subcomponents under `src/lib/` or `src/hooks/` and `src/components/`)
   - **What to fix:**
     - Extract auth/sync orchestration (`commitHybridWrite`, outbox/offline listeners, `loadAccountData`) and domain mutation handlers out of `src/App.jsx` (4,607 lines) into focused custom hooks.
@@ -67,7 +67,7 @@ For Task 6 (`App.jsx` and `BudgetBreakdownSection.jsx` decomposition), consider 
     - Split `BudgetBreakdownSection.jsx` (1,228 lines) into focused subcomponents (`BudgetSummaryStrip`, `BudgetHistoryList`, `BudgetWeekList`, `BudgetDayTable`, `BudgetInlineDayEditor`).
   - **Verification:** `npm test` and `npm run build` pass.
 
-- [ ] **Task 7: Complete i18n coverage and unify theme/chart color tokens**
+- [x] **Task 7: Complete i18n coverage and unify theme/chart color tokens**
   - **Files:** `src/lib/i18n.js`, `src/index.css`, `src/components/Toast.jsx`, `src/components/NavigationTabs.jsx`, `src/components/SummaryCards.jsx`, `src/components/FilterBar.jsx`, `src/components/ExpenseList.jsx`, `src/components/GoldVaultSection.jsx`, `src/components/GoldSettingsModal.jsx`, `src/components/CategoriesModal.jsx`, `src/components/CategoryChart.jsx`, `src/components/DailyExpensesSection.jsx`, modal fallback error messages
   - **What to fix:**
     - Move remaining hardcoded English `aria-label`s, inline labels (`tx`, `Fee:`), and fallback error strings into `TRANSLATIONS` in `src/lib/i18n.js` for `en`, `my`, and `zh`.

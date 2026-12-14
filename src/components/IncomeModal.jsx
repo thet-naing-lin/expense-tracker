@@ -192,7 +192,7 @@ export function IncomeModal({
         savings_goal_id: safeSaved > 0 && savingsGoalId ? savingsGoalId : null,
       });
     } catch (err) {
-      setError(err?.message || 'Failed to save income.');
+      setError(err?.message || t('errSaveIncome'));
     }
   }
 
@@ -219,7 +219,7 @@ export function IncomeModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="Close income modal"
+            aria-label={t('closeModalAria')}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
@@ -283,7 +283,7 @@ export function IncomeModal({
             <div
               className="grid grid-cols-5 gap-1.5"
               role="radiogroup"
-              aria-label="Income currency"
+              aria-label={t('incomeCurrencyGroupAria')}
             >
               {CURRENCY_LIST.map((item) => {
                 const active = currency === item.code;
