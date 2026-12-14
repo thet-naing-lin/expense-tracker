@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Loader2, X } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { formatMoney } from '../lib/currency.js';
@@ -62,26 +62,70 @@ export function GoldTransactionModal({
     return Array.from(new Set([...GOLD_PURITY_PRESETS, ...known]));
   }, [goldPortfolio]);
 
+  const editingTxKey = editingTx?.id ?? (editingTx ? '__EDITING__' : null);
+  const lastInitRef = useRef(null);
+  const latestInitPropsRef = useRef({
+    editingTx,
+    initialTxType,
+    purityChoices,
+    goldPortfolio,
+    goldSettings,
+    displayCurrency,
+    savingsGoals,
+  });
+  latestInitPropsRef.current = {
+    editingTx,
+    initialTxType,
+    purityChoices,
+    goldPortfolio,
+    goldSettings,
+    displayCurrency,
+    savingsGoals,
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      lastInitRef.current = null;
+      return;
+    }
+    const prev = lastInitRef.current;
+    if (
+      prev &&
+      prev.editingTxKey === editingTxKey &&
+      prev.initialTxType === initialTxType
+    ) {
+      return;
+    }
+    lastInitRef.current = { editingTxKey, initialTxType };
+
+    const {
+      editingTx: currentEditingTx,
+      initialTxType: currentInitialTxType,
+      purityChoices: currentPurityChoices,
+      goldPortfolio: currentPortfolio,
+      goldSettings: currentGoldSettings,
+      displayCurrency: currentDisplayCurrency,
+      savingsGoals: currentSavingsGoals,
+    } = latestInitPropsRef.current;
+
     setError('');
     setUseGramsInput(false);
 
-    if (editingTx) {
-      const nextType = editingTx.tx_type === 'sell' ? 'sell' : 'buy';
+    if (currentEditingTx) {
+      const nextType = currentEditingTx.tx_type === 'sell' ? 'sell' : 'buy';
       setTxType(nextType);
-      const parts = ywayToKyatPaeYway(editingTx.weight_yway);
+      const parts = ywayToKyatPaeYway(currentEditingTx.weight_yway);
       setKyat(parts.kyat > 0 ? String(parts.kyat) : '');
       setPae(parts.pae > 0 ? String(parts.pae) : '');
       setYway(parts.yway > 0 ? String(parts.yway) : '');
       setGrams(
-        editingTx.weight_yway > 0
-          ? String(Number(ywayToGrams(editingTx.weight_yway).toFixed(3)))
+        currentEditingTx.weight_yway > 0
+          ? String(Number(ywayToGrams(currentEditingTx.weight_yway).toFixed(3)))
           : ''
       );
 
-      const editPurity = editingTx.purity || DEFAULT_GOLD_PURITY;
-      if (purityChoices.includes(editPurity)) {
+      const editPurity = currentEditingTx.purity || DEFAULT_GOLD_PURITY;
+      if (currentPurityChoices.includes(editPurity)) {
         setPuritySelect(editPurity);
         setCustomPurity('');
       } else {
@@ -89,25 +133,27 @@ export function GoldTransactionModal({
         setCustomPurity(editPurity);
       }
 
-      setCurrency(editingTx.currency || 'MMK');
-      const amt = Number(editingTx.total_amount || 0);
+      setCurrency(currentEditingTx.currency || 'MMK');
+      const amt = Number(currentEditingTx.total_amount || 0);
       setTotalAmount(amt > 0 ? String(amt) : '0');
-      const kyatsCount = Number(editingTx.weight_yway || 0) / YWAY_PER_KYAT;
+      const kyatsCount = Number(currentEditingTx.weight_yway || 0) / YWAY_PER_KYAT;
       setPricePerKyat(
         kyatsCount > 0 && amt > 0 ? String(Math.round(amt / kyatsCount)) : ''
       );
       setMakingFee(
-        Number(editingTx.making_fee || 0) > 0 ? String(editingTx.making_fee) : ''
+        Number(currentEditingTx.making_fee || 0) > 0
+          ? String(currentEditingTx.making_fee)
+          : ''
       );
       setFundingSource(
-        editingTx.funding_source ||
+        currentEditingTx.funding_source ||
           (nextType === 'sell' ? 'gold_only' : 'monthly_savings')
       );
-      setSavingsGoalId(editingTx.savings_goal_id || '');
-      setTxDate(editingTx.tx_date || getTodayLocalDate());
-      setNote(editingTx.note || '');
+      setSavingsGoalId(currentEditingTx.savings_goal_id || '');
+      setTxDate(currentEditingTx.tx_date || getTodayLocalDate());
+      setNote(currentEditingTx.note || '');
     } else {
-      const nextType = initialTxType === 'sell' ? 'sell' : 'buy';
+      const nextType = currentInitialTxType === 'sell' ? 'sell' : 'buy';
       setTxType(nextType);
       setKyat('');
       setPae('');
@@ -116,15 +162,16 @@ export function GoldTransactionModal({
 
       const defaultPurity =
         nextType === 'sell'
-          ? goldPortfolio?.purities?.find((p) => p.weightYway > 0)?.purity ||
+          ? currentPortfolio?.purities?.find((p) => p.weightYway > 0)?.purity ||
             DEFAULT_GOLD_PURITY
           : DEFAULT_GOLD_PURITY;
       setPuritySelect(defaultPurity);
       setCustomPurity('');
 
-      const presetPrice = goldSettings?.prices_by_purity?.[defaultPurity];
+      const presetPrice =
+        currentGoldSettings?.prices_by_purity?.[defaultPurity];
       setCurrency(
-        presetPrice?.currency || displayCurrency || 'MMK'
+        presetPrice?.currency || currentDisplayCurrency || 'MMK'
       );
       setPricePerKyat(
         presetPrice?.price_per_kyat > 0 ? String(presetPrice.price_per_kyat) : ''
@@ -132,20 +179,11 @@ export function GoldTransactionModal({
       setTotalAmount('');
       setMakingFee('');
       setFundingSource(nextType === 'sell' ? 'gold_only' : 'monthly_savings');
-      setSavingsGoalId(savingsGoals[0]?.id || '');
+      setSavingsGoalId(currentSavingsGoals[0]?.id || '');
       setTxDate(getTodayLocalDate());
       setNote('');
     }
-  }, [
-    isOpen,
-    editingTx,
-    initialTxType,
-    purityChoices,
-    goldPortfolio,
-    goldSettings,
-    displayCurrency,
-    savingsGoals,
-  ]);
+  }, [isOpen, editingTxKey, initialTxType]);
 
   const effectiveWeightYway = useMemo(() => {
     if (useGramsInput) {

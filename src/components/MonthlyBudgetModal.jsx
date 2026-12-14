@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Flag, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { CURRENCY_LIST } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
@@ -54,36 +54,76 @@ export function MonthlyBudgetModal({
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
+  const wasOpenRef = useRef(false);
+  const latestInitPropsRef = useRef({
+    initialMode,
+    initialPresetDate,
+    initialWeekRange,
+    initialEntryId,
+    budgetConfig,
+    budgetEntries,
+    budgetBreakdown,
+    displayCurrency,
+  });
+  latestInitPropsRef.current = {
+    initialMode,
+    initialPresetDate,
+    initialWeekRange,
+    initialEntryId,
+    budgetConfig,
+    budgetEntries,
+    budgetBreakdown,
+    displayCurrency,
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
-    const today = getTodayLocalDate();
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+
+    const {
+      initialMode: initMode,
+      initialPresetDate: initPresetDate,
+      initialWeekRange: initWeekRange,
+      initialEntryId: initEntryId,
+      budgetConfig: currentConfig,
+      budgetEntries: currentEntries,
+      budgetBreakdown: currentBreakdown,
+      displayCurrency: currentDisplayCurrency,
+    } = latestInitPropsRef.current;
+
+    const initToday = getTodayLocalDate();
     setError('');
     setEditingEntryId(null);
-    const rawType = budgetConfig?.period_type || 'monthly';
+    const rawType = currentConfig?.period_type || 'monthly';
     const currentType = rawType === 'biweekly' ? 'custom' : rawType;
     const currentStart =
-      budgetConfig?.start_date ||
-      resolveActiveBudgetPeriod({ period_type: currentType }, today).startDate;
+      currentConfig?.start_date ||
+      resolveActiveBudgetPeriod({ period_type: currentType }, initToday)
+        .startDate;
     const currentEnd =
-      budgetConfig?.end_date || addDaysToLocalDate(currentStart, 13);
+      currentConfig?.end_date || addDaysToLocalDate(currentStart, 13);
 
     setPeriodType(currentType);
     setStartDate(currentStart);
     setEndDate(currentEnd);
 
-    const activeEntries = budgetBreakdown?.entriesInPeriod || [];
-    const directEntryToEdit = initialEntryId
-      ? activeEntries.find((e) => e.id === initialEntryId) ||
-        (Array.isArray(budgetEntries)
-          ? budgetEntries.find((e) => e.id === initialEntryId)
+    const activeEntries = currentBreakdown?.entriesInPeriod || [];
+    const directEntryToEdit = initEntryId
+      ? activeEntries.find((e) => e.id === initEntryId) ||
+        (Array.isArray(currentEntries)
+          ? currentEntries.find((e) => e.id === initEntryId)
           : null)
       : null;
     const weekEntries =
-      initialWeekRange?.startDate && initialWeekRange?.endDate
+      initWeekRange?.startDate && initWeekRange?.endDate
         ? activeEntries.filter(
             (e) =>
-              e.entry_date >= initialWeekRange.startDate &&
-              e.entry_date <= initialWeekRange.endDate
+              e.entry_date >= initWeekRange.startDate &&
+              e.entry_date <= initWeekRange.endDate
           )
         : [];
     const weekEntryToEdit =
@@ -94,45 +134,39 @@ export function MonthlyBudgetModal({
       setMode('add');
       setEditingEntryId(weekEntryToEdit.id);
       setAmount(String(weekEntryToEdit.amount));
-      setCurrency(weekEntryToEdit.currency || displayCurrency || 'USD');
-      setEntryDate(weekEntryToEdit.entry_date || today);
+      setCurrency(weekEntryToEdit.currency || currentDisplayCurrency || 'USD');
+      setEntryDate(weekEntryToEdit.entry_date || initToday);
       setNote(weekEntryToEdit.note || '');
       setAmountDirty(true);
     } else {
       const nextMode =
-        initialMode === 'add' && activeEntries.length > 0 ? 'add' : 'set';
+        initMode === 'add' && activeEntries.length > 0 ? 'add' : 'set';
       setMode(nextMode);
-      setEntryDate(initialPresetDate || today);
+      setEntryDate(initPresetDate || initToday);
       setNote('');
       setAmountDirty(false);
 
       if (nextMode === 'add') {
         setAmount('');
-        setCurrency(activeEntries[0]?.currency || displayCurrency || 'USD');
+        setCurrency(
+          activeEntries[0]?.currency || currentDisplayCurrency || 'USD'
+        );
       } else if (activeEntries.length === 1) {
         setAmount(String(activeEntries[0].amount));
-        setCurrency(activeEntries[0].currency || displayCurrency || 'USD');
+        setCurrency(
+          activeEntries[0].currency || currentDisplayCurrency || 'USD'
+        );
       } else if (activeEntries.length > 1) {
         setAmount(
-          String(Number((budgetBreakdown?.totalBudget || 0).toFixed(2)))
+          String(Number((currentBreakdown?.totalBudget || 0).toFixed(2)))
         );
-        setCurrency(displayCurrency || 'USD');
+        setCurrency(currentDisplayCurrency || 'USD');
       } else {
         setAmount('');
-        setCurrency(displayCurrency || 'USD');
+        setCurrency(currentDisplayCurrency || 'USD');
       }
     }
-  }, [
-    isOpen,
-    initialMode,
-    initialPresetDate,
-    initialWeekRange,
-    initialEntryId,
-    budgetConfig,
-    budgetEntries,
-    budgetBreakdown,
-    displayCurrency,
-  ]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

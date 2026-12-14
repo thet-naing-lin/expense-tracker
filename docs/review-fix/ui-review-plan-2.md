@@ -30,7 +30,7 @@ Read docs/review-fix/ui-review-plan-2.md and implement the next unchecked task. 
     - Add a test in `src/test/AppHybrid.test.jsx` confirming online gold transaction deletion flushes immediately after session resolution.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 3: Prevent open modals from resetting unsaved form state**
+- [x] **Task 3: Prevent open modals from resetting unsaved form state**
   - **Files:** `src/components/MonthlyBudgetModal.jsx`, `src/components/GoldTransactionModal.jsx`, `src/components/CategoriesModal.jsx` (and tests under `src/test/`)
   - **What to fix:**
     - In `MonthlyBudgetModal.jsx` (lines 57–135), initialize form state only when `isOpen` transitions to `true` (or on mount) rather than re-running when `budgetConfig`, `budgetEntries`, or `budgetBreakdown` change (which currently snaps `mode` back to `initialMode` on `keepOpen: true` edits/deletes or midnight `todayDate` updates).

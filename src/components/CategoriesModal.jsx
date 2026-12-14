@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   CUSTOM_CATEGORY_COLORS,
@@ -37,19 +37,22 @@ export function CategoriesModal({
     return counts;
   }, [expenses]);
 
+  const customCategoriesCountRef = useRef(customCategories.length);
+  customCategoriesCountRef.current = customCategories.length;
+
   useEffect(() => {
     if (!isOpen) return;
     setEditingName(null);
     setName('');
     setColor(
       CUSTOM_CATEGORY_COLORS[
-        customCategories.length % CUSTOM_CATEGORY_COLORS.length
+        customCategoriesCountRef.current % CUSTOM_CATEGORY_COLORS.length
       ]
     );
     setIcon('Tag');
     setError('');
     setConfirmDeleteName(null);
-  }, [isOpen, customCategories.length]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
