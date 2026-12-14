@@ -114,7 +114,7 @@ export function useAuthAndSync({
   const activeUserId = session?.user?.id || offlineSession?.userId || null;
   const activeUserEmail = isDemoMode
     ? t('demoSessionLabel')
-    : session?.user?.email || offlineSession?.email || 'Authenticated User';
+    : session?.user?.email || offlineSession?.email || t('authenticatedUserLabel');
 
   const sessionRef = useRef(session);
   sessionRef.current = session;

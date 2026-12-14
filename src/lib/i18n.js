@@ -970,6 +970,16 @@ export const TRANSLATIONS = {
     errSendResetEmail: 'Failed to send password reset email.',
     errVerifySession: 'Unable to verify session.',
     errSyncExpenses: 'Failed to sync your expenses.',
+    goldInvalidPurityPriceError: ({ purity }) =>
+      `Enter a valid non-negative price for ${purity}`,
+    errNoValidImportRecords: 'No valid records found in the selected file.',
+    errAuthFailed: 'Authentication failed. Please try again.',
+    authenticatedUserLabel: 'Authenticated User',
+    errorBoundaryTitle: 'Something went wrong',
+    errorBoundaryDescription:
+      'An unexpected error occurred. You can try reloading the page.',
+    errorBoundaryTryAgain: 'Try again',
+    errorBoundaryReloadPage: 'Reload page',
   },
 
   my: {
@@ -1808,6 +1818,17 @@ export const TRANSLATIONS = {
     errSendResetEmail: 'စကားဝှက် ပြန်သတ်မှတ်ရန် အီးမေးလ် ပို့မရပါ။',
     errVerifySession: 'အကောင့်ဝင်ရောက်မှု အတည်ပြုမရပါ။',
     errSyncExpenses: 'အသုံးစရိတ်များ ချိတ်ဆက်သိမ်းဆည်းမရပါ။',
+    goldInvalidPurityPriceError: ({ purity }) =>
+      `${purity} အတွက် 0 သို့မဟုတ် မှန်ကန်သော ဈေးနှုန်း ထည့်ပါ။`,
+    errNoValidImportRecords:
+      'ရွေးချယ်ထားသော ဖိုင်တွင် မှန်ကန်သော စာရင်းမတွေ့ပါ။',
+    errAuthFailed: 'အကောင့်စစ်ဆေးခြင်း မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပါ။',
+    authenticatedUserLabel: 'အကောင့်ဝင်ထားသူ',
+    errorBoundaryTitle: 'တစ်ခုခု မှားယွင်းသွားပါသည်',
+    errorBoundaryDescription:
+      'မမျှော်လင့်ထားသော အမှားတစ်ခု ဖြစ်ပွားခဲ့သည်။ စာမျက်နှာကို ပြန်ဖွင့်ကြည့်နိုင်ပါသည်။',
+    errorBoundaryTryAgain: 'ထပ်စမ်းမည်',
+    errorBoundaryReloadPage: 'စာမျက်နှာ ပြန်ဖွင့်မည်',
   },
 
   zh: {
@@ -2601,5 +2622,14 @@ export const TRANSLATIONS = {
     errSendResetEmail: '发送重置密码邮件失败。',
     errVerifySession: '无法验证登录会话。',
     errSyncExpenses: '同步记录失败。',
+    goldInvalidPurityPriceError: ({ purity }) =>
+      `请为 ${purity} 输入有效的非负价格。`,
+    errNoValidImportRecords: '所选文件中未找到有效记录。',
+    errAuthFailed: '身份验证失败，请重试。',
+    authenticatedUserLabel: '已登录用户',
+    errorBoundaryTitle: '出错了',
+    errorBoundaryDescription: '发生意外错误，您可以尝试重新加载页面。',
+    errorBoundaryTryAgain: '重试',
+    errorBoundaryReloadPage: '重新加载页面',
   },
 };

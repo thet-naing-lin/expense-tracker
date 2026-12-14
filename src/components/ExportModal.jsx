@@ -179,8 +179,7 @@ export function ExportModal({
       if (!hasValidContent) {
         setParsedImport(null);
         setImportError(
-          parsed.invalidRows[0]?.reason ||
-            'No valid records found in the selected file.'
+          parsed.invalidRows[0]?.reason || t('errNoValidImportRecords')
         );
         return;
       }

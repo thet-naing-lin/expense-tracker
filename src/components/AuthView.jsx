@@ -124,7 +124,7 @@ export function AuthView({
         }
       }
     } catch (err) {
-      setError(err?.message || 'Authentication failed. Please try again.');
+      setError(err?.message || t('errAuthFailed'));
     } finally {
       setLoading(false);
     }

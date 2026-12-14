@@ -97,7 +97,7 @@ export function GoldSettingsModal({
     for (const row of priceRows) {
       const priceNum = Number(row.price);
       if (row.price !== '' && (!Number.isFinite(priceNum) || priceNum < 0)) {
-        setError(`Enter a valid non-negative price for ${row.purity}`);
+        setError(t('goldInvalidPurityPriceError', { purity: row.purity }));
         return;
       }
       if (Number.isFinite(priceNum) && priceNum > 0) {

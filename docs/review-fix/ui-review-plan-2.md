@@ -56,7 +56,7 @@ Read docs/review-fix/ui-review-plan-2.md and implement the next unchecked task. 
     - Add accessibility assertions in `src/test/AccessibilityControls.test.jsx` for the Gold custom-purity inputs and mobile `Header` language/menu keyboard navigation.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 6: Translate remaining hardcoded English strings (`en`, `my`, `zh`)**
+- [x] **Task 6: Translate remaining hardcoded English strings (`en`, `my`, `zh`)**
   - **Files:** `src/lib/i18n.js`, `src/components/ErrorBoundary.jsx`, `src/components/GoldSettingsModal.jsx`, `src/components/ExportModal.jsx`, `src/components/AuthView.jsx`, `src/hooks/useAuthAndSync.js`, `src/test/I18nAndThemeTokens.test.jsx`
   - **What to fix:**
     - Add translation keys across `en`, `my`, and `zh` in `TRANSLATIONS` (`src/lib/i18n.js`) for:
