@@ -30,10 +30,12 @@ import {
 } from './expenseService.js';
 import { DEFAULT_GOLD_SETTINGS } from './gold.js';
 import {
+  clearOutboxOpInFlight,
   getCachedSnapshot,
   getOutboxOps,
   markOutboxOpAttempt,
-  removeOutboxOp,
+  markOutboxOpInFlight,
+  removeOutboxOpIfUnchanged,
   saveCachedSnapshot,
 } from './offlineDb.js';
 import { supabase } from './supabaseClient.js';
@@ -770,63 +772,88 @@ export async function flushOutbox(userId, client = supabase) {
   }
 
   const runFlush = (async () => {
-    const ops = await getOutboxOps(userId);
     const conflicts = [];
     const updatedRecords = [];
     let updatedSettings = null;
     let flushedCount = 0;
 
-    for (const op of ops) {
-      try {
-        const result = await processSingleOutboxOp(op, client);
-        if (result?.conflict) {
-          conflicts.push(result.conflict);
-        }
-        if (Array.isArray(result?.conflicts) && result.conflicts.length > 0) {
-          conflicts.push(...result.conflicts);
-        }
-        if (result?.record) {
-          updatedRecords.push({ entity: op.entity, record: result.record });
-        }
-        if (result?.settings) {
-          updatedSettings = result.settings;
-        }
-        await removeOutboxOp(op.opId);
-        flushedCount += 1;
-      } catch (error) {
-        await markOutboxOpAttempt(op, error?.message || 'Sync error');
+    while (true) {
+      if (!isNavigatorOnline()) {
         const remaining = await getOutboxOps(userId);
-        if (isAuthError(error)) {
-          return {
-            status: 'auth_required',
-            flushedCount,
-            remainingCount: remaining.length,
-            conflicts,
-            updatedRecords,
-            updatedSettings,
-            error,
-          };
-        }
-        if (isNetworkError(error)) {
-          return {
-            status: 'offline',
-            flushedCount,
-            remainingCount: remaining.length,
-            conflicts,
-            updatedRecords,
-            updatedSettings,
-            error,
-          };
-        }
         return {
-          status: 'error',
+          status: 'offline',
           flushedCount,
           remainingCount: remaining.length,
           conflicts,
           updatedRecords,
           updatedSettings,
-          error,
         };
+      }
+
+      const ops = await getOutboxOps(userId);
+      if (ops.length === 0) break;
+
+      for (const op of ops) {
+        markOutboxOpInFlight(op.opId);
+        try {
+          const result = await processSingleOutboxOp(op, client);
+          if (result?.conflict) {
+            conflicts.push(result.conflict);
+          }
+          if (Array.isArray(result?.conflicts) && result.conflicts.length > 0) {
+            conflicts.push(...result.conflicts);
+          }
+          if (result?.record) {
+            updatedRecords.push({ entity: op.entity, record: result.record });
+          }
+          if (result?.settings) {
+            updatedSettings = result.settings;
+          }
+          const removed = await removeOutboxOpIfUnchanged(
+            op.opId,
+            op.revision ?? 1,
+            userId
+          );
+          if (removed) {
+            flushedCount += 1;
+          }
+        } catch (error) {
+          await markOutboxOpAttempt(op, error?.message || 'Sync error');
+          const remaining = await getOutboxOps(userId);
+          if (isAuthError(error)) {
+            return {
+              status: 'auth_required',
+              flushedCount,
+              remainingCount: remaining.length,
+              conflicts,
+              updatedRecords,
+              updatedSettings,
+              error,
+            };
+          }
+          if (isNetworkError(error)) {
+            return {
+              status: 'offline',
+              flushedCount,
+              remainingCount: remaining.length,
+              conflicts,
+              updatedRecords,
+              updatedSettings,
+              error,
+            };
+          }
+          return {
+            status: 'error',
+            flushedCount,
+            remainingCount: remaining.length,
+            conflicts,
+            updatedRecords,
+            updatedSettings,
+            error,
+          };
+        } finally {
+          clearOutboxOpInFlight(op.opId);
+        }
       }
     }
 

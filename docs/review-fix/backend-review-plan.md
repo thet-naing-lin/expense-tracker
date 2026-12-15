@@ -22,7 +22,7 @@ Read docs/review-fix/backend-review-plan.md and implement the next unchecked tas
     - Add unit tests in `src/test/expenseService.test.js` and `src/test/syncEngine.test.js` confirming `23503`, `23514`, and `42501` errors on `incomes` and `gold_transactions` preserve their Postgres error codes and that `syncEngine.js` `23503` FK recovery works for `income` and `gold_transaction` ops.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 2: Eliminate the `enqueueOutboxOp` coalescing vs. `flushOutbox` `opId` race condition**
+- [x] **Task 2: Eliminate the `enqueueOutboxOp` coalescing vs. `flushOutbox` `opId` race condition**
   - **Files:** `src/lib/offlineDb.js`, `src/lib/syncEngine.js`, `src/test/syncEngine.test.js`
   - **What to fix:**
     - In `src/lib/offlineDb.js` (lines 151–270), serialize `enqueueOutboxOp` per `userId` with an in-memory promise queue so concurrent reads/writes cannot clobber each other.
