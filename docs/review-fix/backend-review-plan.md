@@ -30,7 +30,7 @@ Read docs/review-fix/backend-review-plan.md and implement the next unchecked tas
     - Add regression tests in `src/test/syncEngine.test.js` simulating an edit/delete or `user_settings` upsert enqueued while `flushOutbox` is awaiting a slow Supabase response, verifying the newer mutation stays in the outbox and is synced.
   - **Verification:** `npm test` passes 100%.
 
-- [ ] **Task 3: Enforce cross-user parent ownership on foreign-key references in RLS policies**
+- [x] **Task 3: Enforce cross-user parent ownership on foreign-key references in RLS policies**
   - **Files:** `schema.sql`
   - **What to fix:**
     - In `schema.sql` (lines 770–887), update `INSERT` and `UPDATE` `WITH CHECK` policies on:
