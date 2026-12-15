@@ -818,4 +818,193 @@ describe('Offline outbox & multi-device conflict resolution', () => {
     expect(onlineRes.snapshot.goldTransactions).toHaveLength(1);
     expect(onlineRes.snapshot.goldTransactions[0].weight_yway).toBe(32);
   });
+
+  it('recovers from 23503 FK errors on income and gold_transaction ops by clearing stale references', async () => {
+    await enqueueOutboxOp('u1', {
+      entity: 'income',
+      action: 'create',
+      recordId: 'inc-fk-1',
+      payload: {
+        amount: 50000,
+        currency: 'MMK',
+        source: 'Salary',
+        income_date: '2026-12-12',
+        note: 'With deleted goal',
+        saved_amount: 20000,
+        spending_amount: 30000,
+        savings_source: 'extra',
+        savings_goal_id: 'deleted-goal-1',
+        linked_savings_expense_id: 'deleted-exp-1',
+        linked_budget_entry_id: 'budget-inc-fk-1',
+      },
+      clientUpdatedAt: '2026-12-12T10:00:00.000Z',
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'gold_transaction',
+      action: 'create',
+      recordId: 'gold-fk-1',
+      payload: {
+        tx_type: 'buy',
+        weight_yway: 16,
+        purity: '16ပဲရည် (24K)',
+        total_amount: 725000,
+        making_fee: 0,
+        currency: 'MMK',
+        funding_source: 'savings',
+        savings_goal_id: 'deleted-goal-1',
+        linked_expense_id: 'deleted-exp-1',
+        linked_income_id: 'deleted-inc-1',
+        tx_date: '2026-12-12',
+        note: 'With deleted links',
+      },
+      clientUpdatedAt: '2026-12-12T10:01:00.000Z',
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'gold_transaction',
+      action: 'update',
+      recordId: 'gold-fk-2',
+      payload: {
+        tx_type: 'sell',
+        weight_yway: 8,
+        purity: '16ပဲရည် (24K)',
+        total_amount: 360000,
+        making_fee: 0,
+        currency: 'MMK',
+        funding_source: 'gold_only',
+        savings_goal_id: 'deleted-goal-2',
+        linked_expense_id: 'deleted-exp-2',
+        linked_income_id: 'deleted-inc-2',
+        tx_date: '2026-12-12',
+        note: 'Update with deleted links',
+      },
+      clientUpdatedAt: '2026-12-12T10:02:00.000Z',
+    });
+
+    const incomeInserts = [];
+    const goldInserts = [];
+    const goldUpdates = [];
+
+    const mockFkClient = {
+      from: vi.fn((table) =>
+        createQueryChain({
+          execute: (state) => {
+            if (table === 'incomes' && state.op === 'insert') {
+              const row = state.payload[0];
+              incomeInserts.push(row);
+              if (row.savings_goal_id || row.linked_savings_expense_id) {
+                return {
+                  data: null,
+                  error: {
+                    code: '23503',
+                    message:
+                      'insert or update on table "incomes" violates foreign key constraint "incomes_savings_goal_id_fkey"',
+                  },
+                };
+              }
+              return {
+                data: {
+                  ...row,
+                  created_at: '2026-12-12T10:00:00.000Z',
+                  updated_at: '2026-12-12T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            if (table === 'gold_transactions' && state.op === 'insert') {
+              const row = state.payload[0];
+              goldInserts.push(row);
+              if (
+                row.savings_goal_id ||
+                row.linked_expense_id ||
+                row.linked_income_id
+              ) {
+                return {
+                  data: null,
+                  error: {
+                    code: '23503',
+                    message:
+                      'insert or update on table "gold_transactions" violates foreign key constraint "gold_transactions_linked_expense_id_fkey"',
+                  },
+                };
+              }
+              return {
+                data: {
+                  ...row,
+                  created_at: '2026-12-12T10:01:00.000Z',
+                  updated_at: '2026-12-12T10:01:00.000Z',
+                },
+                error: null,
+              };
+            }
+            if (table === 'gold_transactions' && state.op === 'update') {
+              goldUpdates.push(state.payload);
+              if (
+                state.payload.savings_goal_id ||
+                state.payload.linked_expense_id ||
+                state.payload.linked_income_id
+              ) {
+                return {
+                  data: null,
+                  error: {
+                    code: '23503',
+                    message:
+                      'insert or update on table "gold_transactions" violates foreign key constraint "gold_transactions_linked_income_id_fkey"',
+                  },
+                };
+              }
+              return {
+                data: {
+                  id: state.filters.id,
+                  user_id: 'u1',
+                  ...state.payload,
+                  created_at: '2026-12-12T10:02:00.000Z',
+                  updated_at: '2026-12-12T10:02:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const res = await flushOutbox('u1', mockFkClient);
+    expect(res.status).toBe('synced');
+    expect(res.flushedCount).toBe(3);
+    expect(res.remainingCount).toBe(0);
+    expect(res.conflicts).toEqual([
+      {
+        entity: 'foreign_key',
+        recordId: 'inc-fk-1',
+        resolution: 'cleared_deleted_reference',
+      },
+      {
+        entity: 'foreign_key',
+        recordId: 'gold-fk-1',
+        resolution: 'cleared_deleted_reference',
+      },
+      {
+        entity: 'gold_transaction',
+        recordId: 'gold-fk-2',
+        resolution: 'cleared_deleted_reference',
+      },
+    ]);
+
+    expect(incomeInserts).toHaveLength(2);
+    expect(incomeInserts[1].savings_goal_id).toBeNull();
+    expect(incomeInserts[1].linked_savings_expense_id).toBeNull();
+
+    expect(goldInserts).toHaveLength(2);
+    expect(goldInserts[1].savings_goal_id).toBeNull();
+    expect(goldInserts[1].linked_expense_id).toBeNull();
+    expect(goldInserts[1].linked_income_id).toBeNull();
+
+    expect(goldUpdates).toHaveLength(2);
+    expect(goldUpdates[1].savings_goal_id).toBeNull();
+    expect(goldUpdates[1].linked_expense_id).toBeNull();
+    expect(goldUpdates[1].linked_income_id).toBeNull();
+  });
 });

@@ -41,49 +41,43 @@ function extractClientTimestamp(payload) {
     : null;
 }
 
-export function isMissingIncomeSchemaError(error) {
+const MISSING_SCHEMA_CODES = new Set(['42703', '42P01', 'PGRST204', 'PGRST205']);
+
+const INCOME_SCHEMA_TOKENS = [
+  'incomes',
+  'linked_savings_expense_id',
+  'linked_budget_entry_id',
+];
+const GOLD_SCHEMA_TOKENS = ['gold_transactions', 'gold_settings'];
+const SAVINGS_SCHEMA_TOKENS = [
+  'savings_goals',
+  'savings_goal_id',
+  'savings_type',
+  'savings_source',
+  'monthly_savings_goal',
+  'monthly_spending_budget',
+  'spending_budget_config',
+  'spending_budget_entries',
+  'custom_categories',
+];
+
+function isMissingSchemaErrorFor(error, tokens) {
   const code = String(error?.code || '');
+  if (!MISSING_SCHEMA_CODES.has(code)) return false;
   const message = String(error?.message || '').toLowerCase();
-  return (
-    code === '42703' ||
-    code === '42P01' ||
-    code === 'PGRST204' ||
-    code === 'PGRST205' ||
-    message.includes('incomes')
-  );
+  return tokens.some((token) => message.includes(token));
+}
+
+export function isMissingIncomeSchemaError(error) {
+  return isMissingSchemaErrorFor(error, INCOME_SCHEMA_TOKENS);
 }
 
 export function isMissingGoldSchemaError(error) {
-  const code = String(error?.code || '');
-  const message = String(error?.message || '').toLowerCase();
-  return (
-    code === '42703' ||
-    code === '42P01' ||
-    code === 'PGRST204' ||
-    code === 'PGRST205' ||
-    message.includes('gold_transactions') ||
-    message.includes('gold_settings')
-  );
+  return isMissingSchemaErrorFor(error, GOLD_SCHEMA_TOKENS);
 }
 
 export function isMissingSavingsSchemaError(error) {
-  const code = String(error?.code || '');
-  const message = String(error?.message || '').toLowerCase();
-  return (
-    code === '42703' ||
-    code === '42P01' ||
-    code === 'PGRST204' ||
-    code === 'PGRST205' ||
-    message.includes('savings_goals') ||
-    message.includes('savings_goal_id') ||
-    message.includes('savings_type') ||
-    message.includes('savings_source') ||
-    message.includes('monthly_savings_goal') ||
-    message.includes('monthly_spending_budget') ||
-    message.includes('spending_budget_config') ||
-    message.includes('spending_budget_entries') ||
-    message.includes('custom_categories')
-  );
+  return isMissingSchemaErrorFor(error, SAVINGS_SCHEMA_TOKENS);
 }
 
 function wrapCategoryConstraintError(error) {
