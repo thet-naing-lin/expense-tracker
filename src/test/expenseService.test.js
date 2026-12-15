@@ -2,16 +2,22 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   clearAllUserData,
   createExpense,
+  createGoldTransaction,
   createIncome,
   createSavingsGoal,
   deleteCurrentUserAccount,
   deleteExpense,
+  deleteGoldTransaction,
   deleteIncome,
   deleteSavingsGoal,
   fetchExpenses,
+  fetchGoldTransactions,
   fetchIncomes,
   fetchSavingsGoals,
   fetchUserSettings,
+  isMissingGoldSchemaError,
+  isMissingIncomeSchemaError,
+  isMissingSavingsSchemaError,
   normalizeBudgetConfig,
   normalizeBudgetEntries,
   normalizeCustomCategories,
@@ -19,6 +25,7 @@ import {
   sanitizeIncomePayload,
   saveUserSettings,
   updateExpense,
+  updateGoldTransaction,
   updateIncome,
   updateSavingsGoal,
   validateCustomCategoryInput,
@@ -593,5 +600,194 @@ describe('expenseService Supabase layer', () => {
     await expect(deleteCurrentUserAccount(missingFnClient)).rejects.toThrow(
       /delete-account/i
     );
+  });
+
+  it('requires both a missing-schema code and matching token in schema predicates', () => {
+    expect(
+      isMissingIncomeSchemaError({
+        code: '42P01',
+        message: 'relation "public.incomes" does not exist',
+      })
+    ).toBe(true);
+    expect(
+      isMissingIncomeSchemaError({
+        code: 'PGRST205',
+        message: "Could not find the table 'public.incomes' in the schema cache",
+      })
+    ).toBe(true);
+    expect(
+      isMissingIncomeSchemaError({
+        code: '23503',
+        message: 'insert or update on table "incomes" violates foreign key constraint',
+      })
+    ).toBe(false);
+    expect(
+      isMissingIncomeSchemaError({
+        code: '42703',
+        message: 'column "unrelated_col" does not exist',
+      })
+    ).toBe(false);
+
+    expect(
+      isMissingGoldSchemaError({
+        code: 'PGRST204',
+        message: "Could not find the 'gold_settings' column of 'user_settings' in the schema cache",
+      })
+    ).toBe(true);
+    expect(
+      isMissingGoldSchemaError({
+        code: '42703',
+        message: 'column user_settings.client_updated_at does not exist',
+      })
+    ).toBe(false);
+    expect(
+      isMissingGoldSchemaError({
+        code: '42501',
+        message: 'new row violates row-level security policy for table "gold_transactions"',
+      })
+    ).toBe(false);
+
+    expect(
+      isMissingSavingsSchemaError({
+        code: '42703',
+        message: 'column expenses.savings_source does not exist',
+      })
+    ).toBe(true);
+    expect(
+      isMissingSavingsSchemaError({
+        code: '23503',
+        message: 'insert or update on table "expenses" violates foreign key constraint "expenses_savings_goal_id_fkey"',
+      })
+    ).toBe(false);
+    expect(
+      isMissingSavingsSchemaError({
+        code: '42703',
+        message: 'column expenses.client_updated_at does not exist',
+      })
+    ).toBe(false);
+  });
+
+  it('preserves 23503, 23514, and 42501 Postgres error codes on incomes and gold_transactions', async () => {
+    const incomePayload = {
+      amount: 1000,
+      currency: 'USD',
+      source: 'Salary',
+      income_date: '2026-12-10',
+    };
+    const goldPayload = {
+      tx_type: 'buy',
+      weight_yway: 16,
+      purity: '16ပဲရည် (24K)',
+      total_amount: 500000,
+      making_fee: 0,
+      currency: 'MMK',
+      funding_source: 'gold_only',
+      tx_date: '2026-12-10',
+    };
+
+    for (const [code, message] of [
+      ['23503', 'insert or update on table "incomes" violates foreign key constraint "incomes_savings_goal_id_fkey"'],
+      ['23514', 'new row for relation "incomes" violates check constraint "incomes_amount_check"'],
+      ['42501', 'new row violates row-level security policy for table "incomes"'],
+    ]) {
+      const errObj = { code, message };
+      const client = { from: vi.fn(() => createQueryChain({ data: null, error: errObj })) };
+      await expect(createIncome('user-1', incomePayload, client)).rejects.toMatchObject({
+        code,
+        message,
+      });
+      await expect(updateIncome('user-1', 'inc-1', incomePayload, client)).rejects.toMatchObject({
+        code,
+        message,
+      });
+      await expect(deleteIncome('user-1', 'inc-1', client)).rejects.toMatchObject({
+        code,
+        message,
+      });
+    }
+
+    for (const [code, message] of [
+      ['23503', 'insert or update on table "gold_transactions" violates foreign key constraint "gold_transactions_linked_expense_id_fkey"'],
+      ['23514', 'new row for relation "gold_transactions" violates check constraint "gold_transactions_weight_check"'],
+      ['42501', 'new row violates row-level security policy for table "gold_transactions"'],
+    ]) {
+      const errObj = { code, message };
+      const client = { from: vi.fn(() => createQueryChain({ data: null, error: errObj })) };
+      await expect(createGoldTransaction('user-1', goldPayload, client)).rejects.toMatchObject({
+        code,
+        message,
+      });
+      await expect(
+        updateGoldTransaction('user-1', 'gold-1', goldPayload, client)
+      ).rejects.toMatchObject({
+        code,
+        message,
+      });
+      await expect(deleteGoldTransaction('user-1', 'gold-1', client)).rejects.toMatchObject({
+        code,
+        message,
+      });
+    }
+  });
+
+  it('surfaces non-schema errors in fetchers and clearAllUserData instead of swallowing them', async () => {
+    const rlsIncomeErr = {
+      code: '42501',
+      message: 'permission denied for table incomes',
+    };
+    await expect(
+      fetchIncomes('user-1', {
+        from: vi.fn(() => createQueryChain({ data: null, error: rlsIncomeErr })),
+      })
+    ).rejects.toMatchObject(rlsIncomeErr);
+
+    const rlsGoldErr = {
+      code: '42501',
+      message: 'permission denied for table gold_transactions',
+    };
+    await expect(
+      fetchGoldTransactions('user-1', {
+        from: vi.fn(() => createQueryChain({ data: null, error: rlsGoldErr })),
+      })
+    ).rejects.toMatchObject(rlsGoldErr);
+
+    const rlsGoalsErr = {
+      code: '42501',
+      message: 'permission denied for table savings_goals',
+    };
+    await expect(
+      fetchSavingsGoals('user-1', {
+        from: vi.fn(() => createQueryChain({ data: null, error: rlsGoalsErr })),
+      })
+    ).rejects.toMatchObject(rlsGoalsErr);
+
+    // clearAllUserData should still ignore genuinely missing optional tables (42P01)
+    const missingTablesClient = {
+      from: vi.fn((table) => {
+        if (table === 'expenses') return createQueryChain({ error: null });
+        return createQueryChain({
+          error: { code: '42P01', message: `relation "public.${table}" does not exist` },
+        });
+      }),
+    };
+    await expect(
+      clearAllUserData('user-1', { includeSettings: false }, missingTablesClient)
+    ).resolves.toBeUndefined();
+
+    // But clearAllUserData must throw on RLS / FK failures for any table
+    for (const [failingTable, errObj] of [
+      ['gold_transactions', { code: '42501', message: 'permission denied for table gold_transactions' }],
+      ['incomes', { code: '42501', message: 'permission denied for table incomes' }],
+      ['savings_goals', { code: '23503', message: 'update or delete on table "savings_goals" violates foreign key constraint' }],
+    ]) {
+      const failingClient = {
+        from: vi.fn((table) =>
+          createQueryChain({ error: table === failingTable ? errObj : null })
+        ),
+      };
+      await expect(
+        clearAllUserData('user-1', { includeSettings: false }, failingClient)
+      ).rejects.toMatchObject(errObj);
+    }
   });
 });

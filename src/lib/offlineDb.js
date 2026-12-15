@@ -16,6 +16,33 @@ const memoryMeta = new Map();
 
 let dbPromise = null;
 let memorySeq = 0;
+const enqueueQueues = new Map();
+const inFlightOpIds = new Set();
+
+function runSerializedForUser(userId, task) {
+  if (!userId) return task();
+  const prev = enqueueQueues.get(userId) || Promise.resolve();
+  const next = prev.then(task, task);
+  const tail = next.catch(() => {});
+  enqueueQueues.set(userId, tail);
+  return next.finally(() => {
+    if (enqueueQueues.get(userId) === tail) {
+      enqueueQueues.delete(userId);
+    }
+  });
+}
+
+export function markOutboxOpInFlight(opId) {
+  if (opId) inFlightOpIds.add(opId);
+}
+
+export function clearOutboxOpInFlight(opId) {
+  if (opId) inFlightOpIds.delete(opId);
+}
+
+export function isOutboxOpInFlight(opId) {
+  return Boolean(opId && inFlightOpIds.has(opId));
+}
 
 function hasIndexedDb() {
   return typeof globalThis !== 'undefined' && typeof globalThis.indexedDB !== 'undefined';
@@ -128,6 +155,15 @@ async function putOutboxOp(op) {
   return op;
 }
 
+async function getOutboxOp(opId) {
+  if (!opId) return null;
+  const db = await getDb();
+  if (!db) {
+    return memoryOutbox.get(opId) || null;
+  }
+  return (await db.get(STORE_OUTBOX, opId)) || null;
+}
+
 export async function removeOutboxOp(opId) {
   if (!opId) return;
   const db = await getDb();
@@ -136,6 +172,26 @@ export async function removeOutboxOp(opId) {
     return;
   }
   await db.delete(STORE_OUTBOX, opId);
+}
+
+export async function removeOutboxOpIfUnchanged(opId, expectedRevision, userId = null) {
+  if (!opId) return false;
+  const current = await getOutboxOp(opId);
+  if (!current) return false;
+  const targetUserId = userId || current.userId;
+  return runSerializedForUser(targetUserId, async () => {
+    const latest = await getOutboxOp(opId);
+    if (!latest) return false;
+    if (
+      expectedRevision !== undefined &&
+      expectedRevision !== null &&
+      (latest.revision || 1) !== expectedRevision
+    ) {
+      return false;
+    }
+    await removeOutboxOp(opId);
+    return true;
+  });
 }
 
 export async function clearOutboxForUser(userId) {
@@ -150,133 +206,150 @@ export async function clearOutboxForUser(userId) {
  */
 export async function enqueueOutboxOp(userId, opInput) {
   if (!userId) return null;
-  const now = new Date().toISOString();
-  const existingOps = await getOutboxOps(userId);
+  return runSerializedForUser(userId, async () => {
+    const now = new Date().toISOString();
+    const existingOps = await getOutboxOps(userId);
 
-  // Coalesce user_settings into a single pending op per user, preserving initial baseData
-  if (opInput.entity === 'user_settings') {
-    const existing = existingOps.find((op) => op.entity === 'user_settings');
-    if (existing) {
-      const mergedKeys = Array.from(
-        new Set([...(existing.changedKeys || []), ...(opInput.changedKeys || [])])
+    // Coalesce user_settings into a single pending non-in-flight op per user, preserving initial baseData
+    if (opInput.entity === 'user_settings') {
+      const existing = existingOps.find(
+        (op) => op.entity === 'user_settings' && !inFlightOpIds.has(op.opId)
       );
-      const updatedOp = {
-        ...existing,
-        payload: opInput.payload,
-        changedKeys: mergedKeys,
-        clientUpdatedAt: opInput.clientUpdatedAt || now,
-        lastError: null,
-      };
-      await putOutboxOp(updatedOp);
-      return updatedOp;
-    }
-  }
-
-  // Update category names inside any pending create/update expense ops when renaming a category
-  if (opInput.entity === 'category_rename') {
-    const { oldName, newName } = opInput.payload || {};
-    for (const op of existingOps) {
-      if (
-        op.entity === 'expense' &&
-        (op.action === 'create' || op.action === 'update') &&
-        op.payload?.category === oldName
-      ) {
-        await putOutboxOp({
-          ...op,
-          payload: { ...op.payload, category: newName },
-        });
-      }
-    }
-  }
-
-  // Coalesce record-level CRUD for expense, income, savings_goal, gold_transaction
-  if (
-    opInput.recordId &&
-    ['expense', 'income', 'savings_goal', 'gold_transaction'].includes(
-      opInput.entity
-    )
-  ) {
-    const matching = existingOps.filter(
-      (op) => op.entity === opInput.entity && op.recordId === opInput.recordId
-    );
-    const latest = matching[matching.length - 1];
-
-    if (latest) {
-      if (latest.action === 'create' && opInput.action === 'update') {
+      if (existing) {
+        const mergedKeys = Array.from(
+          new Set([...(existing.changedKeys || []), ...(opInput.changedKeys || [])])
+        );
         const updatedOp = {
-          ...latest,
-          payload: { ...latest.payload, ...opInput.payload },
+          ...existing,
+          payload: opInput.payload,
+          changedKeys: mergedKeys,
           clientUpdatedAt: opInput.clientUpdatedAt || now,
+          revision: (existing.revision || 1) + 1,
           lastError: null,
         };
         await putOutboxOp(updatedOp);
         return updatedOp;
       }
+    }
 
-      if (latest.action === 'create' && opInput.action === 'delete') {
-        // Never reached server — cancel the pending create cleanly
-        await removeOutboxOp(latest.opId);
-        return null;
-      }
-
-      if (latest.action === 'update' && opInput.action === 'update') {
-        const updatedOp = {
-          ...latest,
-          payload: { ...latest.payload, ...opInput.payload },
-          clientUpdatedAt: opInput.clientUpdatedAt || now,
-          lastError: null,
-        };
-        await putOutboxOp(updatedOp);
-        return updatedOp;
-      }
-
-      if (latest.action === 'update' && opInput.action === 'delete') {
-        const updatedOp = {
-          ...latest,
-          action: 'delete',
-          payload: null,
-          clientUpdatedAt: opInput.clientUpdatedAt || now,
-          lastError: null,
-        };
-        await putOutboxOp(updatedOp);
-        return updatedOp;
-      }
-
-      if (latest.action === 'delete' && opInput.action === 'delete') {
-        return latest;
+    // Update category names inside any pending non-in-flight create/update expense ops when renaming a category
+    if (opInput.entity === 'category_rename') {
+      const { oldName, newName } = opInput.payload || {};
+      for (const op of existingOps) {
+        if (
+          !inFlightOpIds.has(op.opId) &&
+          op.entity === 'expense' &&
+          (op.action === 'create' || op.action === 'update') &&
+          op.payload?.category === oldName
+        ) {
+          await putOutboxOp({
+            ...op,
+            payload: { ...op.payload, category: newName },
+            revision: (op.revision || 1) + 1,
+          });
+        }
       }
     }
-  }
 
-  const newOp = {
-    opId: generateUuid(),
-    userId,
-    entity: opInput.entity,
-    action: opInput.action,
-    recordId: opInput.recordId || null,
-    payload: opInput.payload || null,
-    changedKeys: opInput.changedKeys || null,
-    baseUpdatedAt: opInput.baseUpdatedAt || null,
-    baseData: opInput.baseData || null,
-    clientUpdatedAt: opInput.clientUpdatedAt || now,
-    createdAt: now,
-    seq: nextSeq(),
-    attempts: 0,
-    lastError: null,
-  };
+    // Coalesce record-level CRUD for non-in-flight ops of expense, income, savings_goal, gold_transaction
+    if (
+      opInput.recordId &&
+      ['expense', 'income', 'savings_goal', 'gold_transaction'].includes(
+        opInput.entity
+      )
+    ) {
+      const matching = existingOps.filter(
+        (op) =>
+          !inFlightOpIds.has(op.opId) &&
+          op.entity === opInput.entity &&
+          op.recordId === opInput.recordId
+      );
+      const latest = matching[matching.length - 1];
 
-  await putOutboxOp(newOp);
-  return newOp;
+      if (latest) {
+        if (latest.action === 'create' && opInput.action === 'update') {
+          const updatedOp = {
+            ...latest,
+            payload: { ...latest.payload, ...opInput.payload },
+            clientUpdatedAt: opInput.clientUpdatedAt || now,
+            revision: (latest.revision || 1) + 1,
+            lastError: null,
+          };
+          await putOutboxOp(updatedOp);
+          return updatedOp;
+        }
+
+        if (latest.action === 'create' && opInput.action === 'delete') {
+          // Never reached server — cancel the pending create cleanly
+          await removeOutboxOp(latest.opId);
+          return null;
+        }
+
+        if (latest.action === 'update' && opInput.action === 'update') {
+          const updatedOp = {
+            ...latest,
+            payload: { ...latest.payload, ...opInput.payload },
+            clientUpdatedAt: opInput.clientUpdatedAt || now,
+            revision: (latest.revision || 1) + 1,
+            lastError: null,
+          };
+          await putOutboxOp(updatedOp);
+          return updatedOp;
+        }
+
+        if (latest.action === 'update' && opInput.action === 'delete') {
+          const updatedOp = {
+            ...latest,
+            action: 'delete',
+            payload: null,
+            clientUpdatedAt: opInput.clientUpdatedAt || now,
+            revision: (latest.revision || 1) + 1,
+            lastError: null,
+          };
+          await putOutboxOp(updatedOp);
+          return updatedOp;
+        }
+
+        if (latest.action === 'delete' && opInput.action === 'delete') {
+          return latest;
+        }
+      }
+    }
+
+    const newOp = {
+      opId: generateUuid(),
+      userId,
+      entity: opInput.entity,
+      action: opInput.action,
+      recordId: opInput.recordId || null,
+      payload: opInput.payload || null,
+      changedKeys: opInput.changedKeys || null,
+      baseUpdatedAt: opInput.baseUpdatedAt || null,
+      baseData: opInput.baseData || null,
+      clientUpdatedAt: opInput.clientUpdatedAt || now,
+      createdAt: now,
+      seq: nextSeq(),
+      revision: 1,
+      attempts: 0,
+      lastError: null,
+    };
+
+    await putOutboxOp(newOp);
+    return newOp;
+  });
 }
 
 export async function markOutboxOpAttempt(op, errorMessage) {
-  const updated = {
-    ...op,
-    attempts: (op.attempts || 0) + 1,
-    lastError: errorMessage || null,
-  };
-  await putOutboxOp(updated);
-  return updated;
+  return runSerializedForUser(op?.userId, async () => {
+    const current = (await getOutboxOp(op.opId)) || op;
+    const updated = {
+      ...current,
+      attempts: (current.attempts || 0) + 1,
+      lastError: errorMessage || null,
+    };
+    await putOutboxOp(updated);
+    return updated;
+  });
 }
 
 export async function getSavedOfflineSession() {
@@ -316,6 +389,8 @@ export async function resetOfflineDbForTests() {
   memorySnapshots.clear();
   memoryOutbox.clear();
   memoryMeta.clear();
+  enqueueQueues.clear();
+  inFlightOpIds.clear();
   memorySeq = 0;
   const db = await getDb();
   if (db) {

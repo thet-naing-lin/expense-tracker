@@ -818,4 +818,491 @@ describe('Offline outbox & multi-device conflict resolution', () => {
     expect(onlineRes.snapshot.goldTransactions).toHaveLength(1);
     expect(onlineRes.snapshot.goldTransactions[0].weight_yway).toBe(32);
   });
+
+  it('recovers from 23503 FK errors on income and gold_transaction ops by clearing stale references', async () => {
+    await enqueueOutboxOp('u1', {
+      entity: 'income',
+      action: 'create',
+      recordId: 'inc-fk-1',
+      payload: {
+        amount: 50000,
+        currency: 'MMK',
+        source: 'Salary',
+        income_date: '2026-12-12',
+        note: 'With deleted goal',
+        saved_amount: 20000,
+        spending_amount: 30000,
+        savings_source: 'extra',
+        savings_goal_id: 'deleted-goal-1',
+        linked_savings_expense_id: 'deleted-exp-1',
+        linked_budget_entry_id: 'budget-inc-fk-1',
+      },
+      clientUpdatedAt: '2026-12-12T10:00:00.000Z',
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'gold_transaction',
+      action: 'create',
+      recordId: 'gold-fk-1',
+      payload: {
+        tx_type: 'buy',
+        weight_yway: 16,
+        purity: '16ပဲရည် (24K)',
+        total_amount: 725000,
+        making_fee: 0,
+        currency: 'MMK',
+        funding_source: 'savings',
+        savings_goal_id: 'deleted-goal-1',
+        linked_expense_id: 'deleted-exp-1',
+        linked_income_id: 'deleted-inc-1',
+        tx_date: '2026-12-12',
+        note: 'With deleted links',
+      },
+      clientUpdatedAt: '2026-12-12T10:01:00.000Z',
+    });
+
+    await enqueueOutboxOp('u1', {
+      entity: 'gold_transaction',
+      action: 'update',
+      recordId: 'gold-fk-2',
+      payload: {
+        tx_type: 'sell',
+        weight_yway: 8,
+        purity: '16ပဲရည် (24K)',
+        total_amount: 360000,
+        making_fee: 0,
+        currency: 'MMK',
+        funding_source: 'gold_only',
+        savings_goal_id: 'deleted-goal-2',
+        linked_expense_id: 'deleted-exp-2',
+        linked_income_id: 'deleted-inc-2',
+        tx_date: '2026-12-12',
+        note: 'Update with deleted links',
+      },
+      clientUpdatedAt: '2026-12-12T10:02:00.000Z',
+    });
+
+    const incomeInserts = [];
+    const goldInserts = [];
+    const goldUpdates = [];
+
+    const mockFkClient = {
+      from: vi.fn((table) =>
+        createQueryChain({
+          execute: (state) => {
+            if (table === 'incomes' && state.op === 'insert') {
+              const row = state.payload[0];
+              incomeInserts.push(row);
+              if (row.savings_goal_id || row.linked_savings_expense_id) {
+                return {
+                  data: null,
+                  error: {
+                    code: '23503',
+                    message:
+                      'insert or update on table "incomes" violates foreign key constraint "incomes_savings_goal_id_fkey"',
+                  },
+                };
+              }
+              return {
+                data: {
+                  ...row,
+                  created_at: '2026-12-12T10:00:00.000Z',
+                  updated_at: '2026-12-12T10:00:00.000Z',
+                },
+                error: null,
+              };
+            }
+            if (table === 'gold_transactions' && state.op === 'insert') {
+              const row = state.payload[0];
+              goldInserts.push(row);
+              if (
+                row.savings_goal_id ||
+                row.linked_expense_id ||
+                row.linked_income_id
+              ) {
+                return {
+                  data: null,
+                  error: {
+                    code: '23503',
+                    message:
+                      'insert or update on table "gold_transactions" violates foreign key constraint "gold_transactions_linked_expense_id_fkey"',
+                  },
+                };
+              }
+              return {
+                data: {
+                  ...row,
+                  created_at: '2026-12-12T10:01:00.000Z',
+                  updated_at: '2026-12-12T10:01:00.000Z',
+                },
+                error: null,
+              };
+            }
+            if (table === 'gold_transactions' && state.op === 'update') {
+              goldUpdates.push(state.payload);
+              if (
+                state.payload.savings_goal_id ||
+                state.payload.linked_expense_id ||
+                state.payload.linked_income_id
+              ) {
+                return {
+                  data: null,
+                  error: {
+                    code: '23503',
+                    message:
+                      'insert or update on table "gold_transactions" violates foreign key constraint "gold_transactions_linked_income_id_fkey"',
+                  },
+                };
+              }
+              return {
+                data: {
+                  id: state.filters.id,
+                  user_id: 'u1',
+                  ...state.payload,
+                  created_at: '2026-12-12T10:02:00.000Z',
+                  updated_at: '2026-12-12T10:02:00.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const res = await flushOutbox('u1', mockFkClient);
+    expect(res.status).toBe('synced');
+    expect(res.flushedCount).toBe(3);
+    expect(res.remainingCount).toBe(0);
+    expect(res.conflicts).toEqual([
+      {
+        entity: 'foreign_key',
+        recordId: 'inc-fk-1',
+        resolution: 'cleared_deleted_reference',
+      },
+      {
+        entity: 'foreign_key',
+        recordId: 'gold-fk-1',
+        resolution: 'cleared_deleted_reference',
+      },
+      {
+        entity: 'gold_transaction',
+        recordId: 'gold-fk-2',
+        resolution: 'cleared_deleted_reference',
+      },
+    ]);
+
+    expect(incomeInserts).toHaveLength(2);
+    expect(incomeInserts[1].savings_goal_id).toBeNull();
+    expect(incomeInserts[1].linked_savings_expense_id).toBeNull();
+
+    expect(goldInserts).toHaveLength(2);
+    expect(goldInserts[1].savings_goal_id).toBeNull();
+    expect(goldInserts[1].linked_expense_id).toBeNull();
+    expect(goldInserts[1].linked_income_id).toBeNull();
+
+    expect(goldUpdates).toHaveLength(2);
+    expect(goldUpdates[1].savings_goal_id).toBeNull();
+    expect(goldUpdates[1].linked_expense_id).toBeNull();
+    expect(goldUpdates[1].linked_income_id).toBeNull();
+  });
+
+  it('serializes concurrent enqueueOutboxOp calls per userId without clobbering coalescing', async () => {
+    await Promise.all([
+      enqueueOutboxOp('u1', {
+        entity: 'expense',
+        action: 'create',
+        recordId: 'exp-concurrent',
+        payload: {
+          amount: 10,
+          currency: 'USD',
+          category: 'Food',
+          expense_date: '2026-12-12',
+          note: 'First',
+        },
+        clientUpdatedAt: '2026-12-12T10:00:00.000Z',
+      }),
+      enqueueOutboxOp('u1', {
+        entity: 'expense',
+        action: 'update',
+        recordId: 'exp-concurrent',
+        payload: { amount: 20, note: 'Second' },
+        clientUpdatedAt: '2026-12-12T10:00:01.000Z',
+      }),
+      enqueueOutboxOp('u1', {
+        entity: 'expense',
+        action: 'update',
+        recordId: 'exp-concurrent',
+        payload: { amount: 30, note: 'Third' },
+        clientUpdatedAt: '2026-12-12T10:00:02.000Z',
+      }),
+    ]);
+
+    const ops = await getOutboxOps('u1');
+    expect(ops).toHaveLength(1);
+    expect(ops[0].action).toBe('create');
+    expect(ops[0].payload.amount).toBe(30);
+    expect(ops[0].payload.note).toBe('Third');
+    expect(ops[0].revision).toBe(3);
+  });
+
+  it('does not lose an edit or delete enqueued while flushOutbox is awaiting a slow Supabase create', async () => {
+    // 1. Edit enqueued mid-flight during slow create
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'create',
+      recordId: 'exp-race-edit',
+      payload: {
+        amount: 15,
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-12',
+        note: 'Initial offline',
+      },
+      clientUpdatedAt: '2026-12-12T10:00:00.000Z',
+    });
+
+    let resolveSlowInsert;
+    let insertStartedResolve;
+    const insertStarted = new Promise((r) => {
+      insertStartedResolve = r;
+    });
+    const serverRows = new Map();
+
+    const mockEditClient = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: async (state) => {
+            if (state.op === 'insert') {
+              insertStartedResolve();
+              await new Promise((r) => {
+                resolveSlowInsert = r;
+              });
+              const row = {
+                ...state.payload[0],
+                created_at: '2026-12-12T10:00:00.000Z',
+                updated_at: '2026-12-12T10:00:00.000Z',
+              };
+              serverRows.set(row.id, row);
+              return { data: row, error: null };
+            }
+            if (state.op === 'update') {
+              const existing = serverRows.get(state.filters.id) || {};
+              const updated = {
+                ...existing,
+                ...state.payload,
+                id: state.filters.id,
+                user_id: 'u1',
+                updated_at: '2026-12-12T10:01:00.000Z',
+              };
+              serverRows.set(updated.id, updated);
+              return { data: updated, error: null };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const flushPromise = flushOutbox('u1', mockEditClient);
+    await insertStarted;
+
+    // Enqueue edit while the create request is still awaiting Supabase
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'update',
+      recordId: 'exp-race-edit',
+      payload: {
+        amount: 42,
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-12',
+        note: 'Edited mid-flight',
+      },
+      clientUpdatedAt: '2026-12-12T10:01:00.000Z',
+    });
+
+    // Both the in-flight create and the new update must exist separately
+    expect(await getOutboxOps('u1')).toHaveLength(2);
+
+    resolveSlowInsert();
+    const editFlushRes = await flushPromise;
+
+    expect(editFlushRes.status).toBe('synced');
+    expect(editFlushRes.flushedCount).toBe(2);
+    expect(editFlushRes.remainingCount).toBe(0);
+    expect(await getOutboxOps('u1')).toHaveLength(0);
+    expect(serverRows.get('exp-race-edit')).toMatchObject({
+      amount: 42,
+      note: 'Edited mid-flight',
+    });
+
+    // 2. Delete enqueued mid-flight during slow create
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'create',
+      recordId: 'exp-race-delete',
+      payload: {
+        amount: 99,
+        currency: 'USD',
+        category: 'Shopping',
+        expense_date: '2026-12-12',
+        note: 'Delete me mid-flight',
+      },
+      clientUpdatedAt: '2026-12-12T10:02:00.000Z',
+    });
+
+    let resolveSlowDelInsert;
+    let delInsertStartedResolve;
+    const delInsertStarted = new Promise((r) => {
+      delInsertStartedResolve = r;
+    });
+    const deleteServerRows = new Map();
+
+    const mockDeleteClient = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: async (state) => {
+            if (state.op === 'insert') {
+              delInsertStartedResolve();
+              await new Promise((r) => {
+                resolveSlowDelInsert = r;
+              });
+              const row = {
+                ...state.payload[0],
+                created_at: '2026-12-12T10:02:00.000Z',
+                updated_at: '2026-12-12T10:02:00.000Z',
+              };
+              deleteServerRows.set(row.id, row);
+              return { data: row, error: null };
+            }
+            if (state.op === 'delete') {
+              deleteServerRows.delete(state.filters.id);
+              return { data: null, error: null };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const delFlushPromise = flushOutbox('u1', mockDeleteClient);
+    await delInsertStarted;
+
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'delete',
+      recordId: 'exp-race-delete',
+      clientUpdatedAt: '2026-12-12T10:03:00.000Z',
+    });
+
+    expect(await getOutboxOps('u1')).toHaveLength(2);
+
+    resolveSlowDelInsert();
+    const delFlushRes = await delFlushPromise;
+
+    expect(delFlushRes.status).toBe('synced');
+    expect(delFlushRes.flushedCount).toBe(2);
+    expect(delFlushRes.remainingCount).toBe(0);
+    expect(await getOutboxOps('u1')).toHaveLength(0);
+    expect(deleteServerRows.has('exp-race-delete')).toBe(false);
+  });
+
+  it('does not drop a newer user_settings upsert enqueued while flushOutbox is awaiting a slow save', async () => {
+    const baseSettings = {
+      display_currency: 'USD',
+      exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+      monthly_savings_goal: 0,
+      monthly_savings_goal_currency: 'USD',
+      monthly_spending_budget: 0,
+      monthly_spending_budget_currency: 'USD',
+      spending_budget_config: { period_type: 'monthly', start_date: null, end_date: null },
+      spending_budget_entries: [],
+      custom_categories: [],
+      gold_settings: { target_yway: 128, prices_by_purity: {} },
+      updated_at: '2026-12-12T09:00:00.000Z',
+    };
+
+    await enqueueOutboxOp('u1', {
+      entity: 'user_settings',
+      action: 'upsert',
+      payload: {
+        ...baseSettings,
+        display_currency: 'SGD',
+        updated_at: '2026-12-12T10:00:00.000Z',
+      },
+      baseData: baseSettings,
+      changedKeys: ['display_currency'],
+      clientUpdatedAt: '2026-12-12T10:00:00.000Z',
+    });
+
+    let remoteSettings = { ...baseSettings };
+    let upsertCount = 0;
+    let firstUpsertStartedResolve;
+    const firstUpsertStarted = new Promise((r) => {
+      firstUpsertStartedResolve = r;
+    });
+    let resolveFirstUpsert;
+
+    const mockSettingsClient = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: async (state) => {
+            if (state.op === 'select') {
+              return { data: remoteSettings, error: null };
+            }
+            if (state.op === 'upsert') {
+              upsertCount += 1;
+              if (upsertCount === 1) {
+                firstUpsertStartedResolve();
+                await new Promise((r) => {
+                  resolveFirstUpsert = r;
+                });
+              }
+              remoteSettings = {
+                ...state.payload,
+                updated_at:
+                  upsertCount === 1
+                    ? '2026-12-12T10:00:05.000Z'
+                    : '2026-12-12T10:05:05.000Z',
+              };
+              return { data: remoteSettings, error: null };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const flushPromise = flushOutbox('u1', mockSettingsClient);
+    await firstUpsertStarted;
+
+    // Enqueue newer settings change while the first upsert is still in flight
+    await enqueueOutboxOp('u1', {
+      entity: 'user_settings',
+      action: 'upsert',
+      payload: {
+        ...baseSettings,
+        display_currency: 'MMK',
+        updated_at: '2026-12-12T10:05:00.000Z',
+      },
+      baseData: baseSettings,
+      changedKeys: ['display_currency'],
+      clientUpdatedAt: '2026-12-12T10:05:00.000Z',
+    });
+
+    expect(await getOutboxOps('u1')).toHaveLength(2);
+
+    resolveFirstUpsert();
+    const res = await flushPromise;
+
+    expect(res.status).toBe('synced');
+    expect(res.flushedCount).toBe(2);
+    expect(res.remainingCount).toBe(0);
+    expect(upsertCount).toBe(2);
+    expect(res.updatedSettings.display_currency).toBe('MMK');
+    expect(remoteSettings.display_currency).toBe('MMK');
+    expect(await getOutboxOps('u1')).toHaveLength(0);
+  });
 });

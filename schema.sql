@@ -779,7 +779,18 @@ create policy "expenses_insert_own"
   on public.expenses
   for insert
   to authenticated
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and (
+      savings_goal_id is null
+      or exists (
+        select 1
+        from public.savings_goals g
+        where g.id = savings_goal_id
+          and g.user_id = (select auth.uid())
+      )
+    )
+  );
 
 drop policy if exists "expenses_update_own" on public.expenses;
 create policy "expenses_update_own"
@@ -787,7 +798,18 @@ create policy "expenses_update_own"
   for update
   to authenticated
   using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and (
+      savings_goal_id is null
+      or exists (
+        select 1
+        from public.savings_goals g
+        where g.id = savings_goal_id
+          and g.user_id = (select auth.uid())
+      )
+    )
+  );
 
 drop policy if exists "expenses_delete_own" on public.expenses;
 create policy "expenses_delete_own"
@@ -839,7 +861,27 @@ create policy "incomes_insert_own"
   on public.incomes
   for insert
   to authenticated
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and (
+      savings_goal_id is null
+      or exists (
+        select 1
+        from public.savings_goals g
+        where g.id = savings_goal_id
+          and g.user_id = (select auth.uid())
+      )
+    )
+    and (
+      linked_savings_expense_id is null
+      or exists (
+        select 1
+        from public.expenses e
+        where e.id = linked_savings_expense_id
+          and e.user_id = (select auth.uid())
+      )
+    )
+  );
 
 drop policy if exists "incomes_update_own" on public.incomes;
 create policy "incomes_update_own"
@@ -847,7 +889,27 @@ create policy "incomes_update_own"
   for update
   to authenticated
   using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and (
+      savings_goal_id is null
+      or exists (
+        select 1
+        from public.savings_goals g
+        where g.id = savings_goal_id
+          and g.user_id = (select auth.uid())
+      )
+    )
+    and (
+      linked_savings_expense_id is null
+      or exists (
+        select 1
+        from public.expenses e
+        where e.id = linked_savings_expense_id
+          and e.user_id = (select auth.uid())
+      )
+    )
+  );
 
 drop policy if exists "incomes_delete_own" on public.incomes;
 create policy "incomes_delete_own"
@@ -869,7 +931,36 @@ create policy "gold_transactions_insert_own"
   on public.gold_transactions
   for insert
   to authenticated
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and (
+      savings_goal_id is null
+      or exists (
+        select 1
+        from public.savings_goals g
+        where g.id = savings_goal_id
+          and g.user_id = (select auth.uid())
+      )
+    )
+    and (
+      linked_expense_id is null
+      or exists (
+        select 1
+        from public.expenses e
+        where e.id = linked_expense_id
+          and e.user_id = (select auth.uid())
+      )
+    )
+    and (
+      linked_income_id is null
+      or exists (
+        select 1
+        from public.incomes i
+        where i.id = linked_income_id
+          and i.user_id = (select auth.uid())
+      )
+    )
+  );
 
 drop policy if exists "gold_transactions_update_own" on public.gold_transactions;
 create policy "gold_transactions_update_own"
@@ -877,7 +968,36 @@ create policy "gold_transactions_update_own"
   for update
   to authenticated
   using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and (
+      savings_goal_id is null
+      or exists (
+        select 1
+        from public.savings_goals g
+        where g.id = savings_goal_id
+          and g.user_id = (select auth.uid())
+      )
+    )
+    and (
+      linked_expense_id is null
+      or exists (
+        select 1
+        from public.expenses e
+        where e.id = linked_expense_id
+          and e.user_id = (select auth.uid())
+      )
+    )
+    and (
+      linked_income_id is null
+      or exists (
+        select 1
+        from public.incomes i
+        where i.id = linked_income_id
+          and i.user_id = (select auth.uid())
+      )
+    )
+  );
 
 drop policy if exists "gold_transactions_delete_own" on public.gold_transactions;
 create policy "gold_transactions_delete_own"
