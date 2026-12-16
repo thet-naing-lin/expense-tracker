@@ -99,7 +99,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
 
 ### Step 2.2: Split `src/lib/syncEngine.js` (1,024 lines)
 
-- [ ] **Step 2.2: Separate conflict merge logic from outbox flush orchestration**
+- [x] **Step 2.2: Separate conflict merge logic from outbox flush orchestration**
   - **Target files:** `src/lib/syncEngine.js`, new `src/lib/sync/conflictMerge.js`, new `src/lib/sync/outboxProcessor.js`
   - **Tasks:**
     - Move error classifiers (`isNavigatorOnline`, `isNetworkError`, `isAuthError`, `isNotFoundError`, `isDuplicateKeyError`, `isForeignKeyError`), `mergeUserSettings`, `overlayPendingOpsOnSnapshot`, and `createDefaultSettingsSnapshot` into `src/lib/sync/conflictMerge.js`.
