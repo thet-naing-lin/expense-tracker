@@ -100,19 +100,29 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 ├── .env.example                # Environment variable template
 ├── vercel.json                 # SPA rewrite rule for Vercel hosting
 ├── src/
-│   ├── App.jsx                 # Root layout, lazy modal orchestration, & tab state
-│   ├── hooks/                  # Auth/sync & domain mutation hooks
+│   ├── App.jsx                 # Root auth gate, status banners, & dashboard layout
+│   ├── hooks/                  # Auth/sync, workspace filters/derived data, modal & mutation hooks
+│   │   └── sync/               # Session auth & optimistic hybrid write hooks
 │   ├── lib/
 │   │   ├── constants.js        # Supported currencies, categories, defaults
 │   │   ├── currency.js         # Cross-currency conversion & formatting
-│   │   ├── expenses.js         # Filtering, stats, CSV/JSON export & import
+│   │   ├── expenses.js         # Domain barrel re-export (date, income, budget, stats, export/import)
+│   │   ├── domain/             # Pure calculation, budget engine, & backup modules
 │   │   ├── gold.js             # Myanmar gold units, purity valuation & P/L
-│   │   ├── expenseService.js   # Supabase CRUD, clear data & account deletion
+│   │   ├── expenseService.js   # Supabase repository barrel re-export
+│   │   ├── services/           # Sanitizers, CRUD helpers, & domain repositories
 │   │   ├── offlineDb.js        # IndexedDB snapshots & offline outbox
-│   │   ├── syncEngine.js       # Multi-device sync & 3-way settings merge
+│   │   ├── syncEngine.js       # Multi-device sync barrel re-export
+│   │   ├── sync/               # Conflict merging & outbox flush orchestration
 │   │   ├── workspaceUtils.js   # Sorting, income-link sync, & budget helpers
-│   │   ├── i18n.js             # EN / MY / ZH translations
+│   │   ├── i18n.js             # EN / MY / ZH translation entry point
+│   │   ├── locales/            # Split locale dictionaries (en, my, zh)
 │   │   └── supabaseClient.js   # Supabase browser client initialization
 │   └── components/             # Mobile-first UI components & lazy-loaded modals
+│       ├── budget/             # Budget modal form helpers, cycle selector & entry list
+│       ├── expenses/           # Expense row cards/rows & modal savings sub-form
+│       ├── export/             # Backup Export & Import tab panels
+│       ├── gold/               # Kyat/Pae/Yway ↔ Gram weight & purity inputs
+│       └── header/             # Accessible menu keyboard hook, account & mobile menus
 └── src/test/                   # Vitest unit & integration test suites
 ```
