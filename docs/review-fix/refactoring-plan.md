@@ -161,7 +161,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` (`AccessibilityControls.test.jsx`, `ModalStatePreservation.test.jsx`, `GoldVault.test.jsx`) and `npm run build`.
   - **Suggested commit:** `refactor(gold): extract GoldWeightInputs from GoldTransactionModal`
 
-- [ ] **Step 4.2: Split `src/components/MonthlyBudgetModal.jsx` (869 lines)**
+- [x] **Step 4.2: Split `src/components/MonthlyBudgetModal.jsx` (869 lines)**
   - **Target files:** `src/components/MonthlyBudgetModal.jsx`, new `src/components/budget/budgetModalForm.js`
   - **Tasks:**
     - Move `buildMonthlyBudgetFormState`, period preview calculation, and payload builder helpers into `src/components/budget/budgetModalForm.js`.
