@@ -178,7 +178,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` (`App.test.jsx`, `AccessibilityControls.test.jsx`) and `npm run build`.
   - **Suggested commit:** `refactor(export): split ExportTabPanel and ImportTabPanel from ExportModal`
 
-- [ ] **Step 4.4: Split `src/components/ExpenseList.jsx` (777 lines)**
+- [x] **Step 4.4: Split `src/components/ExpenseList.jsx` (777 lines)**
   - **Target files:** `src/components/ExpenseList.jsx`, new `src/components/expenses/ExpenseRow.jsx`
   - **Tasks:**
     - Extract row-level formatting and meta badges (`renderIncomeSplitMeta`, `renderBudgetMeta`, `renderSavingsMeta`, inline delete confirmation, edit/delete actions) into `src/components/expenses/ExpenseRow.jsx`.
