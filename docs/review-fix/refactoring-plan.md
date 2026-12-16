@@ -56,7 +56,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` (including `src/test/BudgetBreakdownSection.test.jsx` and `src/test/expenses.test.js`) and `npm run build`.
   - **Suggested commit:** `refactor(domain): extract budgetEngine from expenses`
 
-- [ ] **Step 1.2c: Extract filtering, stats, and list merging**
+- [x] **Step 1.2c: Extract filtering, stats, and list merging**
   - **Target files:** `src/lib/expenses.js`, new `src/lib/domain/expenseStats.js`
   - **Tasks:**
     - Move entry classifiers (`isSavingsEntry`, `isBudgetEntry`, `isIncomeSplitEntry`, `getSavingsSource`, `getSignedSavingsAmount`), `buildBudgetListItems`, `mergeExpenseAndBudgetListItems`, `filterExpenses`, `calculateDashboardStats`, `calculateMonthlyComparison`, `calculateDailySpendingSummary`, `groupExpensesByDate`, and `calculateSavingsGoalsSummary` into `src/lib/domain/expenseStats.js`.
