@@ -194,7 +194,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` (`AccessibilityControls.test.jsx`, `App.test.jsx`) and `npm run build`.
   - **Suggested commit:** `refactor(header): extract menu navigation hook and desktop/mobile menus`
 
-- [ ] **Step 4.6 (Optional): Extract Savings fields in `src/components/ExpenseModal.jsx` (721 lines)**
+- [x] **Step 4.6 (Optional): Extract Savings fields in `src/components/ExpenseModal.jsx` (721 lines)**
   - **Target files:** `src/components/ExpenseModal.jsx`, new `src/components/expenses/SavingsFieldsSection.jsx`
   - **Tasks:**
     - Extract the `category === 'Savings'` sub-form (deposit/withdrawal toggle, monthly vs extra source, goal selector, and "also record expense" toggle) into `SavingsFieldsSection.jsx`.
