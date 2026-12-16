@@ -1,9 +1,4 @@
-import {
-  CURRENCY_CODES,
-  getCategoryMeta,
-  SAVINGS_GOAL_COLORS,
-  SPENDING_CATEGORIES,
-} from './constants.js';
+import { CURRENCY_CODES, SAVINGS_GOAL_COLORS } from './constants.js';
 import { convertAmount } from './currency.js';
 import {
   DEFAULT_GOLD_PURITY,
