@@ -12,95 +12,32 @@ import {
   normalizeGoldSettings,
 } from './gold.js';
 
-/**
- * Returns today's date as YYYY-MM-DD in the user's local timezone.
- */
-export function getTodayLocalDate(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+import {
+  addDaysToLocalDate,
+  diffLocalDays,
+  formatDateRangeLabel,
+  formatMonthLabel,
+  getCurrentYearMonth,
+  getTodayLocalDate,
+} from './domain/dateUtils.js';
 
-/**
- * Returns the current year-month as YYYY-MM in the user's local timezone.
- */
-export function getCurrentYearMonth(date = new Date()) {
-  return getTodayLocalDate(date).slice(0, 7);
-}
+export {
+  addDaysToLocalDate,
+  diffLocalDays,
+  formatDailyHeadingDate,
+  formatDateRangeLabel,
+  formatExpenseDate,
+  formatMonthLabel,
+  getAvailableMonths,
+  getCurrentYearMonth,
+  getTodayLocalDate,
+} from './domain/dateUtils.js';
 
-/**
- * Formats 'YYYY-MM' into a human-friendly month label like 'December 2026'.
- */
-export function formatMonthLabel(yearMonth, { short = false, locale = 'en-US' } = {}) {
-  if (!yearMonth || yearMonth === 'ALL') return 'All Months';
-  const [year, month] = yearMonth.split('-').map(Number);
-  if (!year || !month) return yearMonth;
-  const d = new Date(year, month - 1, 1);
-  return new Intl.DateTimeFormat(locale, {
-    month: short ? 'short' : 'long',
-    year: short ? '2-digit' : 'numeric',
-  }).format(d);
-}
-
-/**
- * Formats 'YYYY-MM-DD' into a clean readable date without UTC timezone shift.
- */
-export function formatExpenseDate(dateStr, locale = 'en-US') {
-  if (!dateStr) return '';
-  const [year, month, day] = dateStr.split('-').map(Number);
-  if (!year || !month || !day) return dateStr;
-  const d = new Date(year, month - 1, day);
-  return new Intl.DateTimeFormat(locale, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(d);
-}
-
-/**
- * Formats 'YYYY-MM-DD' with weekday (e.g., 'Thu, Dec 3, 2026') without UTC shift.
- */
-export function formatDailyHeadingDate(dateStr, locale = 'en-US') {
-  if (!dateStr) return '';
-  const [year, month, day] = dateStr.split('-').map(Number);
-  if (!year || !month || !day) return dateStr;
-  const d = new Date(year, month - 1, day);
-  return new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(d);
-}
-
-/**
- * Returns sorted (newest-first) unique YYYY-MM values across expenses plus current month.
- */
-export function getAvailableMonths(
-  expenses,
-  currentMonth = getCurrentYearMonth(),
-  incomes = [],
-  budgetEntries = []
-) {
-  const months = new Set([currentMonth]);
-  for (const exp of expenses) {
-    if (exp?.expense_date && exp.expense_date.length >= 7) {
-      months.add(exp.expense_date.slice(0, 7));
-    }
-  }
-  for (const inc of incomes) {
-    if (inc?.income_date && inc.income_date.length >= 7) {
-      months.add(inc.income_date.slice(0, 7));
-    }
-  }
-  for (const entry of budgetEntries) {
-    if (entry?.entry_date && entry.entry_date.length >= 7) {
-      months.add(entry.entry_date.slice(0, 7));
-    }
-  }
-  return Array.from(months).sort((a, b) => b.localeCompare(a));
-}
+export {
+  calculateIncomeStats,
+  filterIncomes,
+  reconcileIncomesWithLinkedExpenses,
+} from './domain/incomeUtils.js';
 
 export function isSavingsEntry(expense) {
   return expense?.category === 'Savings';
@@ -615,41 +552,6 @@ export function calculateMonthlyBudgetStatus(
   };
 }
 
-/**
- * Adds (or subtracts) calendar days from a YYYY-MM-DD date string in local time.
- */
-export function addDaysToLocalDate(dateStr, deltaDays) {
-  const [y, m, d] = String(dateStr || '').split('-').map(Number);
-  if (!y || !m || !d) return getTodayLocalDate();
-  return getTodayLocalDate(new Date(y, m - 1, d + deltaDays));
-}
-
-/**
- * Returns whole calendar day difference (endStr - startStr) safe across DST.
- */
-export function diffLocalDays(startStr, endStr) {
-  const [sy, sm, sd] = String(startStr || '').split('-').map(Number);
-  const [ey, em, ed] = String(endStr || '').split('-').map(Number);
-  if (!sy || !sm || !sd || !ey || !em || !ed) return 0;
-  const startUtc = Date.UTC(sy, sm - 1, sd);
-  const endUtc = Date.UTC(ey, em - 1, ed);
-  return Math.round((endUtc - startUtc) / 86400000);
-}
-
-/**
- * Formats a short date range such as "Dec 1 – Dec 14".
- */
-export function formatDateRangeLabel(startStr, endStr, locale = 'en-US') {
-  const fmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
-  const parse = (s) => {
-    const [y, m, d] = String(s || '').split('-').map(Number);
-    return y && m && d ? new Date(y, m - 1, d) : null;
-  };
-  const sObj = parse(startStr);
-  const eObj = parse(endStr);
-  if (!sObj || !eObj) return `${startStr} – ${endStr}`;
-  return `${fmt.format(sObj)} – ${fmt.format(eObj)}`;
-}
 
 /**
  * Resolves the active budget window { periodType, startDate, endDate, totalDays }
@@ -2096,161 +1998,6 @@ export function buildExpensesJSON(
   return JSON.stringify(payload, null, 2);
 }
 
-/**
- * Computes summary metrics for received income & allocations in the active display currency.
- */
-export function calculateIncomeStats(
-  incomes = [],
-  displayCurrency,
-  exchangeRates,
-  currentMonth = getCurrentYearMonth()
-) {
-  let allTimeReceived = 0;
-  let allTimeSavedSplit = 0;
-  let allTimeSpendingSplit = 0;
-  let allTimeCount = 0;
-
-  let thisMonthReceived = 0;
-  let thisMonthSavedSplit = 0;
-  let thisMonthSpendingSplit = 0;
-  let thisMonthCount = 0;
-
-  for (const inc of incomes) {
-    if (!inc) continue;
-    const totalConverted = convertAmount(
-      inc.amount,
-      inc.currency,
-      displayCurrency,
-      exchangeRates
-    );
-    const savedConverted = convertAmount(
-      inc.saved_amount || 0,
-      inc.currency,
-      displayCurrency,
-      exchangeRates
-    );
-    const spendingConverted = convertAmount(
-      inc.spending_amount || 0,
-      inc.currency,
-      displayCurrency,
-      exchangeRates
-    );
-
-    allTimeReceived += totalConverted;
-    allTimeSavedSplit += savedConverted;
-    allTimeSpendingSplit += spendingConverted;
-    allTimeCount += 1;
-
-    if (inc.income_date && inc.income_date.startsWith(currentMonth)) {
-      thisMonthReceived += totalConverted;
-      thisMonthSavedSplit += savedConverted;
-      thisMonthSpendingSplit += spendingConverted;
-      thisMonthCount += 1;
-    }
-  }
-
-  return {
-    allTimeReceived,
-    allTimeSavedSplit,
-    allTimeSpendingSplit,
-    allTimeUnallocated: Math.max(
-      0,
-      allTimeReceived - allTimeSavedSplit - allTimeSpendingSplit
-    ),
-    allTimeCount,
-    thisMonthReceived,
-    thisMonthSavedSplit,
-    thisMonthSpendingSplit,
-    thisMonthUnallocated: Math.max(
-      0,
-      thisMonthReceived - thisMonthSavedSplit - thisMonthSpendingSplit
-    ),
-    thisMonthCount,
-  };
-}
-
-/**
- * Filters income records by month ('ALL' or 'YYYY-MM') and note/source search.
- */
-export function filterIncomes(incomes = [], { month = 'ALL', search = '' } = {}) {
-  const q = search.trim().toLowerCase();
-  return incomes.filter((inc) => {
-    if (month && month !== 'ALL') {
-      if (!inc?.income_date || !inc.income_date.startsWith(month)) {
-        return false;
-      }
-    }
-    if (q) {
-      const sourceText = String(inc?.source || '').toLowerCase();
-      const noteText = String(inc?.note || '').toLowerCase();
-      if (!sourceText.includes(q) && !noteText.includes(q)) {
-        return false;
-      }
-    }
-    return true;
-  });
-}
-
-/**
- * Reconciles income split metadata (savings goal, savings source, and saved amount)
- * against any linked Savings deposit in `expenses`, ensuring UI and edit modals reflect
- * edits made directly to the linked deposit.
- */
-export function reconcileIncomesWithLinkedExpenses(incomes = [], expenses = []) {
-  if (!Array.isArray(incomes) || incomes.length === 0) return incomes;
-  if (!Array.isArray(expenses) || expenses.length === 0) return incomes;
-
-  const expenseById = new Map(
-    expenses.filter((exp) => exp?.id).map((exp) => [exp.id, exp])
-  );
-  let changed = false;
-
-  const next = incomes.map((inc) => {
-    const linkedId = inc?.linked_savings_expense_id;
-    if (!linkedId) return inc;
-    const linkedExp = expenseById.get(linkedId);
-    if (
-      !linkedExp ||
-      linkedExp.category !== 'Savings' ||
-      linkedExp.savings_type === 'withdrawal'
-    ) {
-      return inc;
-    }
-
-    const nextGoalId = linkedExp.savings_goal_id || null;
-    const nextSource =
-      linkedExp.savings_source === 'monthly' ? 'monthly' : 'extra';
-    const linkedAmt = Number(linkedExp.amount || 0);
-    const spendingAmt = Number(inc.spending_amount || 0);
-    const totalAmt = Number(inc.amount || 0);
-    const currentSavedAmt = Number(inc.saved_amount || 0);
-    const nextSavedAmt =
-      linkedExp.currency === inc.currency &&
-      Number.isFinite(linkedAmt) &&
-      linkedAmt > 0 &&
-      linkedAmt + spendingAmt <= totalAmt + 0.0001
-        ? Number(linkedAmt.toFixed(4))
-        : currentSavedAmt;
-
-    if (
-      (inc.savings_goal_id || null) === nextGoalId &&
-      inc.savings_source === nextSource &&
-      currentSavedAmt === nextSavedAmt
-    ) {
-      return inc;
-    }
-
-    changed = true;
-    return {
-      ...inc,
-      savings_goal_id: nextGoalId,
-      savings_source: nextSource,
-      saved_amount: nextSavedAmt,
-    };
-  });
-
-  return changed ? next : incomes;
-}
 
 /**
  * Triggers a browser download for CSV/JSON backups.

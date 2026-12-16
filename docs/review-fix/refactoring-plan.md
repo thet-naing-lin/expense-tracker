@@ -39,7 +39,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
 
 ### Step 1.2: Split `src/lib/expenses.js` (3,128 lines) into domain modules with a barrel re-export
 
-- [ ] **Step 1.2a: Extract date helpers and income utilities**
+- [x] **Step 1.2a: Extract date helpers and income utilities**
   - **Target files:** `src/lib/expenses.js`, new `src/lib/domain/dateUtils.js`, new `src/lib/domain/incomeUtils.js`
   - **Tasks:**
     - Move `getTodayLocalDate`, `getCurrentYearMonth`, `formatMonthLabel`, `formatExpenseDate`, `formatDailyHeadingDate`, `getAvailableMonths`, `addDaysToLocalDate`, `diffLocalDays`, and `formatDateRangeLabel` into `src/lib/domain/dateUtils.js`.
