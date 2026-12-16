@@ -3,9 +3,6 @@ import {
   lazy,
   useCallback,
   useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
   useState,
 } from 'react';
 import {
@@ -83,26 +80,14 @@ import { useAuthAndSync } from './hooks/useAuthAndSync.js';
 import { useExpenseAndGoalMutations } from './hooks/useExpenseAndGoalMutations.js';
 import { useGoldMutations } from './hooks/useGoldMutations.js';
 import { useIncomeMutations } from './hooks/useIncomeMutations.js';
+import { useModalRegistry } from './hooks/useModalRegistry.js';
 import { useSettingsAndBudgetMutations } from './hooks/useSettingsAndBudgetMutations.js';
-import { getKnownCategoryNames } from './lib/constants.js';
+import { useWorkspaceDerivedData } from './hooks/useWorkspaceDerivedData.js';
+import { useWorkspaceFilters } from './hooks/useWorkspaceFilters.js';
 import {
-  buildBudgetCycleHistory,
-  buildBudgetListItems,
-  calculateDailySpendingSummary,
-  calculateDashboardStats,
-  calculateIncomeStats,
-  calculateMonthlyComparison,
-  calculatePeriodBudgetBreakdown,
-  calculateSavingsGoalsSummary,
-  filterExpenses,
-  getAvailableMonths,
   getCurrentYearMonth,
   getTodayLocalDate,
-  mergeExpenseAndBudgetListItems,
-  reconcileIncomesWithLinkedExpenses,
-  reconcileOrphanedBudgetEntries,
 } from './lib/expenses.js';
-import { calculateGoldPortfolio } from './lib/gold.js';
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
@@ -152,54 +137,34 @@ function AppContent() {
   const { isMd: isMdViewport, isXl: isXlViewport } =
     useAnalyticsViewportMatch();
   const [theme, setTheme] = useState(getInitialTheme);
-
-  const [selectedMonth, setSelectedMonth] = useState('ALL');
-  const [selectedDate, setSelectedDate] = useState('ALL');
-  const [dailyMonth, setDailyMonth] = useState(() => getCurrentYearMonth());
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [selectedSavingsSource, setSelectedSavingsSource] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showBudgetInList, setShowBudgetInList] = useState(true);
-  const [activeTab, setActiveTab] = useState('expenses');
-  const [expenseScrollRequest, setExpenseScrollRequest] = useState(0);
-  const tabScrollPositionsRef = useRef({});
-  const pendingTabScrollRef = useRef(null);
-  const expenseSectionRef = useRef(null);
-
-  const [expenseModalOpen, setExpenseModalOpen] = useState(false);
-  const [editingExpense, setEditingExpense] = useState(null);
-  const [presetExpenseDraft, setPresetExpenseDraft] = useState(null);
-  const [selectedCategoryOverride, setSelectedCategoryOverride] = useState(null);
-
-  const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
-  const [categoriesOpenedFromExpense, setCategoriesOpenedFromExpense] =
-    useState(false);
-
-  const [goalModalOpen, setGoalModalOpen] = useState(false);
-  const [editingGoal, setEditingGoal] = useState(null);
-
-  const [monthlyGoalModalOpen, setMonthlyGoalModalOpen] = useState(false);
-
-  const [monthlyBudgetModalOpen, setMonthlyBudgetModalOpen] = useState(false);
-  const [endCycleModalOpen, setEndCycleModalOpen] = useState(false);
-  const [monthlyBudgetInitialMode, setMonthlyBudgetInitialMode] = useState('set');
-  const [monthlyBudgetPresetDate, setMonthlyBudgetPresetDate] = useState(null);
-  const [monthlyBudgetWeekRange, setMonthlyBudgetWeekRange] = useState(null);
-  const [monthlyBudgetInitialEntryId, setMonthlyBudgetInitialEntryId] =
-    useState(null);
-
-  const [currencyModalOpen, setCurrencyModalOpen] = useState(false);
-  const [exportModalOpen, setExportModalOpen] = useState(false);
-  const [exportModalTab, setExportModalTab] = useState('export');
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
-
-  const [incomeModalOpen, setIncomeModalOpen] = useState(false);
-  const [editingIncome, setEditingIncome] = useState(null);
-
-  const [goldTxModalOpen, setGoldTxModalOpen] = useState(false);
-  const [goldTxInitialType, setGoldTxInitialType] = useState('buy');
-  const [editingGoldTx, setEditingGoldTx] = useState(null);
-  const [goldSettingsModalOpen, setGoldSettingsModalOpen] = useState(false);
+  const filters = useWorkspaceFilters();
+  const {
+    selectedMonth,
+    setSelectedMonth,
+    selectedDate,
+    setSelectedDate,
+    setDailyMonth,
+    selectedCategory,
+    setSelectedCategory,
+    selectedSavingsSource,
+    setSelectedSavingsSource,
+    searchQuery,
+    setSearchQuery,
+    showBudgetInList,
+    setShowBudgetInList,
+    activeTab,
+    expenseSectionRef,
+    availableMonthsRef,
+    effectiveDailyMonth,
+    effectiveSavingsSource,
+    includeBudgetItems,
+    hasActiveFilters,
+    resetFilters,
+    handleClearFilters,
+    handleEnterDemoReset,
+    handleSelectTab,
+    handleNavigateToExpenseDay,
+  } = filters;
 
   const showConflictToast = useCallback(
     (conflicts) => {
@@ -228,22 +193,6 @@ function AppContent() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  const resetFilters = useCallback((nextDailyMonth = null) => {
-    setSelectedMonth('ALL');
-    setSelectedDate('ALL');
-    if (nextDailyMonth) {
-      setDailyMonth(nextDailyMonth);
-    }
-    setSelectedCategory('ALL');
-    setSelectedSavingsSource('ALL');
-    setSearchQuery('');
-  }, []);
-
-  const handleEnterDemoReset = useCallback((month) => {
-    setSelectedDate('ALL');
-    setDailyMonth(month);
-  }, []);
-
   const workspace = useAuthAndSync({
     t,
     showToast,
@@ -265,7 +214,6 @@ function AppContent() {
     activeUserId,
     activeUserEmail,
     expenses,
-    incomes,
     savingsGoals,
     goldTransactions,
     customCategories,
@@ -274,10 +222,7 @@ function AppContent() {
     exchangeRates,
     monthlySavingsGoal,
     monthlySavingsGoalCurrency,
-    monthlySpendingBudget,
-    monthlySpendingBudgetCurrency,
     spendingBudgetConfig,
-    spendingBudgetEntries,
     schemaNeedsUpdate,
     missingClientTimestamp,
     loadAccountData,
@@ -289,276 +234,91 @@ function AppContent() {
   const currentMonth = getCurrentYearMonth();
   const todayDate = getTodayLocalDate();
 
-  const reconciledIncomes = useMemo(
-    () => reconcileIncomesWithLinkedExpenses(incomes, expenses),
-    [incomes, expenses]
-  );
-
-  const reconciledBudgetEntries = useMemo(
-    () =>
-      reconcileOrphanedBudgetEntries(
-        spendingBudgetEntries,
-        spendingBudgetConfig,
-        todayDate
-      ),
-    [spendingBudgetEntries, spendingBudgetConfig, todayDate]
-  );
-
-  const availableMonths = useMemo(
-    () =>
-      getAvailableMonths(
-        expenses,
-        currentMonth,
-        reconciledIncomes,
-        reconciledBudgetEntries
-      ),
-    [expenses, currentMonth, reconciledIncomes, reconciledBudgetEntries]
-  );
-
-  const incomeStats = useMemo(
-    () =>
-      calculateIncomeStats(
-        reconciledIncomes,
-        displayCurrency,
-        exchangeRates,
-        currentMonth
-      ),
-    [reconciledIncomes, displayCurrency, exchangeRates, currentMonth]
-  );
-
-  const effectiveDailyMonth =
-    selectedMonth !== 'ALL' ? selectedMonth : dailyMonth;
-
-  const effectiveSavingsSource =
-    selectedCategory === 'Savings' ? selectedSavingsSource : 'ALL';
-
-  const dailyScopedExpenses = useMemo(
-    () =>
-      filterExpenses(expenses, {
-        category: selectedCategory,
-        savingsSource: effectiveSavingsSource,
-        search: searchQuery,
-      }),
-    [expenses, selectedCategory, effectiveSavingsSource, searchQuery]
-  );
-
-  const dailySummary = useMemo(
-    () =>
-      calculateDailySpendingSummary(
-        dailyScopedExpenses,
-        effectiveDailyMonth,
-        displayCurrency,
-        exchangeRates,
-        { locale, today: todayDate }
-      ),
-    [
-      dailyScopedExpenses,
-      effectiveDailyMonth,
-      displayCurrency,
-      exchangeRates,
-      locale,
-      todayDate,
-    ]
-  );
-
-  const filteredExpenses = useMemo(
-    () =>
-      filterExpenses(expenses, {
-        month: selectedMonth,
-        date: selectedDate,
-        category: selectedCategory,
-        savingsSource: effectiveSavingsSource,
-        search: searchQuery,
-      }),
-    [
-      expenses,
-      selectedMonth,
-      selectedDate,
-      selectedCategory,
-      effectiveSavingsSource,
-      searchQuery,
-    ]
-  );
-
-  const budgetListItems = useMemo(
-    () => buildBudgetListItems(reconciledBudgetEntries),
-    [reconciledBudgetEntries]
-  );
-
-  const includeBudgetItems =
-    selectedCategory === 'Budget' ||
-    (selectedCategory === 'ALL' && showBudgetInList);
-
-  const filteredBudgetListItems = useMemo(() => {
-    if (!includeBudgetItems || budgetListItems.length === 0) return [];
-    return filterExpenses(budgetListItems, {
-      month: selectedMonth,
-      date: selectedDate,
-      category: selectedCategory,
-      savingsSource: effectiveSavingsSource,
-      search: searchQuery,
-    });
-  }, [
-    includeBudgetItems,
+  const {
+    reconciledIncomes,
+    reconciledBudgetEntries,
+    availableMonths,
+    incomeStats,
+    dailySummary,
+    filteredExpenses,
     budgetListItems,
-    selectedMonth,
-    selectedDate,
-    selectedCategory,
-    effectiveSavingsSource,
-    searchQuery,
-  ]);
+    expenseListItems,
+    stats,
+    knownCategories,
+    monthlyComparison,
+    goalsSummary,
+    goldPortfolio,
+    budgetBreakdown,
+    budgetCycleHistory,
+    workspaceSettings,
+  } = useWorkspaceDerivedData({
+    workspace,
+    filters,
+    locale,
+    currentMonth,
+    todayDate,
+  });
+  availableMonthsRef.current = availableMonths;
 
-  const expenseListItems = useMemo(
-    () =>
-      mergeExpenseAndBudgetListItems(
-        filteredExpenses,
-        filteredBudgetListItems,
-        reconciledIncomes
-      ),
-    [filteredExpenses, filteredBudgetListItems, reconciledIncomes]
-  );
-
-  const hasActiveFilters =
-    selectedMonth !== 'ALL' ||
-    selectedDate !== 'ALL' ||
-    selectedCategory !== 'ALL' ||
-    effectiveSavingsSource !== 'ALL' ||
-    searchQuery.trim() !== '';
-
-  const stats = useMemo(
-    () =>
-      calculateDashboardStats(
-        expenses,
-        filteredExpenses,
-        displayCurrency,
-        exchangeRates,
-        currentMonth,
-        customCategories,
-        todayDate
-      ),
-    [
-      expenses,
-      filteredExpenses,
-      displayCurrency,
-      exchangeRates,
-      currentMonth,
-      customCategories,
-      todayDate,
-    ]
-  );
-
-  const knownCategories = useMemo(
-    () => getKnownCategoryNames(customCategories, expenses),
-    [customCategories, expenses]
-  );
-
-  const monthlyComparison = useMemo(
-    () =>
-      calculateMonthlyComparison(
-        expenses,
-        displayCurrency,
-        exchangeRates,
-        locale
-      ),
-    [expenses, displayCurrency, exchangeRates, locale]
-  );
-
-  const goalsSummary = useMemo(
-    () =>
-      calculateSavingsGoalsSummary(
-        savingsGoals,
-        expenses,
-        displayCurrency,
-        exchangeRates
-      ),
-    [savingsGoals, expenses, displayCurrency, exchangeRates]
-  );
-
-  const goldPortfolio = useMemo(
-    () =>
-      calculateGoldPortfolio(
-        goldTransactions,
-        goldSettings,
-        displayCurrency,
-        exchangeRates
-      ),
-    [goldTransactions, goldSettings, displayCurrency, exchangeRates]
-  );
-
-  const budgetBreakdown = useMemo(
-    () =>
-      calculatePeriodBudgetBreakdown({
-        allExpenses: expenses,
-        budgetConfig: spendingBudgetConfig,
-        budgetEntries: reconciledBudgetEntries,
-        legacyMonthlyBudget: monthlySpendingBudget,
-        legacyMonthlyBudgetCurrency: monthlySpendingBudgetCurrency,
-        displayCurrency,
-        exchangeRates,
-        today: todayDate,
-        locale,
-      }),
-    [
-      expenses,
-      spendingBudgetConfig,
-      reconciledBudgetEntries,
-      monthlySpendingBudget,
-      monthlySpendingBudgetCurrency,
-      displayCurrency,
-      exchangeRates,
-      todayDate,
-      locale,
-    ]
-  );
-
-  const budgetCycleHistory = useMemo(
-    () =>
-      buildBudgetCycleHistory({
-        allExpenses: expenses,
-        budgetConfig: spendingBudgetConfig,
-        budgetEntries: reconciledBudgetEntries,
-        displayCurrency,
-        exchangeRates,
-        today: todayDate,
-        locale,
-      }),
-    [
-      expenses,
-      spendingBudgetConfig,
-      reconciledBudgetEntries,
-      displayCurrency,
-      exchangeRates,
-      todayDate,
-      locale,
-    ]
-  );
-
-  const workspaceSettings = useMemo(
-    () => ({
-      display_currency: displayCurrency,
-      exchange_rates: exchangeRates,
-      monthly_savings_goal: monthlySavingsGoal,
-      monthly_savings_goal_currency: monthlySavingsGoalCurrency,
-      monthly_spending_budget: monthlySpendingBudget,
-      monthly_spending_budget_currency: monthlySpendingBudgetCurrency,
-      spending_budget_config: spendingBudgetConfig,
-      spending_budget_entries: reconciledBudgetEntries,
-      custom_categories: customCategories,
-      gold_settings: goldSettings,
-    }),
-    [
-      displayCurrency,
-      exchangeRates,
-      monthlySavingsGoal,
-      monthlySavingsGoalCurrency,
-      monthlySpendingBudget,
-      monthlySpendingBudgetCurrency,
-      spendingBudgetConfig,
-      reconciledBudgetEntries,
-      customCategories,
-      goldSettings,
-    ]
-  );
+  const {
+    expenseModalOpen,
+    setExpenseModalOpen,
+    editingExpense,
+    setEditingExpense,
+    presetExpenseDraft,
+    setPresetExpenseDraft,
+    selectedCategoryOverride,
+    setSelectedCategoryOverride,
+    categoriesModalOpen,
+    setCategoriesModalOpen,
+    categoriesOpenedFromExpense,
+    setCategoriesOpenedFromExpense,
+    goalModalOpen,
+    setGoalModalOpen,
+    editingGoal,
+    setEditingGoal,
+    monthlyGoalModalOpen,
+    setMonthlyGoalModalOpen,
+    monthlyBudgetModalOpen,
+    setMonthlyBudgetModalOpen,
+    endCycleModalOpen,
+    setEndCycleModalOpen,
+    monthlyBudgetInitialMode,
+    monthlyBudgetPresetDate,
+    setMonthlyBudgetPresetDate,
+    monthlyBudgetWeekRange,
+    setMonthlyBudgetWeekRange,
+    monthlyBudgetInitialEntryId,
+    setMonthlyBudgetInitialEntryId,
+    currencyModalOpen,
+    setCurrencyModalOpen,
+    exportModalOpen,
+    setExportModalOpen,
+    exportModalTab,
+    setExportModalTab,
+    accountModalOpen,
+    setAccountModalOpen,
+    incomeModalOpen,
+    setIncomeModalOpen,
+    editingIncome,
+    setEditingIncome,
+    goldTxModalOpen,
+    setGoldTxModalOpen,
+    goldTxInitialType,
+    editingGoldTx,
+    setEditingGoldTx,
+    goldSettingsModalOpen,
+    setGoldSettingsModalOpen,
+    handleOpenBuyGold,
+    handleOpenSellGold,
+    handleEditGoldTx,
+    handleOpenGoldSettings,
+    handleOpenBudgetModal,
+    handleEditBudgetEntryFromList,
+    handleOpenAddModal,
+    handleOpenEditModal,
+    handleOpenIncomeModal,
+  } = useModalRegistry({ reconciledIncomes });
 
   const shouldMountCharts =
     activeTab === 'analytics' ||
@@ -674,144 +434,6 @@ function AppContent() {
     setAccountModalOpen,
     onResetFilters: resetFilters,
   });
-
-  const handleOpenBuyGold = useCallback(() => {
-    setEditingGoldTx(null);
-    setGoldTxInitialType('buy');
-    setGoldTxModalOpen(true);
-  }, []);
-
-  const handleOpenSellGold = useCallback(() => {
-    setEditingGoldTx(null);
-    setGoldTxInitialType('sell');
-    setGoldTxModalOpen(true);
-  }, []);
-
-  const handleEditGoldTx = useCallback((tx) => {
-    setEditingGoldTx(tx);
-    setGoldTxInitialType(tx.tx_type || 'buy');
-    setGoldTxModalOpen(true);
-  }, []);
-
-  const handleOpenGoldSettings = useCallback(() => {
-    setGoldSettingsModalOpen(true);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (pendingTabScrollRef.current === null) return;
-    const targetY = pendingTabScrollRef.current;
-    pendingTabScrollRef.current = null;
-    if (typeof window !== 'undefined' && window.scrollY !== targetY) {
-      window.scrollTo({ top: targetY, behavior: 'auto' });
-    }
-  }, [activeTab]);
-
-  useLayoutEffect(() => {
-    if (expenseScrollRequest === 0) return;
-    const el = expenseSectionRef.current;
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [expenseScrollRequest]);
-
-  function handleSelectTab(nextTab) {
-    if (typeof window === 'undefined') {
-      setActiveTab(nextTab);
-      return;
-    }
-
-    if (nextTab === activeTab) {
-      tabScrollPositionsRef.current[activeTab] = 0;
-      if (window.scrollY > 0) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
-    }
-
-    tabScrollPositionsRef.current[activeTab] = window.scrollY;
-    pendingTabScrollRef.current = tabScrollPositionsRef.current[nextTab] ?? 0;
-    setActiveTab(nextTab);
-  }
-
-  function handleNavigateToExpenseDay(date) {
-    if (!date) return;
-    const targetMonth = date.slice(0, 7);
-    if (selectedMonth !== 'ALL' && selectedMonth !== targetMonth) {
-      setSelectedMonth(availableMonths.includes(targetMonth) ? targetMonth : 'ALL');
-    }
-    if (availableMonths.includes(targetMonth)) {
-      setDailyMonth(targetMonth);
-    }
-    setSelectedDate(date);
-    setSelectedCategory('ALL');
-    setSelectedSavingsSource('ALL');
-    setSearchQuery('');
-    if (activeTab !== 'expenses' && activeTab !== 'all') {
-      if (typeof window !== 'undefined') {
-        tabScrollPositionsRef.current[activeTab] = window.scrollY;
-      }
-      pendingTabScrollRef.current = null;
-      setActiveTab('expenses');
-    }
-    setExpenseScrollRequest((prev) => prev + 1);
-  }
-
-  function handleOpenBudgetModal(
-    initialMode = 'set',
-    presetDate = null,
-    weekRange = null,
-    entryId = null
-  ) {
-    setMonthlyBudgetInitialMode(initialMode);
-    setMonthlyBudgetPresetDate(presetDate);
-    setMonthlyBudgetWeekRange(weekRange);
-    setMonthlyBudgetInitialEntryId(entryId);
-    setMonthlyBudgetModalOpen(true);
-  }
-
-  function handleEditBudgetEntryFromList(budgetListItem) {
-    const entryId = budgetListItem?.budget_entry_id;
-    if (!entryId) return;
-    if (entryId.startsWith('budget-inc-')) {
-      const linkedIncome = reconciledIncomes.find(
-        (inc) => inc.linked_budget_entry_id === entryId
-      );
-      if (linkedIncome) {
-        handleOpenIncomeModal(linkedIncome);
-        return;
-      }
-    }
-    handleOpenBudgetModal('add', budgetListItem.expense_date, null, entryId);
-  }
-
-  function handleClearFilters() {
-    resetFilters();
-  }
-
-  function handleOpenAddModal(preset = null) {
-    setEditingExpense(null);
-    setSelectedCategoryOverride(null);
-    setPresetExpenseDraft(preset && !preset.nativeEvent ? preset : null);
-    setExpenseModalOpen(true);
-  }
-
-  function handleOpenEditModal(expense) {
-    setEditingExpense(expense);
-    setSelectedCategoryOverride(null);
-    setPresetExpenseDraft(null);
-    setExpenseModalOpen(true);
-  }
-
-  function handleOpenIncomeModal(income = null) {
-    if (income && !income.nativeEvent) {
-      const reconciled =
-        reconciledIncomes.find((item) => item.id === income.id) || income;
-      setEditingIncome(reconciled);
-    } else {
-      setEditingIncome(null);
-    }
-    setIncomeModalOpen(true);
-  }
 
   if (authLoading) {
     return (

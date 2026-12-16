@@ -133,7 +133,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
 
 ### Step 3.3: Slim down `src/App.jsx` (1,531 lines)
 
-- [ ] **Step 3.3a: Extract `useWorkspaceFilters`, `useWorkspaceDerivedData`, and `useModalRegistry`**
+- [x] **Step 3.3a: Extract `useWorkspaceFilters`, `useWorkspaceDerivedData`, and `useModalRegistry`**
   - **Target files:** `src/App.jsx`, new `src/hooks/useWorkspaceFilters.js`, new `src/hooks/useWorkspaceDerivedData.js`, new `src/hooks/useModalRegistry.js`
   - **Tasks:**
     - Move filter state (`selectedMonth`, `selectedDate`, `dailyMonth`, `selectedCategory`, `selectedSavingsSource`, `searchQuery`, `showBudgetInList`), `activeTab`, scroll restoration refs/effects, `handleSelectTab`, `handleNavigateToExpenseDay`, and `resetFilters` into `src/hooks/useWorkspaceFilters.js`.
