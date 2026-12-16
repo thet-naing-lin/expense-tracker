@@ -48,7 +48,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` and `npm run build`.
   - **Suggested commit:** `refactor(domain): extract dateUtils and incomeUtils from expenses`
 
-- [ ] **Step 1.2b: Extract budget cycle engine**
+- [x] **Step 1.2b: Extract budget cycle engine**
   - **Target files:** `src/lib/expenses.js`, new `src/lib/domain/budgetEngine.js`
   - **Tasks:**
     - Move `calculateMonthlyBudgetStatus`, `resolveActiveBudgetPeriod`, `resolveTargetBudgetCycleForDate`, `reconcileOrphanedBudgetEntries`, `passesCycleTimestampBounds`, `filterBudgetEntriesForCycle`, `filterExpensesForCycle`, `sumBudgetEntriesInPeriod`, `calculatePeriodBudgetBreakdown`, and `buildBudgetCycleHistory` into `src/lib/domain/budgetEngine.js`.
