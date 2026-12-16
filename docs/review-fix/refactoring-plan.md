@@ -169,7 +169,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` (`ModalStatePreservation.test.jsx`, `BudgetBreakdownSection.test.jsx`) and `npm run build`.
   - **Suggested commit:** `refactor(budget): extract budgetModalForm helpers from MonthlyBudgetModal`
 
-- [ ] **Step 4.3: Split `src/components/ExportModal.jsx` (778 lines)**
+- [x] **Step 4.3: Split `src/components/ExportModal.jsx` (778 lines)**
   - **Target files:** `src/components/ExportModal.jsx`, new `src/components/export/ExportTabPanel.jsx`, new `src/components/export/ImportTabPanel.jsx`
   - **Tasks:**
     - Extract the Export tab panel (CSV/JSON scope and download actions) into `ExportTabPanel.jsx`.
