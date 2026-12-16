@@ -186,7 +186,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` (`App.test.jsx`, `AppHybrid.test.jsx`) and `npm run build`.
   - **Suggested commit:** `refactor(expenses): extract ExpenseRow from ExpenseList`
 
-- [ ] **Step 4.5: Split `src/components/Header.jsx` (722 lines)**
+- [x] **Step 4.5: Split `src/components/Header.jsx` (722 lines)**
   - **Target files:** `src/components/Header.jsx`, new `src/components/header/useMenuNavigation.js`, new `src/components/header/DesktopAccountMenu.jsx`, new `src/components/header/MobileNavDrawer.jsx`
   - **Tasks:**
     - Extract shared keyboard navigation (`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`/`Home`/`End`/`Tab`/`Escape`) and outside-click closing into `useMenuNavigation.js`.
