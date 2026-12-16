@@ -87,7 +87,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` (`src/test/expenseService.test.js`, `src/test/expenses.test.js`) and `npm run build`.
   - **Suggested commit:** `refactor(services): extract sanitizers and shared CRUD fallback helpers`
 
-- [ ] **Step 2.1b: Split repositories by domain (`expenseRepo`, `ledgerRepo`, `settingsAccountRepo`)**
+- [x] **Step 2.1b: Split repositories by domain (`expenseRepo`, `ledgerRepo`, `settingsAccountRepo`)**
   - **Target files:** `src/lib/expenseService.js`, new `src/lib/services/expenseRepo.js`, new `src/lib/services/ledgerRepo.js`, new `src/lib/services/settingsAccountRepo.js`
   - **Tasks:**
     - Move `expenses` + `savings_goals` + `renameCategoryInExpenses` into `src/lib/services/expenseRepo.js`.
