@@ -78,7 +78,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
 
 ### Step 2.1: Deduplicate and split `src/lib/expenseService.js` (1,758 lines)
 
-- [ ] **Step 2.1a: Extract sanitizers and shared schema-fallback CRUD helper**
+- [x] **Step 2.1a: Extract sanitizers and shared schema-fallback CRUD helper**
   - **Target files:** `src/lib/expenseService.js`, new `src/lib/services/sanitizers.js`, new `src/lib/services/crudHelpers.js`
   - **Tasks:**
     - Move `DEFAULT_*` normalizers (`normalizeBudgetHistory`, `normalizeBudgetConfig`, `normalizeBudgetEntries`, `normalizeCustomCategories`, `validateCustomCategoryInput`, `sanitizeExpensePayload`, `sanitizeSavingsGoalPayload`, `sanitizeIncomePayload`, and row normalizers) into `src/lib/services/sanitizers.js`.
