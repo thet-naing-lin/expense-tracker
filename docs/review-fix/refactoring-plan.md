@@ -153,7 +153,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
 
 ## Phase 4: Top heavy UI components
 
-- [ ] **Step 4.1: Split `src/components/GoldTransactionModal.jsx` (886 lines)**
+- [x] **Step 4.1: Split `src/components/GoldTransactionModal.jsx` (886 lines)**
   - **Target files:** `src/components/GoldTransactionModal.jsx`, new `src/components/gold/GoldWeightInputs.jsx`
   - **Tasks:**
     - Extract Kyat/Pae/Yway ↔ Gram conversion inputs and purity selector fields into `src/components/gold/GoldWeightInputs.jsx`.
