@@ -10,6 +10,7 @@ import {
   computeUpdatedBudgetSettings,
   getBudgetEntriesForTopUp,
 } from '../lib/workspaceUtils.js';
+import { notifyMutationOutcome } from './mutationHelpers.js';
 
 export function useSettingsAndBudgetMutations({
   workspace,
@@ -75,13 +76,16 @@ export function useSettingsAndBudgetMutations({
         { display_currency: nextCurrency },
         ['display_currency']
       );
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else if (synced) {
-        showToast(t('toastCurrencySaved', { currency: saved.display_currency }));
-      } else {
-        showToast(t('toastSavedOffline'));
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: t('toastCurrencySaved', {
+          currency: saved.display_currency,
+        }),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } catch (err) {
       showToast(
         err?.message || t('errSaveDisplayCurrency'),
@@ -105,11 +109,14 @@ export function useSettingsAndBudgetMutations({
         ['exchange_rates']
       );
       setCurrencyModalOpen(false);
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else {
-        showToast(synced ? t('toastRatesSynced') : t('toastSavedOffline'));
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: t('toastRatesSynced'),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingRates(false);
     }
@@ -141,17 +148,17 @@ export function useSettingsAndBudgetMutations({
         ['monthly_savings_goal', 'monthly_savings_goal_currency']
       );
       setMonthlyGoalModalOpen(false);
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else if (!synced) {
-        showToast(t('toastSavedOffline'));
-      } else {
-        showToast(
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage:
           saved.monthly_savings_goal > 0
             ? t('toastMonthlyGoalSynced')
-            : t('toastMonthlyGoalCleared')
-        );
-      }
+            : t('toastMonthlyGoalCleared'),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingMonthlyGoal(false);
     }
@@ -224,11 +231,14 @@ export function useSettingsAndBudgetMutations({
         setMonthlyBudgetWeekRange(null);
         setMonthlyBudgetInitialEntryId(null);
       }
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else {
-        showToast(synced ? t(toastKey) : t('toastSavedOffline'));
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: t(toastKey),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingMonthlyBudget(false);
     }
@@ -484,13 +494,14 @@ export function useSettingsAndBudgetMutations({
           ],
           fromServerSettings: true,
         });
-        if (conflicts.length > 0) {
-          showConflictToast(conflicts);
-        } else {
-          showToast(
-            synced ? t('toastCategoriesSynced') : t('toastSavedOffline')
-          );
-        }
+        notifyMutationOutcome({
+          synced,
+          conflicts,
+          successMessage: t('toastCategoriesSynced'),
+          t,
+          showToast,
+          showConflictToast,
+        });
         return;
       }
 
@@ -498,11 +509,14 @@ export function useSettingsAndBudgetMutations({
         { custom_categories: nextCategories },
         ['custom_categories']
       );
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else {
-        showToast(synced ? t('toastCategoriesSynced') : t('toastSavedOffline'));
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: t('toastCategoriesSynced'),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingCategories(false);
     }

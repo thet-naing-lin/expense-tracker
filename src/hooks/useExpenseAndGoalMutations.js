@@ -13,6 +13,7 @@ import {
   sortIncomesNewestFirst,
   syncLinkedIncomesForEditedExpense,
 } from '../lib/workspaceUtils.js';
+import { notifyMutationOutcome } from './mutationHelpers.js';
 
 export function useExpenseAndGoalMutations({
   workspace,
@@ -121,13 +122,16 @@ export function useExpenseAndGoalMutations({
 
       setGoalModalOpen(false);
       setEditingGoal(null);
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else if (!synced) {
-        showToast(t('toastSavedOffline'));
-      } else {
-        showToast(editingGoal ? t('toastGoalUpdated') : t('toastGoalCreated'));
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: editingGoal
+          ? t('toastGoalUpdated')
+          : t('toastGoalCreated'),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingGoal(false);
     }
@@ -193,7 +197,12 @@ export function useExpenseAndGoalMutations({
         ],
       });
 
-      showToast(synced ? t('toastGoalDeletedPreserved') : t('toastSavedOffline'));
+      notifyMutationOutcome({
+        synced,
+        successMessage: t('toastGoalDeletedPreserved'),
+        t,
+        showToast,
+      });
     } catch (err) {
       showToast(err?.message || t('errDeleteGoal'), 'error');
     } finally {
@@ -520,21 +529,20 @@ export function useExpenseAndGoalMutations({
       setEditingExpense(null);
       setPresetExpenseDraft(null);
 
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else if (!synced) {
-        showToast(t('toastSavedOffline'));
-      } else if (editingExpense) {
-        showToast(t('toastEntryUpdated'));
-      } else {
-        showToast(
-          clean.category === 'Savings'
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: editingExpense
+          ? t('toastEntryUpdated')
+          : clean.category === 'Savings'
             ? clean.savings_type === 'withdrawal'
               ? t(withdrawalToastKey)
               : t('toastDepositSaved')
-            : t('toastExpenseSaved')
-        );
-      }
+            : t('toastExpenseSaved'),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingExpense(false);
     }
@@ -648,7 +656,12 @@ export function useExpenseAndGoalMutations({
         fromServerSettings: budgetUpdated,
       });
 
-      showToast(synced ? t('toastEntryDeleted') : t('toastSavedOffline'));
+      notifyMutationOutcome({
+        synced,
+        successMessage: t('toastEntryDeleted'),
+        t,
+        showToast,
+      });
     } catch (err) {
       showToast(err?.message || t('errDeleteEntry'), 'error');
     } finally {

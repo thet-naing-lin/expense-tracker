@@ -11,6 +11,7 @@ import {
   sortExpensesNewestFirst,
   sortIncomesNewestFirst,
 } from '../lib/workspaceUtils.js';
+import { notifyMutationOutcome } from './mutationHelpers.js';
 
 export function useIncomeMutations({
   workspace,
@@ -347,19 +348,18 @@ export function useIncomeMutations({
 
       const hasSplit =
         cleanIncome.saved_amount > 0 || cleanIncome.spending_amount > 0;
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else if (!synced) {
-        showToast(t('toastSavedOffline'));
-      } else {
-        showToast(
-          editingIncome
-            ? t('toastIncomeUpdated')
-            : hasSplit
-              ? t('toastIncomeRecordedSplit')
-              : t('toastIncomeRecorded')
-        );
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: editingIncome
+          ? t('toastIncomeUpdated')
+          : hasSplit
+            ? t('toastIncomeRecordedSplit')
+            : t('toastIncomeRecorded'),
+        t,
+        showToast,
+        showConflictToast,
+      });
       setIncomeModalOpen(false);
       setEditingIncome(null);
     } finally {
@@ -481,7 +481,12 @@ export function useIncomeMutations({
         fromServerSettings: budgetUpdated,
       });
 
-      showToast(synced ? t('toastIncomeDeleted') : t('toastSavedOffline'));
+      notifyMutationOutcome({
+        synced,
+        successMessage: t('toastIncomeDeleted'),
+        t,
+        showToast,
+      });
     } catch (err) {
       showToast(err?.message || t('errDeleteIncome'), 'error');
     } finally {

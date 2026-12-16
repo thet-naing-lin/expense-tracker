@@ -15,6 +15,7 @@ import {
   sortExpensesNewestFirst,
   sortIncomesNewestFirst,
 } from '../lib/workspaceUtils.js';
+import { notifyMutationOutcome } from './mutationHelpers.js';
 
 export function useGoldMutations({
   workspace,
@@ -322,15 +323,16 @@ export function useGoldMutations({
 
       setGoldTxModalOpen(false);
       setEditingGoldTx(null);
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else if (!synced) {
-        showToast(t('toastSavedOffline'));
-      } else {
-        showToast(
-          editingGoldTx ? t('toastGoldUpdated') : t('toastGoldCreated')
-        );
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: editingGoldTx
+          ? t('toastGoldUpdated')
+          : t('toastGoldCreated'),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingGoldTx(false);
     }
@@ -414,7 +416,12 @@ export function useGoldMutations({
           ops: queuedOps,
         });
 
-        showToast(synced ? t('toastGoldDeleted') : t('toastSavedOffline'));
+        notifyMutationOutcome({
+          synced,
+          successMessage: t('toastGoldDeleted'),
+          t,
+          showToast,
+        });
       } catch (err) {
         showToast(err?.message || t('errDeleteGoldTx'), 'error');
       } finally {
@@ -440,11 +447,14 @@ export function useGoldMutations({
         ['gold_settings']
       );
       setGoldSettingsModalOpen(false);
-      if (conflicts.length > 0) {
-        showConflictToast(conflicts);
-      } else {
-        showToast(synced ? t('toastGoldSettingsSaved') : t('toastSavedOffline'));
-      }
+      notifyMutationOutcome({
+        synced,
+        conflicts,
+        successMessage: t('toastGoldSettingsSaved'),
+        t,
+        showToast,
+        showConflictToast,
+      });
     } finally {
       setSavingGoldSettings(false);
     }

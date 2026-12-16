@@ -112,7 +112,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
 
 ### Step 3.1: Deduplicate mutation feedback and extract import executor
 
-- [ ] **Step 3.1: Extract `notifyMutationOutcome` and `importExecutor.js`**
+- [x] **Step 3.1: Extract `notifyMutationOutcome` and `importExecutor.js`**
   - **Target files:** `src/hooks/useExpenseAndGoalMutations.js`, `src/hooks/useIncomeMutations.js`, `src/hooks/useGoldMutations.js`, `src/hooks/useSettingsAndBudgetMutations.js`, `src/hooks/useAccountAndImportMutations.js`, new `src/hooks/mutationHelpers.js`, new `src/hooks/importExecutor.js`
   - **Tasks:**
     - Extract the repeated `conflicts` / `!synced` / success toast decision pattern across mutation hooks into `notifyMutationOutcome` in `src/hooks/mutationHelpers.js`.
