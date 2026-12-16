@@ -64,7 +64,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` and `npm run build`.
   - **Suggested commit:** `refactor(domain): extract expenseStats and list helpers`
 
-- [ ] **Step 1.2d: Extract CSV/JSON export and deduplicate import parsing**
+- [x] **Step 1.2d: Extract CSV/JSON export and deduplicate import parsing**
   - **Target files:** `src/lib/expenses.js`, new `src/lib/domain/exportBackup.js`, new `src/lib/domain/importParser.js`
   - **Tasks:**
     - Move `escapeCsvCell`, `buildExpensesCSV`, `buildExpensesJSON`, and `triggerFileDownload` into `src/lib/domain/exportBackup.js`.
