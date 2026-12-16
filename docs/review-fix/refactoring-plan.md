@@ -142,7 +142,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
   - **Verification:** `npm test` and `npm run build`.
   - **Suggested commit:** `refactor(app): extract workspace filter, derived data, and modal hooks`
 
-- [ ] **Step 3.3b: Extract `AppModals.jsx` from `src/App.jsx`**
+- [x] **Step 3.3b: Extract `AppModals.jsx` from `src/App.jsx`**
   - **Target files:** `src/App.jsx`, new `src/components/AppModals.jsx`
   - **Tasks:**
     - Move the 11 modal JSX blocks and lazy-loaded modal `<Suspense fallback={null}>` wrappers from `src/App.jsx` into `src/components/AppModals.jsx`.
