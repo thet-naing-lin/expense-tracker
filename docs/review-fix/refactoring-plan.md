@@ -122,7 +122,7 @@ Read docs/review-fix/refactoring-plan.md and implement the next unchecked step. 
 
 ### Step 3.2: Split `src/hooks/useAuthAndSync.js` (773 lines)
 
-- [ ] **Step 3.2: Extract `useAuthSession` and `useHybridWrite`**
+- [x] **Step 3.2: Extract `useAuthSession` and `useHybridWrite`**
   - **Target files:** `src/hooks/useAuthAndSync.js`, new `src/hooks/sync/useAuthSession.js`, new `src/hooks/sync/useHybridWrite.js`
   - **Tasks:**
     - Move Supabase auth session resolution, `onAuthStateChange`, `online`/`offline` listeners, and offline session persistence into `src/hooks/sync/useAuthSession.js`.
