@@ -171,6 +171,8 @@ export function AppModals({
           presetDraft={presetExpenseDraft}
           savingsGoals={savingsGoals}
           goalsSummary={goalsSummary}
+          incomes={reconciledIncomes}
+          expenses={expenses}
           customCategories={customCategories}
           selectedCategoryOverride={selectedCategoryOverride}
           onOpenManageCategories={() => {

@@ -96,6 +96,44 @@ export function filterIncomes(incomes = [], { month = 'ALL', search = '' } = {})
   });
 }
 
+export function getIncomeUnallocatedAmount(income) {
+  if (!income) return 0;
+  const total = Number(income.amount || 0);
+  const saved = Number(income.saved_amount || 0);
+  const spending = Number(income.spending_amount || 0);
+  if (!Number.isFinite(total)) return 0;
+  return Math.max(0, Number((total - saved - spending).toFixed(4)));
+}
+
+/**
+ * Returns unlinked income records that still have unallocated funds available to back a savings deposit.
+ */
+export function getEligibleIncomesForDeposit(incomes = [], expenses = null) {
+  if (!Array.isArray(incomes) || incomes.length === 0) return [];
+  const activeDepositIds = Array.isArray(expenses)
+    ? new Set(
+        expenses
+          .filter(
+            (exp) =>
+              exp?.id &&
+              exp.category === 'Savings' &&
+              exp.savings_type !== 'withdrawal'
+          )
+          .map((exp) => exp.id)
+      )
+    : null;
+
+  return incomes.filter((inc) => {
+    if (!inc?.id) return false;
+    const hasActiveLink = Boolean(inc.linked_savings_expense_id) && (
+      activeDepositIds === null || activeDepositIds.has(inc.linked_savings_expense_id)
+    );
+    if (hasActiveLink) return false;
+    if (Number(inc.saved_amount || 0) > 0.0001) return false;
+    return getIncomeUnallocatedAmount(inc) > 0.0001;
+  });
+}
+
 /**
  * Reconciles income split metadata (savings goal, savings source, and saved amount)
  * against any linked Savings deposit in `expenses`, ensuring UI and edit modals reflect

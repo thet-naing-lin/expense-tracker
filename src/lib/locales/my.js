@@ -259,6 +259,33 @@ export const my = {
   withdrawSpendCategoryLabel: 'အသုံးစရိတ် အမျိုးအစား',
   fromSavingsWithdrawalNote: 'စုငွေထုတ်ယူမှုမှ',
   fromSavingsGoalNote: ({ goal }) => `${goal} စုငွေမှ`,
+  depositIncomeLinkLabel: 'ဝင်ငွေနှင့် ချိတ်ဆက်ရန်',
+  depositLinkNone: 'သီးသန့် / လက်ရှိငွေ',
+  depositLinkNewIncome: 'ဝင်ငွေအသစ်',
+  depositLinkExistingIncome: 'ရှိပြီးသား ဝင်ငွေ',
+  depositLinkNoneHint:
+    'ဝင်ငွေစုစုပေါင်းကို မပြောင်းလဲဘဲ လက်ရှိငွေကို စုငွေထဲ ထည့်ပါမည်။',
+  depositLinkNewIncomeHint:
+    'ဝင်ငွေနှင့် ခွဲဝေမှု ကဏ္ဍတွင်ပါ ချိတ်ဆက်မှတ်တမ်းတင်ပေးပါမည်။',
+  depositLinkExistingIncomeHint:
+    'မခွဲဝေရသေးသော ဝင်ငွေထဲမှ ဤစုငွေသို့ ခွဲဝေချိတ်ဆက်ပေးပါမည်။',
+  depositIncomeTotalLabel: 'စုစုပေါင်း ရရှိငွေ (ထည့်လိုက)',
+  depositIncomeTotalHint: ({ deposit }) =>
+    `${deposit} အားလုံးစုခြင်းဖြစ်ပါက အလွတ်ထားနိုင်ပါသည်။`,
+  depositIncomeUnallocatedPreview: ({ total, saved, unallocated }) =>
+    `ဝင်ငွေ ${total} → စုငွေ ${saved} · မခွဲရသေး ${unallocated}`,
+  depositSelectExistingIncomeLabel: 'ဝင်ငွေမှတ်တမ်း ရွေးချယ်ရန်',
+  depositExistingIncomeLeft: ({ left }) => `${left} မခွဲရသေး`,
+  depositNoEligibleIncomes:
+    'မခွဲဝေရသေးသော ဝင်ငွေမှတ်တမ်း မရှိသေးပါ။ "ဝင်ငွေအသစ်" ကိုသုံးပါ သို့မဟုတ် ဝင်ငွေအရင်မှတ်တမ်းတင်ပါ။',
+  depositIncomeTotalTooLowError:
+    'စုစုပေါင်း ရရှိငွေသည် စုငွေပမာဏထက် မနည်းရပါ။',
+  depositExistingIncomeRequiredError:
+    'ချိတ်ဆက်ရန် ဝင်ငွေမှတ်တမ်း တစ်ခုကို ရွေးချယ်ပါ။',
+  depositExceedsIncomeUnallocatedError: ({ available }) =>
+    `စုငွေပမာဏသည် ဤဝင်ငွေ၏ မခွဲဝေရသေးသော လက်ကျန် (${available}) ထက် ကျော်လွန်နေပါသည်။`,
+  depositLinkedIncomeInfo: ({ source, date }) =>
+    `ဝင်ငွေနှင့် ချိတ်ဆက်ထားသည်: ${source} (${date})။ ပမာဏ၊ ပန်းတိုင် သို့မဟုတ် အမျိုးအစား ပြင်ဆင်ပါက အလိုအလျောက် ချိန်ညှိပေးပါမည်။`,
   noteLabel: 'မှတ်ချက်',
   optionalLabel: '(မထည့်လည်းရ)',
   notePlaceholderSavings: 'ဥပမာ - လစဉ်စုငွေ၊ အရေးပေါ်ရန်ပုံငွေ...',
@@ -491,6 +518,8 @@ export const my = {
     'စုငွေပန်းတိုင် ဖျက်ပြီးပါပြီ (ချိတ်ဆက်ထားသော မှတ်တမ်းများ ကျန်ရှိသည်)။',
   toastEntryUpdated: 'မှတ်တမ်း ပြင်ဆင်ပြီးပါပြီ။',
   toastDepositAdded: 'စုငွေသွင်းခြင်း ထည့်ပြီးပါပြီ။',
+  toastDepositAndIncomeAdded: 'စုငွေသွင်းခြင်းနှင့် ဝင်ငွေမှတ်တမ်း ထည့်ပြီးပါပြီ။',
+  toastDepositLinkedIncomeAdded: 'စုငွေသွင်းခြင်းကို ဝင်ငွေနှင့် ချိတ်ဆက်ထည့်ပြီးပါပြီ။',
   toastWithdrawalAdded: 'စုငွေထုတ်ခြင်း မှတ်တမ်းတင်ပြီးပါပြီ။',
   toastWithdrawalAndExpenseAdded:
     'စုငွေထုတ်ခြင်းနှင့် အသုံးစရိတ် မှတ်တမ်းတင်ပြီးပါပြီ။',
@@ -500,6 +529,8 @@ export const my = {
     'စုငွေထုတ်ခြင်း၊ အသုံးစရိတ်နှင့် ဘတ်ဂျက်ထပ်တိုး မှတ်တမ်းတင်ပြီးပါပြီ။',
   toastExpenseAdded: 'အသုံးစရိတ် ထည့်ပြီးပါပြီ။',
   toastDepositSaved: 'စုငွေသွင်းခြင်း သိမ်းပြီးပါပြီ။',
+  toastDepositAndIncomeSaved: 'စုငွေသွင်းခြင်းနှင့် ဝင်ငွေမှတ်တမ်း သိမ်းပြီးပါပြီ။',
+  toastDepositLinkedIncomeSaved: 'စုငွေသွင်းခြင်းကို ဝင်ငွေနှင့် ချိတ်ဆက်သိမ်းပြီးပါပြီ။',
   toastWithdrawalSaved: 'စုငွေထုတ်ခြင်း သိမ်းပြီးပါပြီ။',
   toastExpenseSaved: 'အသုံးစရိတ် သိမ်းပြီးပါပြီ။',
   toastEntryDeleted: 'မှတ်တမ်း ဖျက်ပြီးပါပြီ။',

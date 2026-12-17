@@ -13,6 +13,8 @@ import {
   calculateSavingsGoalsSummary,
   filterExpenses,
   getAvailableMonths,
+  getEligibleIncomesForDeposit,
+  getIncomeUnallocatedAmount,
   groupExpensesByDate,
   isBudgetEntry,
   isIncomeSplitEntry,
@@ -1528,5 +1530,60 @@ describe('expense & savings utilities', () => {
       { name: 'Coffee', color: '#ec4899', icon: 'Coffee' },
     ]);
     expect(parsedJson.settings.gold_settings.target_yway).toBe(128);
+  });
+
+  it('identifies unlinked incomes with unallocated balance eligible for savings deposit linking', () => {
+    const expenses = [
+      {
+        id: 'exp-active-dep',
+        category: 'Savings',
+        savings_type: 'deposit',
+        amount: 200,
+        currency: 'USD',
+      },
+    ];
+    const incomes = [
+      {
+        id: 'inc-unallocated',
+        amount: 500,
+        saved_amount: 0,
+        spending_amount: 200,
+        currency: 'USD',
+        linked_savings_expense_id: null,
+      },
+      {
+        id: 'inc-stale-link',
+        amount: 300,
+        saved_amount: 0,
+        spending_amount: 0,
+        currency: 'USD',
+        linked_savings_expense_id: 'deleted-exp',
+      },
+      {
+        id: 'inc-active-link',
+        amount: 400,
+        saved_amount: 200,
+        spending_amount: 0,
+        currency: 'USD',
+        linked_savings_expense_id: 'exp-active-dep',
+      },
+      {
+        id: 'inc-fully-allocated',
+        amount: 100,
+        saved_amount: 0,
+        spending_amount: 100,
+        currency: 'USD',
+        linked_savings_expense_id: null,
+      },
+    ];
+
+    expect(getIncomeUnallocatedAmount(incomes[0])).toBe(300);
+    expect(getIncomeUnallocatedAmount(incomes[3])).toBe(0);
+
+    const eligible = getEligibleIncomesForDeposit(incomes, expenses);
+    expect(eligible.map((inc) => inc.id)).toEqual([
+      'inc-unallocated',
+      'inc-stale-link',
+    ]);
   });
 });

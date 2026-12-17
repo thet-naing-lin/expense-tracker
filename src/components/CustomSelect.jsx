@@ -45,6 +45,18 @@ function getVariantClasses(variant, isOpen, disabled) {
     }`;
   }
 
+  if (variant === 'emerald') {
+    return `${interactive} border bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 ${
+      isOpen
+        ? 'border-emerald-700 ring-2 ring-emerald-600/15 dark:border-emerald-400 dark:ring-emerald-400/20'
+        : 'border-emerald-200 dark:border-emerald-800/70'
+    } ${
+      disabled
+        ? ''
+        : 'hover:border-emerald-300 dark:hover:border-emerald-700'
+    }`;
+  }
+
   // Default 'field' variant matching text/number inputs across modals and filters
   return `${interactive} border bg-slate-50 text-slate-900 dark:bg-slate-800 dark:text-slate-100 ${
     isOpen

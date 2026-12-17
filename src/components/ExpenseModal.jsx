@@ -6,7 +6,11 @@ import {
   getSelectableCategories,
 } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
-import { getTodayLocalDate } from '../lib/expenses.js';
+import {
+  getEligibleIncomesForDeposit,
+  getIncomeUnallocatedAmount,
+  getTodayLocalDate,
+} from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 import { ModalShell } from './ModalShell.jsx';
 import { CategoryIcon } from './CategoryIcon.jsx';
@@ -19,6 +23,8 @@ export function ExpenseModal({
   presetDraft,
   savingsGoals = [],
   goalsSummary = null,
+  incomes = [],
+  expenses = [],
   customCategories = [],
   selectedCategoryOverride = null,
   onOpenManageCategories,
@@ -40,6 +46,11 @@ export function ExpenseModal({
   const [alsoRecordExpense, setAlsoRecordExpense] = useState(false);
   const [withdrawalExpenseCategory, setWithdrawalExpenseCategory] =
     useState('Other');
+  const [depositIncomeMode, setDepositIncomeMode] = useState('none');
+  const [depositIncomeSource, setDepositIncomeSource] = useState('Pocket Money');
+  const [depositIncomeTotal, setDepositIncomeTotal] = useState('');
+  const [depositLinkedIncomeId, setDepositLinkedIncomeId] = useState('');
+  const [savingsSourceTouched, setSavingsSourceTouched] = useState(false);
   const [expenseDate, setExpenseDate] = useState(getTodayLocalDate());
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -60,6 +71,11 @@ export function ExpenseModal({
     setError('');
     setAlsoRecordExpense(false);
     setWithdrawalExpenseCategory('Other');
+    setDepositIncomeMode('none');
+    setDepositIncomeSource('Pocket Money');
+    setDepositIncomeTotal('');
+    setDepositLinkedIncomeId('');
+    setSavingsSourceTouched(false);
     if (editingExpense) {
       setAmount(String(editingExpense.amount));
       setCurrency(editingExpense.currency);
@@ -117,8 +133,17 @@ export function ExpenseModal({
     ? convertAmount(numericAmount, currency, displayCurrency, exchangeRates)
     : 0;
   const isSavingsSelected = category === 'Savings';
+  const isNewSavingsDeposit =
+    !editingExpense && isSavingsSelected && savingsType === 'deposit';
   const isNewSavingsWithdrawal =
     !editingExpense && isSavingsSelected && savingsType === 'withdrawal';
+  const eligibleIncomes = getEligibleIncomesForDeposit(incomes, expenses);
+  const linkedIncome = editingExpense
+    ? incomes.find((inc) => inc.linked_savings_expense_id === editingExpense.id) ||
+      null
+    : null;
+  const selectedExistingIncome =
+    eligibleIncomes.find((inc) => inc.id === depositLinkedIncomeId) || null;
   const spendingCategories = selectableCategories.filter(
     (cat) => cat !== 'Savings'
   );
@@ -166,6 +191,60 @@ export function ExpenseModal({
         if (fundedGoals.length === 1) {
           setSavingsGoalId(fundedGoals[0].id);
         }
+      }
+    }
+  }
+
+  function handleChangeDepositIncomeMode(nextMode) {
+    setDepositIncomeMode(nextMode);
+    setError('');
+    if (nextMode === 'existing_income' && eligibleIncomes.length > 0) {
+      const currentValid = eligibleIncomes.some(
+        (inc) => inc.id === depositLinkedIncomeId
+      );
+      if (!currentValid) {
+        const matchCurrency =
+          eligibleIncomes.find((inc) => inc.currency === currency) ||
+          eligibleIncomes[0];
+        setDepositLinkedIncomeId(matchCurrency.id);
+        if (matchCurrency.currency !== currency) {
+          setCurrency(matchCurrency.currency);
+        }
+      }
+    }
+  }
+
+  function handleSelectDepositIncomePreset(preset) {
+    setDepositIncomeSource(preset);
+    setError('');
+    if (!savingsSourceTouched) {
+      setSavingsSource(
+        preset === 'Salary' || preset === 'Freelance' ? 'monthly' : 'extra'
+      );
+    }
+  }
+
+  function handleChangeDepositLinkedIncomeId(nextId) {
+    setDepositLinkedIncomeId(nextId);
+    setError('');
+    const picked = eligibleIncomes.find((inc) => inc.id === nextId);
+    if (picked && picked.currency !== currency) {
+      setCurrency(picked.currency);
+    }
+  }
+
+  function handleSelectCurrency(nextCurrency) {
+    setCurrency(nextCurrency);
+    setError('');
+    if (isNewSavingsDeposit && depositIncomeMode === 'existing_income') {
+      const current = eligibleIncomes.find(
+        (inc) => inc.id === depositLinkedIncomeId
+      );
+      if (!current || current.currency !== nextCurrency) {
+        const match = eligibleIncomes.find(
+          (inc) => inc.currency === nextCurrency
+        );
+        setDepositLinkedIncomeId(match ? match.id : '');
       }
     }
   }
@@ -226,6 +305,48 @@ export function ExpenseModal({
       return;
     }
 
+    if (isNewSavingsDeposit && depositIncomeMode === 'new_income') {
+      const trimmedIncomeSource = depositIncomeSource.trim();
+      if (!trimmedIncomeSource) {
+        setError(t('incomeSourceRequiredError'));
+        return;
+      }
+      if (depositIncomeTotal.trim() !== '') {
+        const parsedTotal = Number(depositIncomeTotal);
+        if (!Number.isFinite(parsedTotal) || parsedTotal + 0.0001 < numericAmount) {
+          setError(t('depositIncomeTotalTooLowError'));
+          return;
+        }
+      }
+    }
+
+    if (isNewSavingsDeposit && depositIncomeMode === 'existing_income') {
+      if (!selectedExistingIncome) {
+        setError(t('depositExistingIncomeRequiredError'));
+        return;
+      }
+      const availableUnallocated = getIncomeUnallocatedAmount(selectedExistingIncome);
+      if (numericAmount > availableUnallocated + 0.0001) {
+        setError(
+          t('depositExceedsIncomeUnallocatedError', {
+            available: formatMoney(
+              availableUnallocated,
+              selectedExistingIncome.currency,
+              { preserveDecimals: true }
+            ),
+          })
+        );
+        return;
+      }
+    }
+
+    const parsedIncomeTotal =
+      isNewSavingsDeposit &&
+      depositIncomeMode === 'new_income' &&
+      depositIncomeTotal.trim() !== ''
+        ? Number(depositIncomeTotal)
+        : numericAmount;
+
     try {
       await onSubmit({
         amount: numericAmount,
@@ -236,6 +357,17 @@ export function ExpenseModal({
         savings_type: isSavingsSelected ? savingsType : 'deposit',
         savings_source: isSavingsSelected ? savingsSource : 'monthly',
         savings_goal_id: isSavingsSelected && savingsGoalId ? savingsGoalId : null,
+        ...(isNewSavingsDeposit && depositIncomeMode !== 'none'
+          ? {
+              depositIncomeMode,
+              depositIncomeSource: depositIncomeSource.trim().slice(0, 60),
+              depositIncomeTotalAmount: parsedIncomeTotal,
+              depositLinkedIncomeId:
+                depositIncomeMode === 'existing_income'
+                  ? selectedExistingIncome?.id || null
+                  : null,
+            }
+          : {}),
         ...(isNewSavingsWithdrawal
           ? {
               alsoRecordExpense,
@@ -360,7 +492,7 @@ export function ExpenseModal({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => setCurrency(item.code)}
+                    onClick={() => handleSelectCurrency(item.code)}
                     className={`flex h-10 flex-col items-center justify-center rounded-xl border text-xs font-bold transition ${
                       active
                         ? 'border-slate-900 bg-slate-900 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
@@ -453,7 +585,10 @@ export function ExpenseModal({
               savingsType={savingsType}
               onSelectSavingsType={handleSelectSavingsType}
               savingsSource={savingsSource}
-              onChangeSavingsSource={setSavingsSource}
+              onChangeSavingsSource={(nextSrc) => {
+                setSavingsSource(nextSrc);
+                setSavingsSourceTouched(true);
+              }}
               savingsGoalId={savingsGoalId}
               onChangeSavingsGoalId={(val) => {
                 setSavingsGoalId(val);
@@ -465,6 +600,26 @@ export function ExpenseModal({
               selectedPotBalance={selectedPotBalance}
               isInsufficientPot={isInsufficientPot}
               displayCurrency={displayCurrency}
+              isNewSavingsDeposit={isNewSavingsDeposit}
+              depositIncomeMode={depositIncomeMode}
+              onChangeDepositIncomeMode={handleChangeDepositIncomeMode}
+              depositIncomeSource={depositIncomeSource}
+              onSelectDepositIncomePreset={handleSelectDepositIncomePreset}
+              onChangeDepositIncomeSource={(val) => {
+                setDepositIncomeSource(val);
+                setError('');
+              }}
+              depositIncomeTotal={depositIncomeTotal}
+              onChangeDepositIncomeTotal={(val) => {
+                setDepositIncomeTotal(val);
+                setError('');
+              }}
+              depositLinkedIncomeId={depositLinkedIncomeId}
+              onChangeDepositLinkedIncomeId={handleChangeDepositLinkedIncomeId}
+              eligibleIncomes={eligibleIncomes}
+              depositNumericAmount={numericAmount}
+              depositCurrency={currency}
+              linkedIncome={linkedIncome}
               isNewSavingsWithdrawal={isNewSavingsWithdrawal}
               alsoRecordExpense={alsoRecordExpense}
               onChangeAlsoRecordExpense={setAlsoRecordExpense}

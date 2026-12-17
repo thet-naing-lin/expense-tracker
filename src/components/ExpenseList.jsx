@@ -13,6 +13,7 @@ export function ExpenseList({
   filterResetKey = '',
   pageSize = DEFAULT_LIST_PAGE_SIZE,
   savingsGoals = [],
+  incomes = [],
   customCategories = [],
   displayCurrency,
   exchangeRates,
@@ -48,6 +49,16 @@ export function ExpenseList({
     () => new Map(savingsGoals.map((goal) => [goal.id, goal.name])),
     [savingsGoals]
   );
+
+  const linkedIncomeByExpenseId = useMemo(() => {
+    const map = new Map();
+    for (const inc of incomes) {
+      if (inc?.linked_savings_expense_id) {
+        map.set(inc.linked_savings_expense_id, inc);
+      }
+    }
+    return map;
+  }, [incomes]);
 
   const visibleExpenses = useMemo(() => {
     if (expenses.length <= visibleLimit) return expenses;
@@ -252,6 +263,7 @@ export function ExpenseList({
                       expense={expense}
                       customCategories={customCategories}
                       goalNamesById={goalNamesById}
+                      linkedIncome={linkedIncomeByExpenseId.get(expense.id) || null}
                       displayCurrency={displayCurrency}
                       exchangeRates={exchangeRates}
                       actionProps={actionProps}
@@ -266,6 +278,7 @@ export function ExpenseList({
                 expense={expense}
                 customCategories={customCategories}
                 goalNamesById={goalNamesById}
+                linkedIncome={linkedIncomeByExpenseId.get(expense.id) || null}
                 displayCurrency={displayCurrency}
                 exchangeRates={exchangeRates}
                 actionProps={actionProps}
@@ -318,6 +331,7 @@ export function ExpenseList({
                           expense={expense}
                           customCategories={customCategories}
                           goalNamesById={goalNamesById}
+                          linkedIncome={linkedIncomeByExpenseId.get(expense.id) || null}
                           displayCurrency={displayCurrency}
                           exchangeRates={exchangeRates}
                           actionProps={actionProps}
@@ -331,6 +345,7 @@ export function ExpenseList({
                       expense={expense}
                       customCategories={customCategories}
                       goalNamesById={goalNamesById}
+                      linkedIncome={linkedIncomeByExpenseId.get(expense.id) || null}
                       displayCurrency={displayCurrency}
                       exchangeRates={exchangeRates}
                       actionProps={actionProps}

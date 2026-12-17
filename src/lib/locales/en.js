@@ -270,6 +270,33 @@ export const en = {
   withdrawSpendCategoryLabel: 'Spending Category',
   fromSavingsWithdrawalNote: 'From savings withdrawal',
   fromSavingsGoalNote: ({ goal }) => `From ${goal} savings`,
+  depositIncomeLinkLabel: 'Connect to Income',
+  depositLinkNone: 'Standalone / Cash',
+  depositLinkNewIncome: 'New Income',
+  depositLinkExistingIncome: 'Existing Income',
+  depositLinkNoneHint:
+    'Moves existing cash into savings without changing Income totals.',
+  depositLinkNewIncomeHint:
+    'Also records a connected entry in Income & Splits.',
+  depositLinkExistingIncomeHint:
+    'Allocates part of an unallocated income into this savings deposit.',
+  depositIncomeTotalLabel: 'Total Received (Optional)',
+  depositIncomeTotalHint: ({ deposit }) =>
+    `Leave blank if you saved the full ${deposit}.`,
+  depositIncomeUnallocatedPreview: ({ total, saved, unallocated }) =>
+    `Income ${total} → Saved ${saved} · Unallocated ${unallocated}`,
+  depositSelectExistingIncomeLabel: 'Choose Income Record',
+  depositExistingIncomeLeft: ({ left }) => `${left} unallocated`,
+  depositNoEligibleIncomes:
+    'No unlinked income with unallocated balance yet. Use "New Income" or record an income first.',
+  depositIncomeTotalTooLowError:
+    'Total received cannot be less than the deposit amount.',
+  depositExistingIncomeRequiredError:
+    'Please select an existing income record to link.',
+  depositExceedsIncomeUnallocatedError: ({ available }) =>
+    `Deposit exceeds this income's unallocated balance (${available} available).`,
+  depositLinkedIncomeInfo: ({ source, date }) =>
+    `Linked to Income: ${source} (${date}). Editing amount, goal, or source syncs automatically.`,
   noteLabel: 'Note',
   optionalLabel: '(optional)',
   notePlaceholderSavings: 'e.g., Monthly transfer, emergency buffer...',
@@ -518,6 +545,8 @@ export const en = {
     'Savings goal deleted (linked entries preserved).',
   toastEntryUpdated: 'Entry updated.',
   toastDepositAdded: 'Savings deposit added.',
+  toastDepositAndIncomeAdded: 'Savings deposit and linked income added.',
+  toastDepositLinkedIncomeAdded: 'Savings deposit added and linked to income.',
   toastWithdrawalAdded: 'Savings withdrawal recorded.',
   toastWithdrawalAndExpenseAdded: 'Withdrawal & spending expense recorded.',
   toastWithdrawalAndBudgetAdded: 'Withdrawal & budget top-up recorded.',
@@ -525,6 +554,8 @@ export const en = {
     'Withdrawal, expense & budget top-up recorded.',
   toastExpenseAdded: 'Expense added.',
   toastDepositSaved: 'Savings deposit saved.',
+  toastDepositAndIncomeSaved: 'Savings deposit and linked income saved.',
+  toastDepositLinkedIncomeSaved: 'Savings deposit saved and linked to income.',
   toastWithdrawalSaved: 'Savings withdrawal saved.',
   toastExpenseSaved: 'Expense saved.',
   toastEntryDeleted: 'Entry deleted.',

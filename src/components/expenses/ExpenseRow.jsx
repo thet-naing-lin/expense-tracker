@@ -181,7 +181,7 @@ function IncomeSplitMeta({ expense, goalNamesById, t }) {
   );
 }
 
-function SavingsMeta({ expense, goalNamesById, t }) {
+function SavingsMeta({ expense, goalNamesById, linkedIncome, t }) {
   if (!isSavingsEntry(expense)) return null;
   const isWithdrawal = expense.savings_type === 'withdrawal';
   const isExtra = expense.savings_source === 'extra';
@@ -200,6 +200,16 @@ function SavingsMeta({ expense, goalNamesById, t }) {
       >
         {isWithdrawal ? t('withdrawalBadge') : t('depositBadge')}
       </span>
+      {!isWithdrawal && linkedIncome && (
+        <span
+          title={`${t('fromIncomeBadge')} · ${linkedIncome.source}`}
+          className="inline-flex max-w-full items-center rounded-md bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-800 ring-1 ring-cyan-200/70 dark:bg-cyan-950/60 dark:text-cyan-300 dark:ring-cyan-800/60"
+        >
+          <span className="truncate">
+            {t('fromIncomeBadge')} · {linkedIncome.source}
+          </span>
+        </span>
+      )}
       {isExtra && (
         <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 dark:bg-violet-950/70 dark:text-violet-300">
           {t('extraSavingBadge')}
@@ -228,12 +238,17 @@ function SavingsMeta({ expense, goalNamesById, t }) {
   );
 }
 
-function ExpenseMetaBadges({ expense, goalNamesById, t }) {
+function ExpenseMetaBadges({ expense, goalNamesById, linkedIncome, t }) {
   return (
     <>
       <BudgetMeta expense={expense} t={t} />
       <IncomeSplitMeta expense={expense} goalNamesById={goalNamesById} t={t} />
-      <SavingsMeta expense={expense} goalNamesById={goalNamesById} t={t} />
+      <SavingsMeta
+        expense={expense}
+        goalNamesById={goalNamesById}
+        linkedIncome={linkedIncome}
+        t={t}
+      />
     </>
   );
 }
@@ -367,6 +382,7 @@ export function ExpenseMobileCard({
   expense,
   customCategories,
   goalNamesById,
+  linkedIncome = null,
   displayCurrency,
   exchangeRates,
   actionProps,
@@ -422,6 +438,7 @@ export function ExpenseMobileCard({
           <ExpenseMetaBadges
             expense={expense}
             goalNamesById={goalNamesById}
+            linkedIncome={linkedIncome}
             t={t}
           />
           <p className="break-words text-sm text-slate-600 dark:text-slate-300">
@@ -456,6 +473,7 @@ export function ExpenseDesktopRow({
   expense,
   customCategories,
   goalNamesById,
+  linkedIncome = null,
   displayCurrency,
   exchangeRates,
   actionProps,
@@ -484,6 +502,7 @@ export function ExpenseDesktopRow({
         <ExpenseMetaBadges
           expense={expense}
           goalNamesById={goalNamesById}
+          linkedIncome={linkedIncome}
           t={t}
         />
       </td>

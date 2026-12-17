@@ -732,6 +732,7 @@ function AppContent() {
                 }
                 filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${effectiveSavingsSource}|${searchQuery}|${showBudgetInList}`}
                 savingsGoals={savingsGoals}
+                incomes={reconciledIncomes}
                 customCategories={customCategories}
                 displayCurrency={displayCurrency}
                 exchangeRates={exchangeRates}
