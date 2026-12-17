@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import {
+  BookOpen,
   ChevronRight,
   Download,
   LogOut,
@@ -31,6 +32,7 @@ export function MobileNavDrawer({
   onOpenImport,
   onOpenExport,
   onRefresh,
+  onOpenUserGuide,
   onOpenAccount,
   onSignOut,
 }) {
@@ -196,6 +198,27 @@ export function MobileNavDrawer({
         </div>
 
         <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+          {onOpenUserGuide && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => onRunAction(onOpenUserGuide)}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
+            >
+              <span className="flex items-center gap-2.5">
+                <BookOpen
+                  className="h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+                <span>{t('userGuideBtn')}</span>
+              </span>
+              <ChevronRight
+                className="h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
+            </button>
+          )}
+
           {onOpenAccount && (
             <button
               type="button"

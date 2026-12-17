@@ -35,6 +35,7 @@ export function Header({
   onOpenCurrencySettings,
   onOpenExport,
   onOpenImport,
+  onOpenUserGuide,
   onOpenAccount,
   onOpenAddExpense,
   onRefresh,
@@ -141,6 +142,7 @@ export function Header({
           {/* Desktop tool links (xl+ so tablet & laptop never crowd the brand) */}
           <nav
             aria-label={t('toolsSection')}
+            data-tour="header-tools-desktop"
             className="hidden items-center gap-0.5 xl:flex"
           >
             <button
@@ -192,28 +194,30 @@ export function Header({
           />
 
           {/* Display Currency Select (always 1 tap on mobile, tablet & desktop) */}
-          <label htmlFor="global-currency-select" className="sr-only">
-            {t('displayCurrencyLabel')}
-          </label>
-          <CustomSelect
-            id="global-currency-select"
-            ariaLabel={t('displayCurrencyLabel')}
-            value={displayCurrency}
-            onChange={onChangeDisplayCurrency}
-            disabled={currencyDisabled}
-            icon={Globe}
-            variant="soft"
-            size="sm"
-            align="right"
-            minMenuWidth={196}
-            textClassName="text-xs font-semibold sm:text-sm"
-            options={CURRENCY_LIST.map((currency) => ({
-              value: currency.code,
-              triggerLabel: currency.code,
-              label: currency.code,
-              description: tCurrency(currency.code, currency.name),
-            }))}
-          />
+          <div data-tour="header-currency" className="inline-flex">
+            <label htmlFor="global-currency-select" className="sr-only">
+              {t('displayCurrencyLabel')}
+            </label>
+            <CustomSelect
+              id="global-currency-select"
+              ariaLabel={t('displayCurrencyLabel')}
+              value={displayCurrency}
+              onChange={onChangeDisplayCurrency}
+              disabled={currencyDisabled}
+              icon={Globe}
+              variant="soft"
+              size="sm"
+              align="right"
+              minMenuWidth={196}
+              textClassName="text-xs font-semibold sm:text-sm"
+              options={CURRENCY_LIST.map((currency) => ({
+                value: currency.code,
+                triggerLabel: currency.code,
+                label: currency.code,
+                description: tCurrency(currency.code, currency.name),
+              }))}
+            />
+          </div>
 
           {/* Desktop Language Pill (hidden on < xl via wrapper so PillSelect's inline-flex doesn't override) */}
           <div className="hidden xl:flex">
@@ -243,6 +247,7 @@ export function Header({
           {/* Primary CTA (tablet & desktop — mobile uses bottom FAB) */}
           <button
             type="button"
+            data-tour="add-expense-desktop"
             onClick={onOpenAddExpense}
             className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
@@ -253,6 +258,7 @@ export function Header({
           <DesktopAccountMenu
             userEmail={userEmail}
             isDemoMode={isDemoMode}
+            onOpenUserGuide={onOpenUserGuide}
             onOpenAccount={onOpenAccount}
             onSignOut={onSignOut}
           />
@@ -261,6 +267,7 @@ export function Header({
           <button
             ref={menuTriggerRef}
             type="button"
+            data-tour="header-menu-mobile"
             onClick={handleMobileTriggerClick}
             onKeyDown={handleMobileTriggerKeyDown}
             aria-label={mobileMenuOpen ? t('closeMenuLabel') : t('openMenuLabel')}
@@ -296,6 +303,7 @@ export function Header({
         onOpenImport={onOpenImport}
         onOpenExport={onOpenExport}
         onRefresh={onRefresh}
+        onOpenUserGuide={onOpenUserGuide}
         onOpenAccount={onOpenAccount}
         onSignOut={onSignOut}
       />

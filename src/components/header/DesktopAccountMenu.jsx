@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  BookOpen,
   ChevronDown,
   ChevronRight,
   LogOut,
@@ -15,6 +16,7 @@ import { useMenuNavigation } from './useMenuNavigation.js';
 export function DesktopAccountMenu({
   userEmail,
   isDemoMode,
+  onOpenUserGuide,
   onOpenAccount,
   onSignOut,
 }) {
@@ -78,6 +80,27 @@ export function DesktopAccountMenu({
           </div>
 
           <div className="mt-1.5 space-y-1">
+            {onOpenUserGuide && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runAndClose(onOpenUserGuide)}
+                className="flex min-h-[40px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
+              >
+                <span className="flex items-center gap-2.5">
+                  <BookOpen
+                    className="h-4 w-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <span>{t('userGuideBtn')}</span>
+                </span>
+                <ChevronRight
+                  className="h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+
             {onOpenAccount && (
               <button
                 type="button"

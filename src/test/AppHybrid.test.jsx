@@ -6,6 +6,7 @@ import {
   saveCachedSnapshot,
   saveOfflineSession,
 } from '../lib/offlineDb.js';
+import { USER_GUIDE_STORAGE_KEY } from '../lib/userGuide.js';
 
 const mockState = {
   onlineSession: {
@@ -215,6 +216,7 @@ import App from '../App.jsx';
 describe('Expense Tracker App hybrid online/offline mode', () => {
   beforeEach(async () => {
     window.localStorage.clear();
+    window.localStorage.setItem(USER_GUIDE_STORAGE_KEY, '1');
     await resetOfflineDbForTests();
     mockState.onlineSession = {
       user: { id: 'hybrid-user-1', email: 'hybrid@example.com' },

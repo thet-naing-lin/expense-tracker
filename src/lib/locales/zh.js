@@ -825,4 +825,64 @@ export const zh = {
   errorBoundaryDescription: '发生意外错误，您可以尝试重新加载页面。',
   errorBoundaryTryAgain: '重试',
   errorBoundaryReloadPage: '重新加载页面',
+  userGuideBtn: '使用指南',
+  userGuideBadge: '使用指南',
+  userGuideDialogLabel: '交互式使用指南',
+  userGuideStepOf: ({ current, total }) => `第 ${current} / ${total} 步`,
+  userGuideSkipBtn: '跳过',
+  userGuideBackBtn: '上一步',
+  userGuideNextBtn: '下一步',
+  userGuideDoneBtn: '完成',
+  userGuideCloseAria: '关闭使用指南',
+  userGuideGoToStepAria: ({ step }) => `跳转到第 ${step} 步`,
+  guideWelcomeTitle: '欢迎使用 Expense Tracker',
+  guideWelcomeDesc:
+    '在一个地方集中管理每日支出、预算、收入分配、储蓄罐、黄金资产和统计图表——支持在线与离线使用。',
+  guideWelcomeTip:
+    '您可以随时跳过引导，之后也可以在菜单 / 账户菜单中重新打开使用指南。',
+  guideAddExpenseTitle: '快速添加支出与储蓄',
+  guideAddExpenseDesc:
+    '点击此按钮可随时记录日常消费、向储蓄目标存入资金，或从储蓄取回资金补充到支出预算。',
+  guideAddExpenseTip:
+    '每条记录都会保留原始币种（MMK、USD、THB、SGD 或 TWD）与日期。',
+  guideSummaryTitle: '概览汇总卡片',
+  guideSummaryDesc:
+    '按所选显示币种实时查看总支出、剩余预算、月度储蓄进度以及净储蓄总额。',
+  guideSummaryTip:
+    '点击预算卡片上的编辑按钮，即可快速设置或调整您的支出上限。',
+  guideFiltersTitle: '搜索与筛选记录',
+  guideFiltersDesc:
+    '支持按备注关键词搜索，或按月份、具体日期、分类和储蓄来源筛选记录，并在下方直接编辑或删除。',
+  guideFiltersTip:
+    '您可以在列表中切换是否显示预算追加记录，并切换按天分组或列表视图。',
+  guideIncomeTitle: '收入与自动分配',
+  guideIncomeDesc:
+    '记录工资或其他收入，并一步自动拆分分配到指定储蓄目标和支出预算中。',
+  guideIncomeTip:
+    '修改或删除收入记录时，关联的储蓄存入与预算追加记录会自动同步更新。',
+  guideBudgetTitle: '预算设置与周期历史',
+  guideBudgetDesc:
+    '支持按月、按周、持续周期或自定义日期设置预算，可在表格内直接修改每日预算，并将已结束的周期归档到历史记录。',
+  guideBudgetTip:
+    '点击明细表中的任意日期行，即可直接跳转到该天的支出列表。',
+  guideSavingsTitle: '储蓄中心与目标',
+  guideSavingsDesc:
+    '设定月度储蓄目标，并创建应急基金、旅行等现金储蓄罐，直观追踪目标达成进度。',
+  guideSavingsTip:
+    '月度储蓄与额外储蓄分开统计，避免额外存款影响月度目标计算。',
+  guideGoldTitle: '黄金金库',
+  guideGoldDesc:
+    '使用缅制 Kyat / Pae / Yway 或克数记录黄金买卖，关联资金来源，实时追踪市值与盈亏。',
+  guideGoldTip:
+    '可在黄金设置中更新不同纯度（如 24K、22K）的当前每 Kyat 市场价格。',
+  guideAnalyticsTitle: '图表与每日支出分析',
+  guideAnalyticsDesc:
+    '在环形图、柱状图和储蓄对比支出图之间切换，并查看任意月份的每日支出统计。',
+  guideAnalyticsTip:
+    '点击每日支出中的任意一天，即可将下方列表筛选为该天的所有记录。',
+  guideToolsTitle: '币种、分类、备份与重看指南',
+  guideToolsDesc:
+    '随时切换显示币种、自定义汇率与消费分类、导入或导出 CSV / JSON 备份，并支持多设备自动同步。',
+  guideToolsTip:
+    '以后想再看一遍？打开菜单（或右上角 👤 账户菜单）点击“使用指南”即可。',
 };

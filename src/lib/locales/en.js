@@ -904,4 +904,64 @@ export const en = {
     'An unexpected error occurred. You can try reloading the page.',
   errorBoundaryTryAgain: 'Try again',
   errorBoundaryReloadPage: 'Reload page',
+  userGuideBtn: 'User Guide',
+  userGuideBadge: 'User Guide',
+  userGuideDialogLabel: 'Interactive user guide',
+  userGuideStepOf: ({ current, total }) => `Step ${current} of ${total}`,
+  userGuideSkipBtn: 'Skip',
+  userGuideBackBtn: 'Back',
+  userGuideNextBtn: 'Next',
+  userGuideDoneBtn: 'Finish',
+  userGuideCloseAria: 'Close user guide',
+  userGuideGoToStepAria: ({ step }) => `Go to step ${step}`,
+  guideWelcomeTitle: 'Welcome to Expense Tracker',
+  guideWelcomeDesc:
+    'Track daily expenses, budgets, income splits, savings pots, gold holdings, and analytics in one place—online or offline.',
+  guideWelcomeTip:
+    'You can skip anytime or reopen this User Guide later from the Menu / Account menu.',
+  guideAddExpenseTitle: 'Add Expenses & Savings',
+  guideAddExpenseDesc:
+    'Use this button anytime to record daily spending, deposits to a savings goal, or withdrawals back into your spending budget.',
+  guideAddExpenseTip:
+    'Each entry keeps its original currency (MMK, USD, THB, SGD, or TWD) and date.',
+  guideSummaryTitle: 'Dashboard Summary Cards',
+  guideSummaryDesc:
+    'See your total spending, remaining spending budget, monthly savings progress, and total net savings converted into your display currency.',
+  guideSummaryTip:
+    'Tap Edit Budget right on the budget card to quickly set or adjust your spending limit.',
+  guideFiltersTitle: 'Search & Filter Records',
+  guideFiltersDesc:
+    'Search notes by keyword or filter transactions by month, specific day, category, or savings source, then edit or delete any row below.',
+  guideFiltersTip:
+    'You can toggle budget additions in the expense list or switch between day-grouped and flat list views.',
+  guideIncomeTitle: 'Income & Automatic Splits',
+  guideIncomeDesc:
+    'Record your salary or other income and automatically split it between a Savings Goal and your Spending Budget in one step.',
+  guideIncomeTip:
+    'Editing or deleting an income record updates its linked savings deposit and budget top-up automatically.',
+  guideBudgetTitle: 'Budgets & Cycle History',
+  guideBudgetDesc:
+    'Choose Monthly, Weekly, Ongoing, or Custom-date budgets, adjust daily allocations inline, and archive finished cycles into History.',
+  guideBudgetTip:
+    'Tap any day row in the breakdown table to jump straight to that day’s expenses.',
+  guideSavingsTitle: 'Savings Hub & Goals',
+  guideSavingsDesc:
+    'Set a Monthly Savings Goal and organize cash pots like Emergency Fund or Travel with clear progress bars.',
+  guideSavingsTip:
+    'Monthly savings and extra savings are tracked separately so extra transfers never skew your monthly target.',
+  guideGoldTitle: 'Gold Vault',
+  guideGoldDesc:
+    'Log gold buys and sells in Kyat / Pae / Yway or grams, link cash funding to a pot or monthly savings, and watch live profit/loss.',
+  guideGoldTip:
+    'Use Gold Settings to update current market prices per Kyat for each purity (e.g. 24K, 22K).',
+  guideAnalyticsTitle: 'Charts & Day-by-Day Analytics',
+  guideAnalyticsDesc:
+    'Switch between Donut, Bar, and Savings-vs-Spending comparison charts, and inspect daily spending totals for any month.',
+  guideAnalyticsTip:
+    'Click a day in Daily Expenses to filter your expense list down to that exact date.',
+  guideToolsTitle: 'Currencies, Categories, Backup & Replay',
+  guideToolsDesc:
+    'Switch display currencies anytime, customize exchange rates and categories, import/export CSV or JSON backups, and sync automatically across devices.',
+  guideToolsTip:
+    'Need a refresher later? Open the Menu (or 👤 Account menu) and select User Guide anytime.',
 };
