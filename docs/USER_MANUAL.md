@@ -324,8 +324,8 @@ start fresh without losing past numbers:
    or add a budget entry for that past cycle without affecting your active cycle.
    Tap **Back to Active** to return to your current cycle.
 4. To remove a manually ended cycle from history, tap the **trash** icon next to
-   it. This removes the archived cycle and its budget entries; your recorded
-   expenses are not deleted.
+   it, then tap **Delete** to confirm. This removes the archived cycle and its
+   budget entries; your recorded expenses are not deleted.
 
 Archived cycle history syncs across your devices alongside your budget settings.
 

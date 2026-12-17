@@ -29,6 +29,40 @@ function formatSplitInput(value, currency) {
   return String(Math.round(value * factor) / factor);
 }
 
+function buildIncomeFormState(editingIncome, defaultCurrency) {
+  if (editingIncome) {
+    return {
+      amount: String(editingIncome.amount),
+      currency: editingIncome.currency || defaultCurrency || 'USD',
+      incomeDate: editingIncome.income_date || getTodayLocalDate(),
+      source: editingIncome.source || 'Pocket Money',
+      savedAmount:
+        editingIncome.saved_amount > 0 ? String(editingIncome.saved_amount) : '',
+      spendingAmount:
+        editingIncome.spending_amount > 0
+          ? String(editingIncome.spending_amount)
+          : '',
+      savingsSource:
+        editingIncome.savings_source === 'monthly' ? 'monthly' : 'extra',
+      savingsSourceTouched: true,
+      savingsGoalId: editingIncome.savings_goal_id || '',
+      note: editingIncome.note || '',
+    };
+  }
+  return {
+    amount: '',
+    currency: defaultCurrency || 'USD',
+    incomeDate: getTodayLocalDate(),
+    source: 'Pocket Money',
+    savedAmount: '',
+    spendingAmount: '',
+    savingsSource: 'extra',
+    savingsSourceTouched: false,
+    savingsGoalId: '',
+    note: '',
+  };
+}
+
 export function IncomeModal({
   isOpen,
   editingIncome,
@@ -41,64 +75,36 @@ export function IncomeModal({
   saving,
 }) {
   const { t } = useI18n();
-  const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState(defaultCurrency || 'USD');
-  const [incomeDate, setIncomeDate] = useState(getTodayLocalDate());
-  const [source, setSource] = useState('Pocket Money');
-  const [savedAmount, setSavedAmount] = useState('');
-  const [spendingAmount, setSpendingAmount] = useState('');
-  const [savingsSource, setSavingsSource] = useState('extra');
-  const [savingsSourceTouched, setSavingsSourceTouched] = useState(false);
-  const [savingsGoalId, setSavingsGoalId] = useState('');
-  const [note, setNote] = useState('');
+  const initialForm = buildIncomeFormState(editingIncome, defaultCurrency);
+  const [amount, setAmount] = useState(initialForm.amount);
+  const [currency, setCurrency] = useState(initialForm.currency);
+  const [incomeDate, setIncomeDate] = useState(initialForm.incomeDate);
+  const [source, setSource] = useState(initialForm.source);
+  const [savedAmount, setSavedAmount] = useState(initialForm.savedAmount);
+  const [spendingAmount, setSpendingAmount] = useState(initialForm.spendingAmount);
+  const [savingsSource, setSavingsSource] = useState(initialForm.savingsSource);
+  const [savingsSourceTouched, setSavingsSourceTouched] = useState(
+    initialForm.savingsSourceTouched
+  );
+  const [savingsGoalId, setSavingsGoalId] = useState(initialForm.savingsGoalId);
+  const [note, setNote] = useState(initialForm.note);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
     setError('');
-    if (editingIncome) {
-      setAmount(String(editingIncome.amount));
-      setCurrency(editingIncome.currency || defaultCurrency || 'USD');
-      setIncomeDate(editingIncome.income_date || getTodayLocalDate());
-      setSource(editingIncome.source || 'Pocket Money');
-      setSavedAmount(
-        editingIncome.saved_amount > 0 ? String(editingIncome.saved_amount) : ''
-      );
-      setSpendingAmount(
-        editingIncome.spending_amount > 0
-          ? String(editingIncome.spending_amount)
-          : ''
-      );
-      setSavingsSource(
-        editingIncome.savings_source === 'monthly' ? 'monthly' : 'extra'
-      );
-      setSavingsSourceTouched(true);
-      setSavingsGoalId(editingIncome.savings_goal_id || '');
-      setNote(editingIncome.note || '');
-    } else {
-      setAmount('');
-      setCurrency(defaultCurrency || 'USD');
-      setIncomeDate(getTodayLocalDate());
-      setSource('Pocket Money');
-      setSavedAmount('');
-      setSpendingAmount('');
-      setSavingsSource('extra');
-      setSavingsSourceTouched(false);
-      setSavingsGoalId('');
-      setNote('');
-    }
+    const next = buildIncomeFormState(editingIncome, defaultCurrency);
+    setAmount(next.amount);
+    setCurrency(next.currency);
+    setIncomeDate(next.incomeDate);
+    setSource(next.source);
+    setSavedAmount(next.savedAmount);
+    setSpendingAmount(next.spendingAmount);
+    setSavingsSource(next.savingsSource);
+    setSavingsSourceTouched(next.savingsSourceTouched);
+    setSavingsGoalId(next.savingsGoalId);
+    setNote(next.note);
   }, [isOpen, editingIncome, defaultCurrency]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !saving) {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, onClose]);
 
   if (!isOpen) return null;
 
@@ -203,7 +209,7 @@ export function IncomeModal({
         savings_goal_id: safeSaved > 0 && savingsGoalId ? savingsGoalId : null,
       });
     } catch (err) {
-      setError(err?.message || 'Failed to save income.');
+      setError(err?.message || t('errSaveIncome'));
     }
   }
 
@@ -230,7 +236,7 @@ export function IncomeModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="Close income modal"
+            aria-label={t('closeModalAria')}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
@@ -294,7 +300,7 @@ export function IncomeModal({
             <div
               className="grid grid-cols-5 gap-1.5"
               role="radiogroup"
-              aria-label="Income currency"
+              aria-label={t('incomeCurrencyGroupAria')}
             >
               {CURRENCY_LIST.map((item) => {
                 const active = currency === item.code;

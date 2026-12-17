@@ -16,6 +16,7 @@ export function FloatingPopover({
   maxWidth = 360,
   estimatedHeight = 264,
   restoreFocus = true,
+  closeOnTab = true,
   id,
   role = 'dialog',
   ariaLabel,
@@ -98,7 +99,7 @@ export function FloatingPopover({
         if (restoreFocus) {
           triggerRef?.current?.focus();
         }
-      } else if (e.key === 'Tab') {
+      } else if (e.key === 'Tab' && closeOnTab) {
         onClose();
       }
     }
@@ -129,7 +130,7 @@ export function FloatingPopover({
       window.visualViewport?.removeEventListener('resize', handleScrollOrResize);
       window.visualViewport?.removeEventListener('scroll', handleScrollOrResize);
     };
-  }, [open, onClose, restoreFocus, triggerRef, updatePosition]);
+  }, [open, onClose, restoreFocus, closeOnTab, triggerRef, updatePosition]);
 
   if (!open || typeof document === 'undefined') return null;
 

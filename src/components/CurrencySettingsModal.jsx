@@ -38,15 +38,6 @@ export function CurrencySettingsModal({
     });
   }, [isOpen, exchangeRates]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !saving) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, onClose]);
-
   if (!isOpen) return null;
 
   function handleResetDefaults() {
@@ -83,7 +74,7 @@ export function CurrencySettingsModal({
     try {
       await onSave(numericRates);
     } catch (err) {
-      setSubmitError(err?.message || 'Failed to save exchange rates.');
+      setSubmitError(err?.message || t('errSaveExchangeRates'));
     }
   }
 
@@ -116,7 +107,7 @@ export function CurrencySettingsModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="Close currency settings"
+            aria-label={t('closeModalAria')}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />

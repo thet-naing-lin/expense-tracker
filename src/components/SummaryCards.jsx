@@ -126,7 +126,7 @@ export function SummaryCards({
 
   return (
     <section
-      aria-label="Spending and savings summary"
+      aria-label={t('spendingSavingsSummaryAria')}
       className={horizontalMobile ? 'space-y-1.5 overflow-x-clip lg:space-y-2' : undefined}
     >
       {showScrollControls && (
@@ -146,7 +146,7 @@ export function SummaryCards({
               disabled={!canScrollLeft}
               aria-label={t('scrollLeftLabel')}
               title={t('scrollLeftLabel')}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -156,7 +156,7 @@ export function SummaryCards({
               disabled={!canScrollRight}
               aria-label={t('scrollRightLabel')}
               title={t('scrollRightLabel')}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -190,7 +190,7 @@ export function SummaryCards({
           }
         >
           {/* 1. This Month's Spending */}
-          <div
+          <article
             className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -218,10 +218,10 @@ export function SummaryCards({
                 count: thisMonthSpentCount,
               })}
             </p>
-          </div>
+          </article>
 
           {/* 2. Active Period Spending & Budget */}
-          <div
+          <article
             className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -371,10 +371,10 @@ export function SummaryCards({
                 </button>
               )
             )}
-          </div>
+          </article>
 
           {/* 3. Total / Filtered Saved */}
-          <div
+          <article
             className={`${cardClass} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -421,10 +421,10 @@ export function SummaryCards({
                       )}`,
                     })}
             </p>
-          </div>
+          </article>
 
           {/* 4. Total / Filtered Spent */}
-          <div
+          <article
             className={`${cardClass} border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -454,7 +454,7 @@ export function SummaryCards({
                   })
                 : t('acrossExpensesExclSavings', { count: filteredSpentCount })}
             </p>
-          </div>
+          </article>
         </div>
       </div>
     </section>

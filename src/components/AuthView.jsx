@@ -63,7 +63,7 @@ export function AuthView({
         setConfirmPassword('');
         onPasswordRecovered?.();
       } catch (err) {
-        setError(err?.message || 'Failed to update password. Please try again.');
+        setError(err?.message || t('errUpdatePassword'));
       } finally {
         setLoading(false);
       }
@@ -88,7 +88,7 @@ export function AuthView({
         if (resetError) throw resetError;
         setInfoMessage(t('authResetEmailSent'));
       } catch (err) {
-        setError(err?.message || 'Failed to send password reset email.');
+        setError(err?.message || t('errSendResetEmail'));
       } finally {
         setLoading(false);
       }
@@ -124,7 +124,7 @@ export function AuthView({
         }
       }
     } catch (err) {
-      setError(err?.message || 'Authentication failed. Please try again.');
+      setError(err?.message || t('errAuthFailed'));
     } finally {
       setLoading(false);
     }
@@ -215,7 +215,7 @@ export function AuthView({
             <div
               className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
               role="tablist"
-              aria-label="Authentication mode"
+              aria-label={t('authModeGroupAria')}
             >
               <button
                 type="button"

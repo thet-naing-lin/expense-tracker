@@ -15,12 +15,15 @@ const mockState = {
   serverExpenses: [],
   serverIncomes: [],
   serverGoals: [],
+  serverGoldTransactions: [],
   serverSettings: null,
   insertedPayloads: [],
+  upsertedSettingsPayloads: [],
+  deletedGoldIds: [],
 };
 
 function makeChain(table) {
-  const ctx = { op: 'select', payload: null };
+  const ctx = { op: 'select', payload: null, filters: [] };
   const chain = {
     select: vi.fn(() => {
       if (!ctx.op) ctx.op = 'select';
@@ -45,7 +48,10 @@ function makeChain(table) {
       ctx.payload = row;
       return chain;
     }),
-    eq: vi.fn(() => chain),
+    eq: vi.fn((col, val) => {
+      ctx.filters.push([col, val]);
+      return chain;
+    }),
     order: vi.fn(() => chain),
     range: vi.fn(() => chain),
     single: vi.fn(async () => execute()),
@@ -65,27 +71,58 @@ function makeChain(table) {
         mockState.serverExpenses = [row, ...mockState.serverExpenses];
         return { data: row, error: null };
       }
+      if (ctx.op === 'update') {
+        const matchedIds = [];
+        mockState.serverExpenses = mockState.serverExpenses.map((row) => {
+          const matches = ctx.filters.every(([col, val]) => row[col] === val);
+          if (!matches) return row;
+          matchedIds.push(row.id);
+          return {
+            ...row,
+            ...ctx.payload,
+            updated_at: '2026-12-08T10:00:00.000Z',
+          };
+        });
+        const updatedRows = mockState.serverExpenses.filter((row) =>
+          matchedIds.includes(row.id)
+        );
+        return {
+          data: updatedRows.length === 1 ? updatedRows[0] : updatedRows,
+          error: null,
+        };
+      }
       return { data: mockState.serverExpenses, error: null };
     }
     if (table === 'user_settings') {
-      return {
-        data: mockState.serverSettings || {
-          user_id: 'hybrid-user-1',
-          display_currency: 'USD',
-          exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
-          monthly_savings_goal: 0,
-          monthly_savings_goal_currency: 'USD',
-          monthly_spending_budget: 0,
-          monthly_spending_budget_currency: 'USD',
-          spending_budget_config: {
-            period_type: 'monthly',
-            start_date: null,
-            end_date: null,
-          },
-          spending_budget_entries: [],
-          custom_categories: [],
-          updated_at: '2026-12-07T08:00:00.000Z',
+      const defaultSettings = {
+        user_id: 'hybrid-user-1',
+        display_currency: 'USD',
+        exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+        monthly_savings_goal: 0,
+        monthly_savings_goal_currency: 'USD',
+        monthly_spending_budget: 0,
+        monthly_spending_budget_currency: 'USD',
+        spending_budget_config: {
+          period_type: 'monthly',
+          start_date: null,
+          end_date: null,
         },
+        spending_budget_entries: [],
+        custom_categories: [],
+        updated_at: '2026-12-07T08:00:00.000Z',
+      };
+      if (ctx.op === 'upsert') {
+        const saved = {
+          ...(mockState.serverSettings || defaultSettings),
+          ...ctx.payload,
+          updated_at: '2026-12-08T10:00:00.000Z',
+        };
+        mockState.serverSettings = saved;
+        mockState.upsertedSettingsPayloads.push(saved);
+        return { data: saved, error: null };
+      }
+      return {
+        data: mockState.serverSettings || defaultSettings,
         error: null,
       };
     }
@@ -94,6 +131,23 @@ function makeChain(table) {
     }
     if (table === 'incomes') {
       return { data: mockState.serverIncomes, error: null };
+    }
+    if (table === 'gold_transactions') {
+      if (ctx.op === 'delete') {
+        const removedIds = [];
+        mockState.serverGoldTransactions =
+          mockState.serverGoldTransactions.filter((row) => {
+            const matches = ctx.filters.every(([col, val]) => row[col] === val);
+            if (matches) {
+              removedIds.push(row.id);
+              return false;
+            }
+            return true;
+          });
+        mockState.deletedGoldIds.push(...removedIds);
+        return { data: null, error: null };
+      }
+      return { data: mockState.serverGoldTransactions, error: null };
     }
     return { data: [], error: null };
   }
@@ -153,8 +207,11 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     ];
     mockState.serverIncomes = [];
     mockState.serverGoals = [];
+    mockState.serverGoldTransactions = [];
     mockState.serverSettings = null;
     mockState.insertedPayloads = [];
+    mockState.upsertedSettingsPayloads = [];
+    mockState.deletedGoldIds = [];
     Object.defineProperty(globalThis.navigator, 'onLine', {
       configurable: true,
       value: true,
@@ -326,7 +383,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
         name: /edit income pocket money/i,
       })
     );
-    const editIncomeDialog = screen.getByRole('dialog', {
+    const editIncomeDialog = await screen.findByRole('dialog', {
       name: /edit income/i,
     });
     expect(
@@ -408,7 +465,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     await user.click(
       within(accountMenu).getByRole('menuitem', { name: /account & data/i })
     );
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     const deleteBtn = within(dialog).getByRole('button', {
       name: /delete account permanently/i,
     });
@@ -508,5 +565,235 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({
       password: 'updated456',
     });
+  });
+
+  it('persists custom category renames to both expenses and user_settings.custom_categories across offline/online sync', async () => {
+    mockState.serverExpenses = [
+      {
+        id: 'srv-coffee-1',
+        user_id: 'hybrid-user-1',
+        amount: '6.5000',
+        currency: 'USD',
+        category: 'Coffee',
+        expense_date: '2026-12-07',
+        note: 'Morning pour-over',
+        savings_goal_id: null,
+        savings_type: 'deposit',
+        savings_source: 'monthly',
+        created_at: '2026-12-07T08:00:00.000Z',
+        updated_at: '2026-12-07T08:00:00.000Z',
+      },
+    ];
+    mockState.serverSettings = {
+      user_id: 'hybrid-user-1',
+      display_currency: 'USD',
+      exchange_rates: { USD: 1, MMK: 4500, THB: 34.5, SGD: 1.34, TWD: 32.5 },
+      monthly_savings_goal: 0,
+      monthly_savings_goal_currency: 'USD',
+      monthly_spending_budget: 0,
+      monthly_spending_budget_currency: 'USD',
+      spending_budget_config: {
+        period_type: 'monthly',
+        start_date: null,
+        end_date: null,
+      },
+      spending_budget_entries: [],
+      custom_categories: [{ name: 'Coffee', color: '#8b5cf6', icon: 'Coffee' }],
+      updated_at: '2026-12-07T08:00:00.000Z',
+    };
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      (await screen.findAllByText('Morning pour-over')).length
+    ).toBeGreaterThan(0);
+
+    // 1. Go offline and rename custom category "Coffee" -> "Cafe"
+    await act(async () => {
+      Object.defineProperty(globalThis.navigator, 'onLine', {
+        configurable: true,
+        value: false,
+      });
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: /manage categories/i })
+    );
+    const categoriesDialog = await screen.findByRole('dialog', {
+      name: /custom categories/i,
+    });
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /edit category coffee/i,
+      })
+    );
+    const nameInput = within(categoriesDialog).getByLabelText(/category name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Cafe');
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /save category changes/i,
+      })
+    );
+
+    expect(
+      await screen.findByText(/saved offline — will sync automatically/i)
+    ).toBeInTheDocument();
+    expect(
+      within(categoriesDialog).getByText('Cafe')
+    ).toBeInTheDocument();
+    expect(
+      within(categoriesDialog).queryByText('Coffee')
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('offline-status-badge')).getByText('2')
+    ).toBeInTheDocument();
+    expect(mockState.serverExpenses[0].category).toBe('Coffee');
+    expect(mockState.serverSettings.custom_categories).toEqual([
+      { name: 'Coffee', color: '#8b5cf6', icon: 'Coffee' },
+    ]);
+
+    // 2. Reconnect online -> flushes both category_rename and user_settings upsert
+    await act(async () => {
+      Object.defineProperty(globalThis.navigator, 'onLine', {
+        configurable: true,
+        value: true,
+      });
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() => {
+      expect(mockState.serverExpenses[0].category).toBe('Cafe');
+      expect(mockState.serverSettings.custom_categories).toEqual([
+        { name: 'Cafe', color: '#8b5cf6', icon: 'Coffee' },
+      ]);
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId('offline-status-badge')
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('pending-sync-badge')
+      ).not.toBeInTheDocument();
+    });
+
+    // 3. Rename again while online ("Cafe" -> "Espresso") and verify immediate sync & toast
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /edit category cafe/i,
+      })
+    );
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Espresso');
+    await user.click(
+      within(categoriesDialog).getByRole('button', {
+        name: /save category changes/i,
+      })
+    );
+
+    expect(
+      await screen.findByText(/custom categories saved & synced\./i)
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockState.serverExpenses[0].category).toBe('Espresso');
+      expect(mockState.serverSettings.custom_categories).toEqual([
+        { name: 'Espresso', color: '#8b5cf6', icon: 'Coffee' },
+      ]);
+    });
+  });
+
+  it('flushes online gold transaction deletion immediately after session resolution', async () => {
+    const goldTx = {
+      id: 'gold-tx-1',
+      user_id: 'hybrid-user-1',
+      tx_type: 'buy',
+      purity: '24K (999)',
+      weight_yway: 128,
+      price_per_kyat: 5000000,
+      making_fee: 0,
+      total_amount: 5000000,
+      currency: 'MMK',
+      tx_date: '2026-12-07',
+      note: '1 Kyat bar',
+      funding_source: 'gold_only',
+      savings_goal_id: null,
+      linked_expense_id: null,
+      linked_income_id: null,
+      created_at: '2026-12-07T08:00:00.000Z',
+      updated_at: '2026-12-07T08:00:00.000Z',
+    };
+
+    mockState.onlineSession = null;
+    mockState.serverGoldTransactions = [goldTx];
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+
+    await saveOfflineSession({
+      userId: 'hybrid-user-1',
+      email: 'hybrid@example.com',
+    });
+    await saveCachedSnapshot('hybrid-user-1', {
+      email: 'hybrid@example.com',
+      expenses: [],
+      incomes: [],
+      savingsGoals: [],
+      goldTransactions: [goldTx],
+      settings: null,
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const goldSection = await screen.findByRole('region', {
+      name: /gold vault/i,
+    });
+    expect(
+      await within(goldSection).findByText(/1 Kyat bar/i)
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('offline-status-badge')).toBeInTheDocument();
+
+    // Resolve session and come online after cached goldTransactions already rendered
+    const resolvedSession = {
+      user: { id: 'hybrid-user-1', email: 'hybrid@example.com' },
+    };
+    mockState.onlineSession = resolvedSession;
+    await act(async () => {
+      Object.defineProperty(globalThis.navigator, 'onLine', {
+        configurable: true,
+        value: true,
+      });
+      mockState.authChangeCallback?.('SIGNED_IN', resolvedSession);
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId('offline-status-badge')
+      ).not.toBeInTheDocument();
+    });
+
+    await user.click(
+      within(goldSection).getByRole('button', {
+        name: /delete gold transaction/i,
+      })
+    );
+    await user.click(
+      within(goldSection).getByRole('button', {
+        name: /confirm delete gold transaction/i,
+      })
+    );
+
+    expect(
+      await screen.findByText(/gold transaction deleted\./i)
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockState.deletedGoldIds).toEqual(['gold-tx-1']);
+      expect(mockState.serverGoldTransactions).toHaveLength(0);
+    });
+    expect(screen.queryByTestId('pending-sync-badge')).not.toBeInTheDocument();
   });
 });

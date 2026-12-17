@@ -27,8 +27,8 @@ export function MonthlyGoalModal({
       amountPlaceholder={t('monthlyTargetPlaceholder')}
       saveLabel={t('saveMonthlyGoalBtn')}
       invalidErrorMessage={t('monthlyGoalInvalidError')}
-      closeAriaLabel="Close monthly goal modal"
-      fallbackErrorMessage="Failed to save monthly goal."
+      closeAriaLabel={t('closeModalAria')}
+      fallbackErrorMessage={t('errSaveMonthlyGoal')}
       onClose={onClose}
       onSubmitAmount={({ amount, currency }) =>
         onSave({

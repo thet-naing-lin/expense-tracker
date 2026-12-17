@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModalShell } from '../components/ModalShell.jsx';
 
@@ -168,5 +170,198 @@ describe('ModalShell', () => {
     });
     note.dispatchEvent(touchMove);
     expect(touchMove.defaultPrevented).toBe(false);
+  });
+
+  it('closes only the topmost stacked modal on Escape, even if the base modal re-renders', async () => {
+    const user = userEvent.setup();
+    const onCloseBase = vi.fn();
+    const onCloseTop = vi.fn();
+
+    function StackedHarness() {
+      const [baseOpen, setBaseOpen] = useState(true);
+      const [topOpen, setTopOpen] = useState(true);
+      const [tick, setTick] = useState(0);
+
+      return (
+        <div>
+          <ModalShell
+            isOpen={baseOpen}
+            labelledBy="base-title"
+            onClose={() => {
+              onCloseBase();
+              setBaseOpen(false);
+            }}
+          >
+            <h2 id="base-title">Base Modal ({tick})</h2>
+            <button type="button" onClick={() => setTick((t) => t + 1)}>
+              Rerender Base
+            </button>
+          </ModalShell>
+
+          <ModalShell
+            isOpen={topOpen}
+            labelledBy="top-title"
+            onClose={() => {
+              onCloseTop();
+              setTopOpen(false);
+            }}
+          >
+            <h2 id="top-title">Top Modal</h2>
+            <button type="button" onClick={() => setTick((t) => t + 1)}>
+              Trigger Base Rerender
+            </button>
+          </ModalShell>
+        </div>
+      );
+    }
+
+    render(<StackedHarness />);
+    expect(screen.getAllByRole('dialog')).toHaveLength(2);
+
+    // Re-rendering the base modal while top modal is open must not steal topmost order
+    await user.click(screen.getByRole('button', { name: /trigger base rerender/i }));
+
+    await user.keyboard('{Escape}');
+    expect(onCloseTop).toHaveBeenCalledTimes(1);
+    expect(onCloseBase).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: /base modal/i })).toBeInTheDocument();
+
+    // Second Escape closes the now-topmost base modal
+    await user.keyboard('{Escape}');
+    expect(onCloseBase).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('respects disableBackdropClose / disableEscapeClose when Escape is pressed', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    const { rerender } = render(
+      <ModalShell isOpen disableBackdropClose labelledBy="busy-title" onClose={onClose}>
+        <h2 id="busy-title">Saving Modal</h2>
+        <button type="button">Action</button>
+      </ModalShell>
+    );
+
+    await user.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(
+      <ModalShell isOpen disableBackdropClose={false} labelledBy="busy-title" onClose={onClose}>
+        <h2 id="busy-title">Saving Modal</h2>
+        <button type="button">Action</button>
+      </ModalShell>
+    );
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('traps Tab and Shift+Tab focus inside the topmost modal and skips disabled controls', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <div>
+        <button type="button">Outside Before</button>
+        <ModalShell isOpen labelledBy="trap-title" onClose={vi.fn()}>
+          <h2 id="trap-title">Focus Trap Modal</h2>
+          <button type="button">First Control</button>
+          <input aria-label="Middle Field" />
+          <button type="button" disabled>
+            Disabled Control
+          </button>
+          <button type="button">Last Control</button>
+        </ModalShell>
+        <button type="button">Outside After</button>
+      </div>
+    );
+
+    const first = screen.getByRole('button', { name: 'First Control' });
+    const middle = screen.getByLabelText('Middle Field');
+    const last = screen.getByRole('button', { name: 'Last Control' });
+
+    expect(first).toHaveFocus();
+
+    await user.tab();
+    expect(middle).toHaveFocus();
+
+    await user.tab();
+    expect(last).toHaveFocus();
+
+    // Tab from last wraps back to first
+    await user.tab();
+    expect(first).toHaveFocus();
+
+    // Shift+Tab from first wraps back to last
+    await user.tab({ shift: true });
+    expect(last).toHaveFocus();
+  });
+
+  it('restores focus to the triggering element across stacked modals on close', async () => {
+    const user = userEvent.setup();
+
+    function FocusRestoreHarness() {
+      const [baseOpen, setBaseOpen] = useState(false);
+      const [topOpen, setTopOpen] = useState(false);
+
+      return (
+        <div>
+          <button type="button" onClick={() => setBaseOpen(true)}>
+            Open Base Modal
+          </button>
+
+          {baseOpen && (
+            <ModalShell
+              isOpen
+              labelledBy="base-restore-title"
+              onClose={() => setBaseOpen(false)}
+            >
+              <h2 id="base-restore-title">Base Modal</h2>
+              <input aria-label="Amount" autoFocus />
+              <button type="button" onClick={() => setTopOpen(true)}>
+                Open Stacked Modal
+              </button>
+            </ModalShell>
+          )}
+
+          {topOpen && (
+            <ModalShell
+              isOpen
+              labelledBy="top-restore-title"
+              onClose={() => setTopOpen(false)}
+            >
+              <h2 id="top-restore-title">Stacked Modal</h2>
+              <input aria-label="Category Name" autoFocus />
+            </ModalShell>
+          )}
+        </div>
+      );
+    }
+
+    render(<FocusRestoreHarness />);
+
+    const openBaseBtn = screen.getByRole('button', { name: 'Open Base Modal' });
+    openBaseBtn.focus();
+    await user.click(openBaseBtn);
+
+    // autoFocus inside Base Modal is preserved
+    expect(screen.getByLabelText('Amount')).toHaveFocus();
+
+    const openStackedBtn = screen.getByRole('button', { name: 'Open Stacked Modal' });
+    await user.click(openStackedBtn);
+
+    // autoFocus inside Stacked Modal is preserved
+    expect(screen.getByLabelText('Category Name')).toHaveFocus();
+
+    // Closing Stacked Modal restores focus to Open Stacked Modal button inside Base Modal
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('heading', { name: 'Stacked Modal' })).not.toBeInTheDocument();
+    expect(openStackedBtn).toHaveFocus();
+
+    // Closing Base Modal restores focus to Open Base Modal trigger
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(openBaseBtn).toHaveFocus();
   });
 });

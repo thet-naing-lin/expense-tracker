@@ -15,7 +15,9 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
   - Add, edit, and delete (with tap confirmation) expenses with amount, currency, built-in or **custom categories** (with custom colors & icons synced across devices), date, and note.
   - Filter by month and category, plus real-time note search.
   - Summary cards (**Total Spent** excluding savings, **This Month's Spending**, **Total Saved**, **Top Category**) and responsive charts (Spending Donut, Spending Bar, and **Savings vs. Spending** monthly comparison via Recharts).
+  - **Spending Budgets, Past Cycles & Income Splits**: Track Monthly, Weekly, Ongoing, or Custom budget cycles with day-by-day and week-by-week breakdowns, archive ended cycles into **History**, and record income with automatic Savings vs. Spending Budget splits.
   - **Savings Hub & Gold Vault**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow, and track gold savings in **Myanmar Kyat / Pae / Yway** (or grams) with preset/custom purities, buy/sell cashflow options, market prices, and profit/loss.
+  - **Offline-First PWA & Multi-Device Sync**: Installable Progressive Web App with IndexedDB caching, queued offline mutations, automatic reconnect sync, and 3-way `user_settings` conflict merging.
   - **Import & Export / Account Migration**: Export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel, optionally including Income, Budget & Gold rows) or **JSON** (`backup_version: 2` full workspace backup), and import CSV spreadsheets or JSON backups with duplicate detection and UUID link remapping.
 - **Mobile-First UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile, warm old-book paper light theme / dark mode toggle, and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
 
@@ -98,17 +100,29 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 ├── .env.example                # Environment variable template
 ├── vercel.json                 # SPA rewrite rule for Vercel hosting
 ├── src/
-│   ├── App.jsx                 # Main app state, auth lifecycle, & layout
+│   ├── App.jsx                 # Root auth gate, status banners, & dashboard layout
+│   ├── hooks/                  # Auth/sync, workspace filters/derived data, modal & mutation hooks
+│   │   └── sync/               # Session auth & optimistic hybrid write hooks
 │   ├── lib/
 │   │   ├── constants.js        # Supported currencies, categories, defaults
 │   │   ├── currency.js         # Cross-currency conversion & formatting
-│   │   ├── expenses.js         # Filtering, stats, CSV/JSON export & import
+│   │   ├── expenses.js         # Domain barrel re-export (date, income, budget, stats, export/import)
+│   │   ├── domain/             # Pure calculation, budget engine, & backup modules
 │   │   ├── gold.js             # Myanmar gold units, purity valuation & P/L
-│   │   ├── expenseService.js   # Supabase CRUD, clear data & account deletion
+│   │   ├── expenseService.js   # Supabase repository barrel re-export
+│   │   ├── services/           # Sanitizers, CRUD helpers, & domain repositories
 │   │   ├── offlineDb.js        # IndexedDB snapshots & offline outbox
-│   │   ├── syncEngine.js       # Multi-device sync & 3-way settings merge
-│   │   ├── i18n.js             # EN / MY / ZH translations
+│   │   ├── syncEngine.js       # Multi-device sync barrel re-export
+│   │   ├── sync/               # Conflict merging & outbox flush orchestration
+│   │   ├── workspaceUtils.js   # Sorting, income-link sync, & budget helpers
+│   │   ├── i18n.js             # EN / MY / ZH translation entry point
+│   │   ├── locales/            # Split locale dictionaries (en, my, zh)
 │   │   └── supabaseClient.js   # Supabase browser client initialization
-│   └── components/             # Mobile-first UI components & modals
+│   └── components/             # Mobile-first UI components & lazy-loaded modals
+│       ├── budget/             # Budget modal form helpers, cycle selector & entry list
+│       ├── expenses/           # Expense row cards/rows & modal savings sub-form
+│       ├── export/             # Backup Export & Import tab panels
+│       ├── gold/               # Kyat/Pae/Yway ↔ Gram weight & purity inputs
+│       └── header/             # Accessible menu keyboard hook, account & mobile menus
 └── src/test/                   # Vitest unit & integration test suites
 ```

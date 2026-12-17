@@ -115,7 +115,7 @@ describe('Gold Vault integration (Demo mode)', () => {
 
     await user.type(within(sellDialog).getByLabelText(/Sale Value/i), '600000');
     await user.click(
-      within(sellDialog).getByRole('button', { name: /Record as Income/i })
+      within(sellDialog).getByRole('radio', { name: /Record as Income/i })
     );
     await user.click(
       within(sellDialog).getByRole('button', { name: /Save Gold Entry/i })

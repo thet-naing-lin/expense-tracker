@@ -65,17 +65,6 @@ export function AccountDataModal({
     setActionError('');
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !busy) {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, busy, onClose]);
-
   if (!isOpen) return null;
 
   const networkBlocked = !isDemoMode && !isOnline;
@@ -120,7 +109,7 @@ export function AccountDataModal({
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setActionError(err?.message || 'Failed to update password.');
+      setActionError(err?.message || t('errUpdatePassword'));
     }
   }
 
@@ -132,7 +121,7 @@ export function AccountDataModal({
       await onClearData?.({ includeSettings: clearScope === 'full' });
       setClearInput('');
     } catch (err) {
-      setActionError(err?.message || 'Failed to clear workspace data.');
+      setActionError(err?.message || t('errClearWorkspaceData'));
     }
   }
 
@@ -143,7 +132,7 @@ export function AccountDataModal({
     try {
       await onDeleteAccount?.();
     } catch (err) {
-      setActionError(err?.message || 'Failed to delete account.');
+      setActionError(err?.message || t('errDeleteAccount'));
     }
   }
 
@@ -162,7 +151,7 @@ export function AccountDataModal({
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
             <ShieldAlert className="h-4.5 w-4.5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2
               id="account-data-modal-title"
               className="text-lg font-bold text-slate-900 dark:text-slate-100"
@@ -180,7 +169,7 @@ export function AccountDataModal({
             if (!busy) onClose();
           }}
           disabled={busy}
-          aria-label="Close modal"
+          aria-label={t('closeModalAria')}
           className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-200"
         >
           <X className="h-5 w-5" />
@@ -358,16 +347,18 @@ export function AccountDataModal({
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
-              <p className="text-xs font-bold">{t('clearRecordsOnlyOption')}</p>
-              <p
-                className={`mt-1 text-[11px] leading-snug ${
+              <span className="block text-xs font-bold">
+                {t('clearRecordsOnlyOption')}
+              </span>
+              <span
+                className={`mt-1 block text-[11px] leading-snug ${
                   clearScope === 'records'
                     ? 'text-slate-300 dark:text-slate-900'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {t('clearRecordsOnlyHint')}
-              </p>
+              </span>
             </button>
 
             <button
@@ -382,16 +373,18 @@ export function AccountDataModal({
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
-              <p className="text-xs font-bold">{t('clearFullResetOption')}</p>
-              <p
-                className={`mt-1 text-[11px] leading-snug ${
+              <span className="block text-xs font-bold">
+                {t('clearFullResetOption')}
+              </span>
+              <span
+                className={`mt-1 block text-[11px] leading-snug ${
                   clearScope === 'full'
                     ? 'text-slate-300 dark:text-slate-900'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {t('clearFullResetHint')}
-              </p>
+              </span>
             </button>
           </div>
 

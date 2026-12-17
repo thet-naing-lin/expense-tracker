@@ -36,15 +36,6 @@ export function SavingsGoalModal({
     }
   }, [isOpen, editingGoal, defaultCurrency]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !saving) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, onClose]);
-
   if (!isOpen) return null;
 
   async function handleSubmit(e) {
@@ -72,7 +63,7 @@ export function SavingsGoalModal({
         color,
       });
     } catch (err) {
-      setError(err?.message || 'Failed to save goal.');
+      setError(err?.message || t('errSaveGoal'));
     }
   }
 
@@ -95,7 +86,7 @@ export function SavingsGoalModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="Close savings goal modal"
+            aria-label={t('closeModalAria')}
             className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
@@ -184,7 +175,7 @@ export function SavingsGoalModal({
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               {t('accentColorLabel')}
             </span>
-            <div className="flex items-center gap-2.5" role="radiogroup" aria-label="Goal color">
+            <div className="flex items-center gap-2.5" role="radiogroup" aria-label={t('goalColorGroupAria')}>
               {SAVINGS_GOAL_COLORS.map((swatch) => {
                 const active = color === swatch;
                 return (
@@ -193,7 +184,7 @@ export function SavingsGoalModal({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    aria-label={`Color ${swatch}`}
+                    aria-label={t('colorSwatchAria', { color: swatch })}
                     onClick={() => setColor(swatch)}
                     className={`h-8 w-8 rounded-full transition ${
                       active

@@ -20,6 +20,21 @@ const PERIOD_OPTIONS = [
   { value: 'custom', labelKey: 'periodCustom' },
 ];
 
+function buildEndCycleFormState(currentStartDate, currentPeriodType, displayCurrency) {
+  const initToday = getTodayLocalDate();
+  const defaultClose = initToday >= currentStartDate ? initToday : currentStartDate;
+  return {
+    closeDate: defaultClose,
+    nextPeriodType: currentPeriodType === 'biweekly' ? 'custom' : currentPeriodType,
+    startChoice: 'today',
+    customStartDate: addDaysToLocalDate(defaultClose, 1),
+    nextEndDate: addDaysToLocalDate(defaultClose, 13),
+    startingAmount: '',
+    startingCurrency: displayCurrency || 'USD',
+    startingNote: '',
+  };
+}
+
 export function EndBudgetCycleModal({
   isOpen,
   budgetBreakdown,
@@ -35,44 +50,41 @@ export function EndBudgetCycleModal({
 
   const currentStartDate = budgetBreakdown?.period?.startDate || today;
   const currentPeriodType = budgetConfig?.period_type || 'ongoing';
-
-  const [closeDate, setCloseDate] = useState(today);
-  const [nextPeriodType, setNextPeriodType] = useState('ongoing');
-  const [startChoice, setStartChoice] = useState('today');
-  const [customStartDate, setCustomStartDate] = useState(today);
-  const [nextEndDate, setNextEndDate] = useState(addDaysToLocalDate(today, 13));
-  const [startingAmount, setStartingAmount] = useState('');
-  const [startingCurrency, setStartingCurrency] = useState(
-    displayCurrency || 'USD'
+  const initialForm = buildEndCycleFormState(
+    currentStartDate,
+    currentPeriodType,
+    displayCurrency
   );
-  const [startingNote, setStartingNote] = useState('');
+
+  const [closeDate, setCloseDate] = useState(initialForm.closeDate);
+  const [nextPeriodType, setNextPeriodType] = useState(initialForm.nextPeriodType);
+  const [startChoice, setStartChoice] = useState(initialForm.startChoice);
+  const [customStartDate, setCustomStartDate] = useState(initialForm.customStartDate);
+  const [nextEndDate, setNextEndDate] = useState(initialForm.nextEndDate);
+  const [startingAmount, setStartingAmount] = useState(initialForm.startingAmount);
+  const [startingCurrency, setStartingCurrency] = useState(
+    initialForm.startingCurrency
+  );
+  const [startingNote, setStartingNote] = useState(initialForm.startingNote);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
-    const defaultClose = today >= currentStartDate ? today : currentStartDate;
-    const nextDay = addDaysToLocalDate(defaultClose, 1);
-    setError('');
-    setCloseDate(defaultClose);
-    setNextPeriodType(
-      currentPeriodType === 'biweekly' ? 'custom' : currentPeriodType
+    const next = buildEndCycleFormState(
+      currentStartDate,
+      currentPeriodType,
+      displayCurrency
     );
-    setStartChoice('today');
-    setCustomStartDate(nextDay);
-    setNextEndDate(addDaysToLocalDate(defaultClose, 13));
-    setStartingAmount('');
-    setStartingCurrency(displayCurrency || 'USD');
-    setStartingNote('');
-  }, [isOpen, today, currentStartDate, currentPeriodType, displayCurrency]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !saving) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, onClose]);
+    setError('');
+    setCloseDate(next.closeDate);
+    setNextPeriodType(next.nextPeriodType);
+    setStartChoice(next.startChoice);
+    setCustomStartDate(next.customStartDate);
+    setNextEndDate(next.nextEndDate);
+    setStartingAmount(next.startingAmount);
+    setStartingCurrency(next.startingCurrency);
+    setStartingNote(next.startingNote);
+  }, [isOpen, currentStartDate, currentPeriodType, displayCurrency]);
 
   if (!isOpen) return null;
 
@@ -137,7 +149,7 @@ export function EndBudgetCycleModal({
         startingNote: startingNote.trim().slice(0, 200),
       });
     } catch (err) {
-      setError(err?.message || 'Failed to end budget cycle.');
+      setError(err?.message || t('errEndBudgetCycle'));
     }
   }
 
