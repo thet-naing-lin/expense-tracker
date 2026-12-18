@@ -2150,4 +2150,142 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       screen.getAllByText('Shan noodles & iced coffee').length
     ).toBeGreaterThan(0);
   });
+
+  it('connects a Savings Hub deposit to a new or existing unallocated income and syncs deletion', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // 1. Deposit from Savings Hub connected to a New Income (with optional total received > deposit)
+    const emergencyHeading = screen.getByText('Emergency Fund');
+    const emergencyCard = emergencyHeading.closest('article');
+    await user.click(within(emergencyCard).getByRole('button', { name: /deposit/i }));
+
+    const depositDialog = screen.getByRole('dialog');
+    await user.type(within(depositDialog).getByLabelText(/^amount$/i), '200');
+    await user.click(
+      within(depositDialog).getByRole('radio', { name: /new income/i })
+    );
+    await user.click(
+      within(depositDialog).getByRole('button', { name: /^salary$/i })
+    );
+    await user.type(
+      within(depositDialog).getByLabelText(/total received \(optional\)/i),
+      '500'
+    );
+    expect(
+      within(depositDialog).getByText(
+        /Income \$500\.00 → Saved \$200\.00 · Unallocated \$300\.00/i
+      )
+    ).toBeInTheDocument();
+    await user.type(
+      within(depositDialog).getByLabelText(/note/i),
+      'December salary deposit'
+    );
+    await user.click(
+      within(depositDialog).getByRole('button', { name: /save expense/i })
+    );
+
+    const incomeSection = screen.getByRole('region', {
+      name: /income & splits/i,
+    });
+    expect(
+      within(incomeSection).getByText(/Saved \$200\.00 → Emergency Fund/i)
+    ).toBeInTheDocument();
+    expect(
+      within(incomeSection).getByText(/Unallocated \$300\.00/i)
+    ).toBeInTheDocument();
+
+    const expenseSection = screen.getByRole('region', {
+      name: /expense transactions/i,
+    });
+    expect(
+      within(expenseSection).getAllByText(/From Income · Salary/i).length
+    ).toBeGreaterThanOrEqual(1);
+
+    // 2. Record an unallocated income, then link a Savings deposit to that Existing Income
+    await user.click(screen.getByRole('button', { name: /record income/i }));
+    const incomeDialog = screen.getByRole('dialog', { name: /record income/i });
+    await user.type(within(incomeDialog).getByLabelText(/^amount$/i), '600');
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /^freelance$/i })
+    );
+    await user.type(
+      within(incomeDialog).getByLabelText(/note/i),
+      'Side project payout'
+    );
+    await user.click(
+      within(incomeDialog).getByRole('button', { name: /save income/i })
+    );
+
+    const updatedEmergencyCard = screen
+      .getByText('Emergency Fund')
+      .closest('article');
+    await user.click(
+      within(updatedEmergencyCard).getByRole('button', { name: /deposit/i })
+    );
+    const secondDepositDialog = screen.getByRole('dialog');
+    await user.click(
+      within(secondDepositDialog).getByRole('radio', { name: /existing income/i })
+    );
+    await selectDropdownOption(
+      user,
+      within(secondDepositDialog).getByRole('combobox', {
+        name: /choose income record/i,
+      }),
+      /Freelance/i
+    );
+
+    // Exceeding unallocated balance is prevented
+    await user.type(
+      within(secondDepositDialog).getByLabelText(/^amount$/i),
+      '700'
+    );
+    await user.click(
+      within(secondDepositDialog).getByRole('button', { name: /save expense/i })
+    );
+    expect(
+      within(secondDepositDialog).getByRole('alert')
+    ).toHaveTextContent(/exceeds this income's unallocated balance/i);
+
+    const secondAmountInput = within(secondDepositDialog).getByLabelText(/^amount$/i);
+    await user.clear(secondAmountInput);
+    await user.type(secondAmountInput, '250');
+    await user.type(
+      within(secondDepositDialog).getByLabelText(/note/i),
+      'Freelance reserve'
+    );
+    await user.click(
+      within(secondDepositDialog).getByRole('button', { name: /save expense/i })
+    );
+
+    expect(
+      within(incomeSection).getByText(/Saved \$250\.00 → Emergency Fund/i)
+    ).toBeInTheDocument();
+    expect(
+      within(incomeSection).getByText(/Unallocated \$350\.00/i)
+    ).toBeInTheDocument();
+
+    // Deleting the linked deposit resets that income's Saved split back to Unallocated
+    await user.type(screen.getByLabelText(/search notes/i), 'Freelance reserve');
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /delete savings expense/i,
+      })[0]
+    );
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /confirm delete expense/i,
+      })[0]
+    );
+    expect(
+      within(incomeSection).queryByText(/Saved \$250\.00 → Emergency Fund/i)
+    ).not.toBeInTheDocument();
+    expect(
+      within(incomeSection).getByText(/Unallocated \$600\.00/i)
+    ).toBeInTheDocument();
+  });
 });

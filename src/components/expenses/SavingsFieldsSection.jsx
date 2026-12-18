@@ -1,13 +1,18 @@
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
-import { getCategoryMeta } from '../../lib/constants.js';
+import { ArrowDownLeft, ArrowUpRight, Banknote, Link2 } from 'lucide-react';
+import {
+  getCategoryMeta,
+  INCOME_SOURCE_PRESETS,
+  INCOME_SOURCE_TRANSLATION_KEYS,
+} from '../../lib/constants.js';
 import { formatMoney } from '../../lib/currency.js';
+import { formatExpenseDate, getIncomeUnallocatedAmount } from '../../lib/expenses.js';
 import { useI18n } from '../../lib/I18nContext.jsx';
 import { CategoryIcon } from '../CategoryIcon.jsx';
 import { CustomSelect } from '../CustomSelect.jsx';
 
 /**
  * Savings sub-form inside ExpenseModal: deposit/withdrawal toggle, monthly/extra source,
- * goal pot selector with live balances, and withdrawal expense follow-up options.
+ * goal pot selector with live balances, deposit-to-income linking, and withdrawal follow-up options.
  */
 export function SavingsFieldsSection({
   savingsType,
@@ -22,6 +27,20 @@ export function SavingsFieldsSection({
   selectedPotBalance,
   isInsufficientPot,
   displayCurrency,
+  isNewSavingsDeposit,
+  depositIncomeMode,
+  onChangeDepositIncomeMode,
+  depositIncomeSource,
+  onSelectDepositIncomePreset,
+  onChangeDepositIncomeSource,
+  depositIncomeTotal,
+  onChangeDepositIncomeTotal,
+  depositLinkedIncomeId,
+  onChangeDepositLinkedIncomeId,
+  eligibleIncomes = [],
+  depositNumericAmount = 0,
+  depositCurrency = displayCurrency,
+  linkedIncome = null,
   isNewSavingsWithdrawal,
   alsoRecordExpense,
   onChangeAlsoRecordExpense,
@@ -30,7 +49,29 @@ export function SavingsFieldsSection({
   onChangeWithdrawalCategory,
   customCategories,
 }) {
-  const { t, tc } = useI18n();
+  const { t, tc, locale } = useI18n();
+  const hasValidDeposit =
+    Number.isFinite(depositNumericAmount) && depositNumericAmount > 0;
+  const parsedIncomeTotal =
+    String(depositIncomeTotal || '').trim() === ''
+      ? 0
+      : Number(depositIncomeTotal);
+  const showNewIncomeSplitPreview =
+    isNewSavingsDeposit &&
+    depositIncomeMode === 'new_income' &&
+    hasValidDeposit &&
+    Number.isFinite(parsedIncomeTotal) &&
+    parsedIncomeTotal > depositNumericAmount + 0.0001;
+  const selectedExistingIncome =
+    eligibleIncomes.find((inc) => inc.id === depositLinkedIncomeId) || null;
+  const selectedExistingUnallocated = selectedExistingIncome
+    ? getIncomeUnallocatedAmount(selectedExistingIncome)
+    : 0;
+  const exceedsExistingIncome =
+    Boolean(selectedExistingIncome) &&
+    hasValidDeposit &&
+    selectedExistingIncome.currency === depositCurrency &&
+    depositNumericAmount > selectedExistingUnallocated + 0.0001;
 
   return (
     <div className="space-y-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3.5 dark:border-cyan-900/60 dark:bg-cyan-950/30">
@@ -168,6 +209,226 @@ export function SavingsFieldsSection({
           </p>
         )}
       </div>
+
+      {!isNewSavingsDeposit && linkedIncome && savingsType === 'deposit' && (
+        <div className="flex items-start gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2.5 text-xs text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-200">
+          <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            {t('depositLinkedIncomeInfo', {
+              source: linkedIncome.source,
+              date: formatExpenseDate(linkedIncome.income_date, locale),
+            })}
+          </span>
+        </div>
+      )}
+
+      {isNewSavingsDeposit && (
+        <div className="space-y-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+          <div className="flex items-center gap-1.5">
+            <Banknote
+              className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300"
+              aria-hidden="true"
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+              {t('depositIncomeLinkLabel')}
+            </span>
+          </div>
+
+          <div
+            className="grid grid-cols-1 gap-1.5 sm:grid-cols-3"
+            role="radiogroup"
+            aria-label={t('depositIncomeLinkLabel')}
+          >
+            {[
+              { value: 'none', label: t('depositLinkNone') },
+              { value: 'new_income', label: t('depositLinkNewIncome') },
+              { value: 'existing_income', label: t('depositLinkExistingIncome') },
+            ].map((option) => {
+              const active = depositIncomeMode === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => onChangeDepositIncomeMode(option.value)}
+                  className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition sm:h-9 ${
+                    active
+                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="truncate">{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+            {depositIncomeMode === 'new_income'
+              ? t('depositLinkNewIncomeHint')
+              : depositIncomeMode === 'existing_income'
+                ? t('depositLinkExistingIncomeHint')
+                : t('depositLinkNoneHint')}
+          </p>
+
+          {depositIncomeMode === 'new_income' && (
+            <div className="space-y-2.5 border-t border-emerald-200/70 pt-2.5 dark:border-emerald-800/60">
+              <div>
+                <label
+                  htmlFor="deposit-income-source"
+                  className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-300"
+                >
+                  {t('incomeSourceLabel')}
+                </label>
+                <div className="mb-1.5 flex flex-wrap gap-1">
+                  {INCOME_SOURCE_PRESETS.map((preset) => {
+                    const active =
+                      String(depositIncomeSource || '').trim().toLowerCase() ===
+                      preset.toLowerCase();
+                    const labelKey = INCOME_SOURCE_TRANSLATION_KEYS[preset];
+                    const label = labelKey ? t(labelKey) : preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => onSelectDepositIncomePreset(preset)}
+                        className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition ${
+                          active
+                            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  id="deposit-income-source"
+                  type="text"
+                  maxLength={60}
+                  required
+                  value={depositIncomeSource}
+                  onChange={(e) => onChangeDepositIncomeSource(e.target.value)}
+                  placeholder={t('incomeSourcePlaceholder')}
+                  className="h-10 w-full rounded-xl border border-emerald-200 bg-white px-3 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none md:h-9 md:text-sm dark:border-emerald-800/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="deposit-income-total"
+                  className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-300"
+                >
+                  {t('depositIncomeTotalLabel')}
+                </label>
+                <input
+                  id="deposit-income-total"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  value={depositIncomeTotal}
+                  onChange={(e) => onChangeDepositIncomeTotal(e.target.value)}
+                  placeholder={
+                    hasValidDeposit
+                      ? String(depositNumericAmount)
+                      : '0'
+                  }
+                  className="tabular-nums h-10 w-full rounded-xl border border-emerald-200 bg-white px-3 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none md:h-9 md:text-sm dark:border-emerald-800/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                />
+                {showNewIncomeSplitPreview ? (
+                  <p className="tabular-nums mt-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
+                    {t('depositIncomeUnallocatedPreview', {
+                      total: formatMoney(parsedIncomeTotal, depositCurrency, {
+                        preserveDecimals: true,
+                      }),
+                      saved: formatMoney(depositNumericAmount, depositCurrency, {
+                        preserveDecimals: true,
+                      }),
+                      unallocated: formatMoney(
+                        Math.max(0, parsedIncomeTotal - depositNumericAmount),
+                        depositCurrency,
+                        { preserveDecimals: true }
+                      ),
+                    })}
+                  </p>
+                ) : (
+                  hasValidDeposit && (
+                    <p className="tabular-nums mt-1 text-[11px] text-emerald-900/75 dark:text-emerald-200/75">
+                      {t('depositIncomeTotalHint', {
+                        deposit: formatMoney(
+                          depositNumericAmount,
+                          depositCurrency,
+                          { preserveDecimals: true }
+                        ),
+                      })}
+                    </p>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+
+          {depositIncomeMode === 'existing_income' && (
+            <div className="border-t border-emerald-200/70 pt-2.5 dark:border-emerald-800/60">
+              {eligibleIncomes.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-emerald-300/80 bg-white/80 px-3 py-2 text-xs text-slate-600 dark:border-emerald-800/60 dark:bg-slate-900/70 dark:text-slate-300">
+                  {t('depositNoEligibleIncomes')}
+                </p>
+              ) : (
+                <div>
+                  <label
+                    htmlFor="deposit-linked-income"
+                    className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-300"
+                  >
+                    {t('depositSelectExistingIncomeLabel')}
+                  </label>
+                  <CustomSelect
+                    id="deposit-linked-income"
+                    value={depositLinkedIncomeId}
+                    onChange={onChangeDepositLinkedIncomeId}
+                    variant="emerald"
+                    size="md"
+                    className="w-full"
+                    textClassName="font-medium"
+                    options={[
+                      ...eligibleIncomes.map((inc) => {
+                        const left = getIncomeUnallocatedAmount(inc);
+                        const formattedLeft = formatMoney(left, inc.currency, {
+                          preserveDecimals: true,
+                        });
+                        return {
+                          value: inc.id,
+                          label: `${inc.source} · ${formattedLeft}`,
+                          description: `${formatExpenseDate(
+                            inc.income_date,
+                            locale
+                          )} · ${t('depositExistingIncomeLeft', {
+                            left: formattedLeft,
+                          })}`,
+                        };
+                      }),
+                    ]}
+                  />
+                  {exceedsExistingIncome && (
+                    <p className="tabular-nums mt-1.5 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                      {t('depositExceedsIncomeUnallocatedError', {
+                        available: formatMoney(
+                          selectedExistingUnallocated,
+                          selectedExistingIncome.currency,
+                          { preserveDecimals: true }
+                        ),
+                      })}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {isNewSavingsWithdrawal && (
         <div className="space-y-2.5 rounded-xl border border-amber-200/80 bg-amber-50/60 p-3 dark:border-amber-900/60 dark:bg-amber-950/25">

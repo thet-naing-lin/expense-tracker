@@ -3,6 +3,7 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -29,6 +30,7 @@ import { SavingsSection } from './components/SavingsSection.jsx';
 import { StatusBanner } from './components/StatusBanner.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
 import { ToastProvider, useToast } from './components/Toast.jsx';
+import { UserGuideTour } from './components/UserGuideTour.jsx';
 import { useAccountAndImportMutations } from './hooks/useAccountAndImportMutations.js';
 import { useAuthAndSync } from './hooks/useAuthAndSync.js';
 import { useExpenseAndGoalMutations } from './hooks/useExpenseAndGoalMutations.js';
@@ -45,6 +47,11 @@ import {
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
+import {
+  markUserGuideSeen,
+  persistUserGuideSeenToServer,
+  shouldAutoShowUserGuide,
+} from './lib/userGuide.js';
 
 const AuthView = lazy(() =>
   import('./components/AuthView.jsx').then((mod) => ({ default: mod.AuthView }))
@@ -95,6 +102,8 @@ function AppContent() {
   const { isMd: isMdViewport, isXl: isXlViewport } =
     useAnalyticsViewportMatch();
   const [theme, setTheme] = useState(getInitialTheme);
+  const [userGuideOpen, setUserGuideOpen] = useState(false);
+  const autoTriggeredGuideUserRef = useRef(null);
   const filters = useWorkspaceFilters();
   const {
     selectedMonth,
@@ -161,6 +170,7 @@ function AppContent() {
 
   const {
     authLoading,
+    session,
     isOnline,
     pendingSyncCount,
     syncReauthRequired,
@@ -169,17 +179,23 @@ function AppContent() {
     setPasswordRecoveryMode,
     dataLoading,
     isRefreshing,
+    accountDataReadyUserId,
     activeUserId,
     activeUserEmail,
     expenses,
+    incomes,
     savingsGoals,
     goldTransactions,
     customCategories,
+    goldSettings,
     displayCurrency,
     exchangeRates,
     monthlySavingsGoal,
     monthlySavingsGoalCurrency,
+    monthlySpendingBudget,
+    monthlySpendingBudgetCurrency,
     spendingBudgetConfig,
+    spendingBudgetEntries,
     schemaNeedsUpdate,
     missingClientTimestamp,
     loadAccountData,
@@ -319,6 +335,95 @@ function AppContent() {
     onResetFilters: resetFilters,
   });
 
+  // Auto-open the User Guide only for genuinely new signed-in users once account data loads.
+  useEffect(() => {
+    if (!activeUserId) {
+      autoTriggeredGuideUserRef.current = null;
+      if (!isDemoMode) {
+        setUserGuideOpen(false);
+      }
+      return;
+    }
+    if (
+      authLoading ||
+      dataLoading ||
+      passwordRecoveryMode ||
+      isDemoMode ||
+      accountDataReadyUserId !== activeUserId
+    ) {
+      return;
+    }
+    if (autoTriggeredGuideUserRef.current === activeUserId) return;
+    autoTriggeredGuideUserRef.current = activeUserId;
+
+    const shouldAutoOpen = shouldAutoShowUserGuide({
+      userId: activeUserId,
+      user: session?.user,
+      workspaceActivity: {
+        expenses,
+        incomes,
+        savingsGoals,
+        goldTransactions,
+        customCategories,
+        spendingBudgetEntries,
+        monthlySavingsGoal,
+        monthlySavingsGoalCurrency,
+        monthlySpendingBudget,
+        monthlySpendingBudgetCurrency,
+        spendingBudgetConfig,
+        goldSettings,
+        displayCurrency,
+        exchangeRates,
+      },
+    });
+
+    if (shouldAutoOpen) {
+      setUserGuideOpen(true);
+    }
+
+    markUserGuideSeen(activeUserId);
+    persistUserGuideSeenToServer(session?.user);
+  }, [
+    authLoading,
+    dataLoading,
+    passwordRecoveryMode,
+    isDemoMode,
+    activeUserId,
+    accountDataReadyUserId,
+    session,
+    expenses,
+    incomes,
+    savingsGoals,
+    goldTransactions,
+    customCategories,
+    spendingBudgetEntries,
+    monthlySavingsGoal,
+    monthlySavingsGoalCurrency,
+    monthlySpendingBudget,
+    monthlySpendingBudgetCurrency,
+    spendingBudgetConfig,
+    goldSettings,
+    displayCurrency,
+    exchangeRates,
+  ]);
+
+  const handleOpenUserGuide = useCallback(() => {
+    setUserGuideOpen(true);
+  }, []);
+
+  const handleCloseUserGuide = useCallback(() => {
+    if (activeUserId) {
+      markUserGuideSeen(activeUserId);
+      persistUserGuideSeenToServer(session?.user);
+    }
+    setUserGuideOpen(false);
+  }, [activeUserId, session]);
+
+  const handleGuideSelectTab = useCallback(
+    (nextTab) => handleSelectTab(nextTab, { skipScrollRestore: true }),
+    [handleSelectTab]
+  );
+
   if (authLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
@@ -377,6 +482,7 @@ function AppContent() {
           setExportModalTab('import');
           setExportModalOpen(true);
         }}
+        onOpenUserGuide={handleOpenUserGuide}
         onOpenAccount={() => setAccountModalOpen(true)}
         onOpenAddExpense={() => handleOpenAddModal()}
         onRefresh={() => loadAccountData(activeUserId, { silent: true })}
@@ -484,6 +590,7 @@ function AppContent() {
             />
 
             <div
+              data-tour="summary-cards"
               className={
                 activeTab === 'expenses' ||
                 activeTab === 'analytics' ||
@@ -504,6 +611,7 @@ function AppContent() {
             </div>
 
             <div
+              data-tour="income-section"
               className={
                 activeTab === 'budget'
                   ? 'block'
@@ -526,6 +634,7 @@ function AppContent() {
             </div>
 
             <div
+              data-tour="budget-section"
               className={
                 activeTab === 'budget'
                   ? 'block'
@@ -551,6 +660,7 @@ function AppContent() {
             </div>
 
             <div
+              data-tour="savings-section"
               className={
                 activeTab === 'savings'
                   ? 'block'
@@ -599,6 +709,7 @@ function AppContent() {
             </div>
 
             <div
+              data-tour="gold-section"
               className={
                 activeTab === 'savings'
                   ? 'block'
@@ -622,6 +733,7 @@ function AppContent() {
             </div>
 
             <div
+              data-tour="analytics-section"
               className={
                 activeTab === 'analytics'
                   ? 'space-y-5'
@@ -672,57 +784,59 @@ function AppContent() {
                   : 'hidden scroll-mt-20 space-y-5 xl:block'
               }
             >
-              <FilterBar
-                availableMonths={availableMonths}
-                categories={knownCategories}
-                includeBudgetOption={budgetListItems.length > 0}
-                currentMonth={currentMonth}
-                selectedMonth={selectedMonth}
-                onSelectMonth={(nextMonth) => {
-                  setSelectedMonth(nextMonth);
-                  if (nextMonth !== 'ALL') {
-                    setDailyMonth(nextMonth);
-                    if (
-                      selectedDate !== 'ALL' &&
-                      !selectedDate.startsWith(nextMonth)
-                    ) {
-                      setSelectedDate('ALL');
+              <div data-tour="filter-bar">
+                <FilterBar
+                  availableMonths={availableMonths}
+                  categories={knownCategories}
+                  includeBudgetOption={budgetListItems.length > 0}
+                  currentMonth={currentMonth}
+                  selectedMonth={selectedMonth}
+                  onSelectMonth={(nextMonth) => {
+                    setSelectedMonth(nextMonth);
+                    if (nextMonth !== 'ALL') {
+                      setDailyMonth(nextMonth);
+                      if (
+                        selectedDate !== 'ALL' &&
+                        !selectedDate.startsWith(nextMonth)
+                      ) {
+                        setSelectedDate('ALL');
+                      }
                     }
-                  }
-                }}
-                selectedDate={selectedDate}
-                onSelectDate={(nextDate) => {
-                  if (!nextDate || nextDate === 'ALL') {
-                    setSelectedDate('ALL');
-                    return;
-                  }
-                  const targetMonth = nextDate.slice(0, 7);
-                  if (selectedMonth !== 'ALL' && selectedMonth !== targetMonth) {
-                    setSelectedMonth(
-                      availableMonths.includes(targetMonth) ? targetMonth : 'ALL'
-                    );
-                  }
-                  if (availableMonths.includes(targetMonth)) {
-                    setDailyMonth(targetMonth);
-                  }
-                  setSelectedDate(nextDate);
-                }}
-                onClearDate={() => setSelectedDate('ALL')}
-                selectedCategory={selectedCategory}
-                onSelectCategory={(nextCategory) => {
-                  setSelectedCategory(nextCategory);
-                  if (nextCategory !== 'Savings') {
-                    setSelectedSavingsSource('ALL');
-                  }
-                }}
-                selectedSavingsSource={selectedSavingsSource}
-                onSelectSavingsSource={setSelectedSavingsSource}
-                searchQuery={searchQuery}
-                onChangeSearch={setSearchQuery}
-                hasActiveFilters={hasActiveFilters}
-                onClearFilters={handleClearFilters}
-                resultCount={expenseListItems.length}
-              />
+                  }}
+                  selectedDate={selectedDate}
+                  onSelectDate={(nextDate) => {
+                    if (!nextDate || nextDate === 'ALL') {
+                      setSelectedDate('ALL');
+                      return;
+                    }
+                    const targetMonth = nextDate.slice(0, 7);
+                    if (selectedMonth !== 'ALL' && selectedMonth !== targetMonth) {
+                      setSelectedMonth(
+                        availableMonths.includes(targetMonth) ? targetMonth : 'ALL'
+                      );
+                    }
+                    if (availableMonths.includes(targetMonth)) {
+                      setDailyMonth(targetMonth);
+                    }
+                    setSelectedDate(nextDate);
+                  }}
+                  onClearDate={() => setSelectedDate('ALL')}
+                  selectedCategory={selectedCategory}
+                  onSelectCategory={(nextCategory) => {
+                    setSelectedCategory(nextCategory);
+                    if (nextCategory !== 'Savings') {
+                      setSelectedSavingsSource('ALL');
+                    }
+                  }}
+                  selectedSavingsSource={selectedSavingsSource}
+                  onSelectSavingsSource={setSelectedSavingsSource}
+                  searchQuery={searchQuery}
+                  onChangeSearch={setSearchQuery}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={handleClearFilters}
+                  resultCount={expenseListItems.length}
+                />
+              </div>
 
               <ExpenseList
                 expenses={expenseListItems}
@@ -732,6 +846,7 @@ function AppContent() {
                 }
                 filterResetKey={`${selectedMonth}|${selectedDate}|${selectedCategory}|${effectiveSavingsSource}|${searchQuery}|${showBudgetInList}`}
                 savingsGoals={savingsGoals}
+                incomes={reconciledIncomes}
                 customCategories={customCategories}
                 displayCurrency={displayCurrency}
                 exchangeRates={exchangeRates}
@@ -783,6 +898,13 @@ function AppContent() {
         }}
         userEmail={userEmail}
         showToast={showToast}
+      />
+
+      <UserGuideTour
+        isOpen={userGuideOpen}
+        activeTab={activeTab}
+        onSelectTab={handleGuideSelectTab}
+        onClose={handleCloseUserGuide}
       />
     </div>
   );

@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import {
   sanitizeExpensePayload,
+  sanitizeIncomePayload,
   sanitizeSavingsGoalPayload,
 } from '../lib/expenseService.js';
-import { resolveTargetBudgetCycleForDate } from '../lib/expenses.js';
+import {
+  getIncomeUnallocatedAmount,
+  resolveTargetBudgetCycleForDate,
+} from '../lib/expenses.js';
 import { generateUuid } from '../lib/offlineDb.js';
 import {
   computeUpdatedBudgetSettings,
@@ -217,6 +221,10 @@ export function useExpenseAndGoalMutations({
         alsoRecordExpense = false,
         withdrawalExpenseCategory = null,
         alsoAddToBudget = false,
+        depositIncomeMode = 'none',
+        depositIncomeSource = '',
+        depositIncomeTotalAmount = null,
+        depositLinkedIncomeId = null,
         ...rawExpensePayload
       } = payload || {};
       const clean = sanitizeExpensePayload(rawExpensePayload);
@@ -228,6 +236,10 @@ export function useExpenseAndGoalMutations({
           ? `demo-${ts}`
           : generateUuid();
 
+      const isNewDeposit =
+        !editingExpense &&
+        clean.category === 'Savings' &&
+        clean.savings_type === 'deposit';
       const isNewWithdrawal =
         !editingExpense &&
         clean.category === 'Savings' &&
@@ -355,6 +367,115 @@ export function useExpenseAndGoalMutations({
         }
       }
 
+      const existingIncomesList = isDemoMode
+        ? incomes
+        : snapshotRef.current.incomes || [];
+      let depositLinkedIncomeRecord = null;
+      let depositLinkedIncomeAction = null;
+      let depositLinkedIncomePayload = null;
+      let depositLinkedIncomeBaseUpdatedAt = null;
+
+      if (isNewDeposit && depositIncomeMode === 'new_income') {
+        const parsedTotal = Number(depositIncomeTotalAmount);
+        const incomeTotal =
+          Number.isFinite(parsedTotal) && parsedTotal >= clean.amount
+            ? parsedTotal
+            : clean.amount;
+        const cleanIncomePayload = sanitizeIncomePayload({
+          amount: incomeTotal,
+          currency: clean.currency,
+          source: depositIncomeSource || 'Pocket Money',
+          income_date: clean.expense_date,
+          note: clean.note,
+          saved_amount: clean.amount,
+          spending_amount: 0,
+          savings_source: clean.savings_source,
+          savings_goal_id: clean.savings_goal_id || null,
+          linked_savings_expense_id: expenseId,
+          linked_budget_entry_id: null,
+        });
+        if (!clean.note) {
+          clean.note = `${cleanIncomePayload.source} (savings split)`.slice(
+            0,
+            500
+          );
+        }
+        const newIncomeId = isDemoMode
+          ? `demo-income-${ts}`
+          : generateUuid();
+        depositLinkedIncomeAction = 'create';
+        depositLinkedIncomePayload = cleanIncomePayload;
+        depositLinkedIncomeRecord = {
+          id: newIncomeId,
+          user_id: isDemoMode ? 'demo-user' : activeUserId,
+          ...cleanIncomePayload,
+          created_at: now,
+          updated_at: now,
+        };
+      } else if (isNewDeposit && depositIncomeMode === 'existing_income') {
+        const targetIncome = existingIncomesList.find(
+          (inc) => inc.id === depositLinkedIncomeId
+        );
+        if (!targetIncome) {
+          throw new Error(t('depositExistingIncomeRequiredError'));
+        }
+        if (targetIncome.linked_savings_expense_id) {
+          throw new Error(t('depositExistingIncomeRequiredError'));
+        }
+        if (targetIncome.currency !== clean.currency) {
+          throw new Error(t('depositExistingIncomeRequiredError'));
+        }
+        const availableUnallocated = getIncomeUnallocatedAmount(targetIncome);
+        if (clean.amount > availableUnallocated + 0.0001) {
+          throw new Error(
+            t('depositExceedsIncomeUnallocatedError', {
+              available: `${availableUnallocated} ${targetIncome.currency}`,
+            })
+          );
+        }
+        const cleanIncomePayload = sanitizeIncomePayload({
+          amount: targetIncome.amount,
+          currency: targetIncome.currency,
+          source: targetIncome.source,
+          income_date: targetIncome.income_date,
+          note: targetIncome.note,
+          saved_amount: clean.amount,
+          spending_amount: targetIncome.spending_amount,
+          savings_source: clean.savings_source,
+          savings_goal_id: clean.savings_goal_id || null,
+          linked_savings_expense_id: expenseId,
+          linked_budget_entry_id: targetIncome.linked_budget_entry_id || null,
+        });
+        if (!clean.note) {
+          clean.note = (
+            targetIncome.note
+              ? `${targetIncome.source}: ${targetIncome.note}`
+              : `${targetIncome.source} (savings split)`
+          ).slice(0, 500);
+        }
+        depositLinkedIncomeAction = 'update';
+        depositLinkedIncomePayload = cleanIncomePayload;
+        depositLinkedIncomeBaseUpdatedAt = targetIncome.updated_at || null;
+        depositLinkedIncomeRecord = {
+          ...targetIncome,
+          ...cleanIncomePayload,
+          updated_at: now,
+        };
+      }
+
+      const depositToastKey =
+        depositIncomeMode === 'new_income'
+          ? isDemoMode
+            ? 'toastDepositAndIncomeAdded'
+            : 'toastDepositAndIncomeSaved'
+          : depositIncomeMode === 'existing_income'
+            ? isDemoMode
+              ? 'toastDepositLinkedIncomeAdded'
+              : 'toastDepositLinkedIncomeSaved'
+            : isDemoMode
+              ? 'toastDepositAdded'
+              : 'toastDepositSaved';
+
       const withdrawalToastKey =
         shouldRecordLinkedSpend && shouldAddToBudget
           ? 'toastWithdrawalExpenseBudgetAdded'
@@ -403,11 +524,24 @@ export function useExpenseAndGoalMutations({
             });
           }
           setExpenses((prev) => sortExpensesNewestFirst([...additions, ...prev]));
+          if (depositLinkedIncomeRecord) {
+            setIncomes((prev) =>
+              sortIncomesNewestFirst(
+                depositLinkedIncomeAction === 'update'
+                  ? prev.map((inc) =>
+                      inc.id === depositLinkedIncomeRecord.id
+                        ? depositLinkedIncomeRecord
+                        : inc
+                    )
+                  : [depositLinkedIncomeRecord, ...prev]
+              )
+            );
+          }
           showToast(
             clean.category === 'Savings'
               ? clean.savings_type === 'withdrawal'
                 ? t(withdrawalToastKey)
-                : t('toastDepositAdded')
+                : t(depositToastKey)
               : t('toastExpenseAdded')
           );
         }
@@ -512,12 +646,36 @@ export function useExpenseAndGoalMutations({
         queuedOps.push(...linkedIncomeSync.updatedOps);
       }
 
+      let nextIncomesSnapshot = linkedIncomeSync.changed
+        ? linkedIncomeSync.nextIncomes
+        : snapshotRef.current.incomes;
+      if (depositLinkedIncomeRecord && depositLinkedIncomeAction) {
+        nextIncomesSnapshot =
+          depositLinkedIncomeAction === 'update'
+            ? (snapshotRef.current.incomes || []).map((inc) =>
+                inc.id === depositLinkedIncomeRecord.id
+                  ? depositLinkedIncomeRecord
+                  : inc
+              )
+            : [depositLinkedIncomeRecord, ...(snapshotRef.current.incomes || [])];
+        queuedOps.push({
+          entity: 'income',
+          action: depositLinkedIncomeAction,
+          recordId: depositLinkedIncomeRecord.id,
+          payload: depositLinkedIncomePayload,
+          ...(depositLinkedIncomeAction === 'update'
+            ? { baseUpdatedAt: depositLinkedIncomeBaseUpdatedAt }
+            : {}),
+          clientUpdatedAt: now,
+        });
+      }
+
       const { synced, conflicts } = await commitHybridWrite({
         nextSnapshot: {
           ...snapshotRef.current,
           expenses: nextExpenses,
-          ...(linkedIncomeSync.changed
-            ? { incomes: linkedIncomeSync.nextIncomes }
+          ...(linkedIncomeSync.changed || depositLinkedIncomeRecord
+            ? { incomes: nextIncomesSnapshot }
             : {}),
           settings: nextSettings,
         },
@@ -537,7 +695,7 @@ export function useExpenseAndGoalMutations({
           : clean.category === 'Savings'
             ? clean.savings_type === 'withdrawal'
               ? t(withdrawalToastKey)
-              : t('toastDepositSaved')
+              : t(depositToastKey)
             : t('toastExpenseSaved'),
         t,
         showToast,
@@ -553,11 +711,18 @@ export function useExpenseAndGoalMutations({
     try {
       if (isDemoMode) {
         const deletedExpense = expenses.find((item) => item.id === expenseId);
+        const now = new Date().toISOString();
         setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
         setIncomes((prev) =>
           prev.map((inc) =>
             inc.linked_savings_expense_id === expenseId
-              ? { ...inc, linked_savings_expense_id: null }
+              ? {
+                  ...inc,
+                  saved_amount: 0,
+                  savings_goal_id: null,
+                  linked_savings_expense_id: null,
+                  updated_at: now,
+                }
               : inc
           )
         );
@@ -587,18 +752,13 @@ export function useExpenseAndGoalMutations({
         return;
       }
 
+      const now = new Date().toISOString();
       const deletedExpense = snapshotRef.current.expenses.find(
         (item) => item.id === expenseId
       );
       const nextExpenses = snapshotRef.current.expenses.filter(
         (item) => item.id !== expenseId
       );
-      const nextIncomes = snapshotRef.current.incomes.map((inc) =>
-        inc.linked_savings_expense_id === expenseId
-          ? { ...inc, linked_savings_expense_id: null }
-          : inc
-      );
-
       const queuedOps = [
         {
           entity: 'expense',
@@ -606,6 +766,35 @@ export function useExpenseAndGoalMutations({
           recordId: expenseId,
         },
       ];
+      const nextIncomes = snapshotRef.current.incomes.map((inc) => {
+        if (inc.linked_savings_expense_id !== expenseId) return inc;
+        const resetPayload = sanitizeIncomePayload({
+          amount: inc.amount,
+          currency: inc.currency,
+          source: inc.source,
+          income_date: inc.income_date,
+          note: inc.note,
+          saved_amount: 0,
+          spending_amount: inc.spending_amount,
+          savings_source: inc.savings_source,
+          savings_goal_id: null,
+          linked_savings_expense_id: null,
+          linked_budget_entry_id: inc.linked_budget_entry_id || null,
+        });
+        queuedOps.push({
+          entity: 'income',
+          action: 'update',
+          recordId: inc.id,
+          payload: resetPayload,
+          baseUpdatedAt: inc.updated_at || null,
+          clientUpdatedAt: now,
+        });
+        return {
+          ...inc,
+          ...resetPayload,
+          updated_at: now,
+        };
+      });
 
       let nextSettings = snapshotRef.current.settings;
       const existingEntries =

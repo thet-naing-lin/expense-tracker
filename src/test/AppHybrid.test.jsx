@@ -6,6 +6,7 @@ import {
   saveCachedSnapshot,
   saveOfflineSession,
 } from '../lib/offlineDb.js';
+import { USER_GUIDE_STORAGE_KEY } from '../lib/userGuide.js';
 
 const mockState = {
   onlineSession: {
@@ -130,6 +131,36 @@ function makeChain(table) {
       return { data: mockState.serverGoals, error: null };
     }
     if (table === 'incomes') {
+      if (ctx.op === 'insert') {
+        const row = {
+          ...ctx.payload[0],
+          created_at: '2026-12-07T10:00:00.000Z',
+          updated_at: '2026-12-07T10:00:00.000Z',
+        };
+        mockState.insertedPayloads.push({ table: 'incomes', ...row });
+        mockState.serverIncomes = [row, ...mockState.serverIncomes];
+        return { data: row, error: null };
+      }
+      if (ctx.op === 'update') {
+        const matchedIds = [];
+        mockState.serverIncomes = mockState.serverIncomes.map((row) => {
+          const matches = ctx.filters.every(([col, val]) => row[col] === val);
+          if (!matches) return row;
+          matchedIds.push(row.id);
+          return {
+            ...row,
+            ...ctx.payload,
+            updated_at: '2026-12-08T10:00:00.000Z',
+          };
+        });
+        const updatedRows = mockState.serverIncomes.filter((row) =>
+          matchedIds.includes(row.id)
+        );
+        return {
+          data: updatedRows.length === 1 ? updatedRows[0] : updatedRows,
+          error: null,
+        };
+      }
       return { data: mockState.serverIncomes, error: null };
     }
     if (table === 'gold_transactions') {
@@ -185,6 +216,7 @@ import App from '../App.jsx';
 describe('Expense Tracker App hybrid online/offline mode', () => {
   beforeEach(async () => {
     window.localStorage.clear();
+    window.localStorage.setItem(USER_GUIDE_STORAGE_KEY, '1');
     await resetOfflineDbForTests();
     mockState.onlineSession = {
       user: { id: 'hybrid-user-1', email: 'hybrid@example.com' },
@@ -794,6 +826,60 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
       expect(mockState.deletedGoldIds).toEqual(['gold-tx-1']);
       expect(mockState.serverGoldTransactions).toHaveLength(0);
     });
+    expect(screen.queryByTestId('pending-sync-badge')).not.toBeInTheDocument();
+  });
+
+  it('syncs a Savings deposit connected to New Income in FK-safe order (expense before income)', async () => {
+    mockState.serverGoals = [
+      {
+        id: 'goal-1',
+        user_id: 'hybrid-user-1',
+        name: 'Emergency Fund',
+        target_amount: '1000.0000',
+        currency: 'USD',
+        color: '#06b6d4',
+        created_at: '2026-12-01T00:00:00.000Z',
+        updated_at: '2026-12-01T00:00:00.000Z',
+      },
+    ];
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const emergencyHeading = await screen.findByText('Emergency Fund');
+    const emergencyCard = emergencyHeading.closest('article');
+    await user.click(within(emergencyCard).getByRole('button', { name: /deposit/i }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^amount$/i), '150');
+    await user.click(within(dialog).getByRole('radio', { name: /new income/i }));
+    await user.click(within(dialog).getByRole('button', { name: /^bonus$/i }));
+    await user.type(within(dialog).getByLabelText(/note/i), 'Year-end save');
+    await user.click(within(dialog).getByRole('button', { name: /save expense/i }));
+
+    await waitFor(() => {
+      expect(mockState.serverExpenses).toHaveLength(2);
+      expect(mockState.serverIncomes).toHaveLength(1);
+    });
+
+    const createdExpense = mockState.serverExpenses.find(
+      (exp) => exp.category === 'Savings'
+    );
+    const createdIncome = mockState.serverIncomes[0];
+    expect(createdExpense).toBeDefined();
+    expect(createdExpense.savings_type).toBe('deposit');
+    expect(createdExpense.savings_goal_id).toBe('goal-1');
+    expect(createdIncome.source).toBe('Bonus');
+    expect(Number(createdIncome.saved_amount)).toBe(150);
+    expect(createdIncome.linked_savings_expense_id).toBe(createdExpense.id);
+    const expInsertIdx = mockState.insertedPayloads.findIndex(
+      (p) => p.id === createdExpense.id
+    );
+    const incInsertIdx = mockState.insertedPayloads.findIndex(
+      (p) => p.table === 'incomes' && p.id === createdIncome.id
+    );
+    expect(expInsertIdx).toBeGreaterThanOrEqual(0);
+    expect(incInsertIdx).toBeGreaterThan(expInsertIdx);
     expect(screen.queryByTestId('pending-sync-badge')).not.toBeInTheDocument();
   });
 });

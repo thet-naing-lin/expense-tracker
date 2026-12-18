@@ -84,8 +84,10 @@ export function useAuthAndSync({
 
   const [dataLoading, setDataLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [accountDataReadyUserId, setAccountDataReadyUserId] = useState(null);
 
   const resetAccountState = useCallback(() => {
+    setAccountDataReadyUserId(null);
     setExpenses([]);
     setIncomes([]);
     setSavingsGoals([]);
@@ -227,6 +229,8 @@ export function useAuthAndSync({
         setDataLoading(true);
       }
 
+      let syncSucceeded = false;
+
       try {
         const result = await syncAccount(userId, {
           email: activeUserEmail,
@@ -241,14 +245,17 @@ export function useAuthAndSync({
 
         if (result.status === 'auth_required') {
           setSyncReauthRequired(true);
-        } else if (result.status === 'synced') {
-          setSyncReauthRequired(false);
-          if (result.conflicts?.length > 0) {
-            showConflictToast(result.conflicts);
-          } else if (notifyOfflineSynced && pendingBefore.length > 0) {
-            showToast(
-              t('toastOfflineChangesSynced', { count: pendingBefore.length })
-            );
+        } else if (result.status === 'synced' || result.status === 'partial') {
+          syncSucceeded = true;
+          if (result.status === 'synced') {
+            setSyncReauthRequired(false);
+            if (result.conflicts?.length > 0) {
+              showConflictToast(result.conflicts);
+            } else if (notifyOfflineSynced && pendingBefore.length > 0) {
+              showToast(
+                t('toastOfflineChangesSynced', { count: pendingBefore.length })
+              );
+            }
           }
         } else if (result.status === 'error' && !silent) {
           showToast(
@@ -263,6 +270,12 @@ export function useAuthAndSync({
       } finally {
         setDataLoading(false);
         setIsRefreshing(false);
+        if (
+          activeUserIdRef.current === userId &&
+          (syncSucceeded || Boolean(cached))
+        ) {
+          setAccountDataReadyUserId(userId);
+        }
       }
     },
     [activeUserEmail, applySnapshotToState, showConflictToast, showToast, t]
@@ -381,6 +394,7 @@ export function useAuthAndSync({
     setPasswordRecoveryMode,
     dataLoading,
     isRefreshing,
+    accountDataReadyUserId,
     activeUserId,
     activeUserEmail,
     expenses,

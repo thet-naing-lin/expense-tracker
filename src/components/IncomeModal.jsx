@@ -4,6 +4,7 @@ import {
   CURRENCY_LIST,
   CURRENCY_META,
   INCOME_SOURCE_PRESETS,
+  INCOME_SOURCE_TRANSLATION_KEYS,
 } from '../lib/constants.js';
 import { convertAmount, formatMoney } from '../lib/currency.js';
 import { getTodayLocalDate } from '../lib/expenses.js';
@@ -11,16 +12,6 @@ import { useI18n } from '../lib/I18nContext.jsx';
 import { ModalShell } from './ModalShell.jsx';
 import { CustomDatePicker } from './CustomDatePicker.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
-
-const SOURCE_TRANSLATION_KEYS = {
-  'Pocket Money': 'incomeSourcePocketMoney',
-  Salary: 'incomeSourceSalary',
-  Allowance: 'incomeSourceAllowance',
-  Freelance: 'incomeSourceFreelance',
-  Gift: 'incomeSourceGift',
-  Bonus: 'incomeSourceBonus',
-  Other: 'incomeSourceOther',
-};
 
 function formatSplitInput(value, currency) {
   if (!Number.isFinite(value) || value <= 0) return '';
@@ -344,7 +335,7 @@ export function IncomeModal({
               {INCOME_SOURCE_PRESETS.map((preset) => {
                 const active =
                   source.trim().toLowerCase() === preset.toLowerCase();
-                const labelKey = SOURCE_TRANSLATION_KEYS[preset];
+                const labelKey = INCOME_SOURCE_TRANSLATION_KEYS[preset];
                 const label = labelKey ? t(labelKey) : preset;
                 return (
                   <button

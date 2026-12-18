@@ -50,6 +50,16 @@ export const INCOME_SOURCE_PRESETS = [
   'Other',
 ];
 
+export const INCOME_SOURCE_TRANSLATION_KEYS = {
+  'Pocket Money': 'incomeSourcePocketMoney',
+  Salary: 'incomeSourceSalary',
+  Allowance: 'incomeSourceAllowance',
+  Freelance: 'incomeSourceFreelance',
+  Gift: 'incomeSourceGift',
+  Bonus: 'incomeSourceBonus',
+  Other: 'incomeSourceOther',
+};
+
 export const SAVINGS_GOAL_COLORS = [
   '#06b6d4',
   '#10b981',

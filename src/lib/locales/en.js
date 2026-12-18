@@ -270,6 +270,33 @@ export const en = {
   withdrawSpendCategoryLabel: 'Spending Category',
   fromSavingsWithdrawalNote: 'From savings withdrawal',
   fromSavingsGoalNote: ({ goal }) => `From ${goal} savings`,
+  depositIncomeLinkLabel: 'Connect to Income',
+  depositLinkNone: 'Standalone / Cash',
+  depositLinkNewIncome: 'New Income',
+  depositLinkExistingIncome: 'Existing Income',
+  depositLinkNoneHint:
+    'Moves existing cash into savings without changing Income totals.',
+  depositLinkNewIncomeHint:
+    'Also records a connected entry in Income & Splits.',
+  depositLinkExistingIncomeHint:
+    'Allocates part of an unallocated income into this savings deposit.',
+  depositIncomeTotalLabel: 'Total Received (Optional)',
+  depositIncomeTotalHint: ({ deposit }) =>
+    `Leave blank if you saved the full ${deposit}.`,
+  depositIncomeUnallocatedPreview: ({ total, saved, unallocated }) =>
+    `Income ${total} → Saved ${saved} · Unallocated ${unallocated}`,
+  depositSelectExistingIncomeLabel: 'Choose Income Record',
+  depositExistingIncomeLeft: ({ left }) => `${left} unallocated`,
+  depositNoEligibleIncomes:
+    'No unlinked income with unallocated balance yet. Use "New Income" or record an income first.',
+  depositIncomeTotalTooLowError:
+    'Total received cannot be less than the deposit amount.',
+  depositExistingIncomeRequiredError:
+    'Please select an existing income record to link.',
+  depositExceedsIncomeUnallocatedError: ({ available }) =>
+    `Deposit exceeds this income's unallocated balance (${available} available).`,
+  depositLinkedIncomeInfo: ({ source, date }) =>
+    `Linked to Income: ${source} (${date}). Editing amount, goal, or source syncs automatically.`,
   noteLabel: 'Note',
   optionalLabel: '(optional)',
   notePlaceholderSavings: 'e.g., Monthly transfer, emergency buffer...',
@@ -518,6 +545,8 @@ export const en = {
     'Savings goal deleted (linked entries preserved).',
   toastEntryUpdated: 'Entry updated.',
   toastDepositAdded: 'Savings deposit added.',
+  toastDepositAndIncomeAdded: 'Savings deposit and linked income added.',
+  toastDepositLinkedIncomeAdded: 'Savings deposit added and linked to income.',
   toastWithdrawalAdded: 'Savings withdrawal recorded.',
   toastWithdrawalAndExpenseAdded: 'Withdrawal & spending expense recorded.',
   toastWithdrawalAndBudgetAdded: 'Withdrawal & budget top-up recorded.',
@@ -525,6 +554,8 @@ export const en = {
     'Withdrawal, expense & budget top-up recorded.',
   toastExpenseAdded: 'Expense added.',
   toastDepositSaved: 'Savings deposit saved.',
+  toastDepositAndIncomeSaved: 'Savings deposit and linked income saved.',
+  toastDepositLinkedIncomeSaved: 'Savings deposit saved and linked to income.',
   toastWithdrawalSaved: 'Savings withdrawal saved.',
   toastExpenseSaved: 'Expense saved.',
   toastEntryDeleted: 'Entry deleted.',
@@ -873,4 +904,64 @@ export const en = {
     'An unexpected error occurred. You can try reloading the page.',
   errorBoundaryTryAgain: 'Try again',
   errorBoundaryReloadPage: 'Reload page',
+  userGuideBtn: 'User Guide',
+  userGuideBadge: 'User Guide',
+  userGuideDialogLabel: 'Interactive user guide',
+  userGuideStepOf: ({ current, total }) => `Step ${current} of ${total}`,
+  userGuideSkipBtn: 'Skip',
+  userGuideBackBtn: 'Back',
+  userGuideNextBtn: 'Next',
+  userGuideDoneBtn: 'Finish',
+  userGuideCloseAria: 'Close user guide',
+  userGuideGoToStepAria: ({ step }) => `Go to step ${step}`,
+  guideWelcomeTitle: 'Welcome to Expense Tracker',
+  guideWelcomeDesc:
+    'Track daily expenses, budgets, income splits, savings pots, gold holdings, and analytics in one place—online or offline.',
+  guideWelcomeTip:
+    'You can skip anytime or reopen this User Guide later from the Menu / Account menu.',
+  guideAddExpenseTitle: 'Add Expenses & Savings',
+  guideAddExpenseDesc:
+    'Use this button anytime to record daily spending, deposits to a savings goal, or withdrawals back into your spending budget.',
+  guideAddExpenseTip:
+    'Each entry keeps its original currency (MMK, USD, THB, SGD, or TWD) and date.',
+  guideSummaryTitle: 'Dashboard Summary Cards',
+  guideSummaryDesc:
+    'See your total spending, remaining spending budget, monthly savings progress, and total net savings converted into your display currency.',
+  guideSummaryTip:
+    'Tap Edit Budget right on the budget card to quickly set or adjust your spending limit.',
+  guideFiltersTitle: 'Search & Filter Records',
+  guideFiltersDesc:
+    'Search notes by keyword or filter transactions by month, specific day, category, or savings source, then edit or delete any row below.',
+  guideFiltersTip:
+    'You can toggle budget additions in the expense list or switch between day-grouped and flat list views.',
+  guideIncomeTitle: 'Income & Automatic Splits',
+  guideIncomeDesc:
+    'Record your salary or other income and automatically split it between a Savings Goal and your Spending Budget in one step.',
+  guideIncomeTip:
+    'Editing or deleting an income record updates its linked savings deposit and budget top-up automatically.',
+  guideBudgetTitle: 'Budgets & Cycle History',
+  guideBudgetDesc:
+    'Choose Monthly, Weekly, Ongoing, or Custom-date budgets, adjust daily allocations inline, and archive finished cycles into History.',
+  guideBudgetTip:
+    'Tap any day row in the breakdown table to jump straight to that day’s expenses.',
+  guideSavingsTitle: 'Savings Hub & Goals',
+  guideSavingsDesc:
+    'Set a Monthly Savings Goal and organize cash pots like Emergency Fund or Travel with clear progress bars.',
+  guideSavingsTip:
+    'Monthly savings and extra savings are tracked separately so extra transfers never skew your monthly target.',
+  guideGoldTitle: 'Gold Vault',
+  guideGoldDesc:
+    'Log gold buys and sells in Kyat / Pae / Yway or grams, link cash funding to a pot or monthly savings, and watch live profit/loss.',
+  guideGoldTip:
+    'Use Gold Settings to update current market prices per Kyat for each purity (e.g. 24K, 22K).',
+  guideAnalyticsTitle: 'Charts & Day-by-Day Analytics',
+  guideAnalyticsDesc:
+    'Switch between Donut, Bar, and Savings-vs-Spending comparison charts, and inspect daily spending totals for any month.',
+  guideAnalyticsTip:
+    'Click a day in Daily Expenses to filter your expense list down to that exact date.',
+  guideToolsTitle: 'Currencies, Categories, Backup & Replay',
+  guideToolsDesc:
+    'Switch display currencies anytime, customize exchange rates and categories, import/export CSV or JSON backups, and sync automatically across devices.',
+  guideToolsTip:
+    'Need a refresher later? Open the Menu (or 👤 Account menu) and select User Guide anytime.',
 };

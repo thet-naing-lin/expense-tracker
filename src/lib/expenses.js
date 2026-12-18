@@ -13,6 +13,8 @@ export {
 export {
   calculateIncomeStats,
   filterIncomes,
+  getEligibleIncomesForDeposit,
+  getIncomeUnallocatedAmount,
   reconcileIncomesWithLinkedExpenses,
 } from './domain/incomeUtils.js';
 

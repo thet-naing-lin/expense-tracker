@@ -98,6 +98,7 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
               <div key={item.id} className="flex justify-center">
                 <button
                   type="button"
+                  data-tour="add-expense-mobile"
                   onClick={onOpenAdd}
                   aria-label={t('addExpense')}
                   title={t('addExpense')}
