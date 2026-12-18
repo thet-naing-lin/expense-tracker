@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UserGuideTour } from '../components/UserGuideTour.jsx';
+import {
+  UserGuideTour,
+  computeCardStyle,
+  getSpotlightRect,
+} from '../components/UserGuideTour.jsx';
 import { I18nProvider } from '../lib/I18nContext.jsx';
 import { LANGUAGE_STORAGE_KEY } from '../lib/i18n.js';
 import { resetOfflineDbForTests } from '../lib/offlineDb.js';
@@ -379,5 +383,169 @@ describe('User Guide interactive spotlight tour', () => {
     expect(
       screen.getByRole('heading', { name: /欢迎使用 Expense Tracker/i })
     ).toBeInTheDocument();
+  });
+
+  it('positions the tour card and spotlight responsively across mobile, tablet, laptop, and PC viewports', async () => {
+    const user = userEvent.setup();
+
+    // 1. Mobile portrait (375x667): lower FAB docks card at top; tall section docks card at bottom so section header stays visible
+    const mobileViewport = { vw: 375, vh: 667 };
+    const mobileChrome = { headerBottom: 56, bottomBarTop: 603 };
+
+    const mobileFabCard = computeCardStyle(
+      { top: 605, left: 155, width: 65, height: 56, right: 220, bottom: 661, isChrome: true },
+      { width: 351, height: 320 },
+      mobileViewport,
+      mobileChrome
+    );
+    expect(mobileFabCard.top).toBe('64px');
+    expect(mobileFabCard.bottom).toBeUndefined();
+    expect(mobileFabCard.left).toBe('12px');
+    expect(mobileFabCard.right).toBe('12px');
+    expect(Number.parseInt(mobileFabCard.maxHeight, 10)).toBeLessThanOrEqual(531);
+
+    const mobileTallSectionCard = computeCardStyle(
+      { top: 60, left: 8, width: 359, height: 539, right: 367, bottom: 599, isChrome: false },
+      { width: 351, height: 340 },
+      mobileViewport,
+      mobileChrome
+    );
+    expect(mobileTallSectionCard.bottom).toBe('12px');
+    expect(mobileTallSectionCard.top).toBeUndefined();
+
+    // 2. Mobile landscape / short screen (667x375): uses constrained sheet height and never overflows 375px
+    const landscapeViewport = { vw: 667, vh: 375 };
+    const landscapeFabCard = computeCardStyle(
+      { top: 315, left: 300, width: 67, height: 56, right: 367, bottom: 371, isChrome: true },
+      { width: 440, height: 320 },
+      landscapeViewport,
+      { headerBottom: 56, bottomBarTop: 312 }
+    );
+    expect(landscapeFabCard.top).toBe('12px');
+    expect(landscapeFabCard.width).toBe('440px');
+    expect(Number.parseInt(landscapeFabCard.maxHeight, 10)).toBeLessThanOrEqual(293);
+
+    const landscapeHeaderTargetCard = computeCardStyle(
+      { top: 8, left: 610, width: 48, height: 48, right: 658, bottom: 56, isChrome: true },
+      { width: 440, height: 320 },
+      landscapeViewport,
+      { headerBottom: 56, bottomBarTop: 312 }
+    );
+    expect(landscapeHeaderTargetCard.bottom).toBe('16px');
+    expect(Number.parseInt(landscapeHeaderTargetCard.maxHeight, 10)).toBeLessThanOrEqual(
+      375 - 56 - 10 - 16
+    );
+
+    // 3. Tablet (768x1024): header button places card below and right-aligned; tall section docks bottom-right
+    const tabletViewport = { vw: 768, vh: 1024 };
+    const tabletChrome = { headerBottom: 64, bottomBarTop: 1024 };
+    const tabletHeaderBtnCard = computeCardStyle(
+      { top: 14, left: 530, width: 140, height: 40, right: 670, bottom: 54, isChrome: true },
+      { width: 420, height: 330 },
+      tabletViewport,
+      tabletChrome
+    );
+    expect(tabletHeaderBtnCard.top).toBe('72px');
+    expect(Number.parseInt(tabletHeaderBtnCard.left, 10)).toBe(670 - 420);
+    expect(tabletHeaderBtnCard.width).toBe('420px');
+
+    const tabletTallCard = computeCardStyle(
+      { top: 72, left: 16, width: 736, height: 740, right: 752, bottom: 812, isChrome: false },
+      { width: 420, height: 340 },
+      tabletViewport,
+      tabletChrome
+    );
+    expect(tabletTallCard.bottom).toBe('16px');
+    expect(tabletTallCard.right).toBe('16px');
+
+    // 4. Laptop (1280x720): tall analytics section docks cleanly at bottom-right within 720px height
+    const laptopViewport = { vw: 1280, vh: 720 };
+    const laptopTallCard = computeCardStyle(
+      { top: 72, left: 64, width: 1152, height: 630, right: 1216, bottom: 702, isChrome: false },
+      { width: 420, height: 340 },
+      laptopViewport,
+      { headerBottom: 64, bottomBarTop: 720 }
+    );
+    expect(laptopTallCard.bottom).toBe('16px');
+    expect(laptopTallCard.right).toBe('16px');
+    expect(Number.parseInt(laptopTallCard.maxHeight, 10)).toBeLessThanOrEqual(720 - 72 - 16);
+
+    // 5. PC wide (1920x1080): tall section places card in the right gutter beside the content
+    const pcViewport = { vw: 1920, vh: 1080 };
+    const pcTallCard = computeCardStyle(
+      { top: 80, left: 384, width: 1152, height: 820, right: 1536, bottom: 900, isChrome: false },
+      { width: 360, height: 340 },
+      pcViewport,
+      { headerBottom: 64, bottomBarTop: 1080 }
+    );
+    expect(Number.parseInt(pcTallCard.left, 10)).toBeGreaterThanOrEqual(1536 + 14);
+    expect(Number.parseInt(pcTallCard.width, 10)).toBeLessThanOrEqual(1920 - 1536 - 30);
+
+    // 6. DOM integration on 360x640 mobile viewport: spotlight clamps below <header> and above mobile <nav>, card is scrollable
+    const origInnerWidth = window.innerWidth;
+    const origInnerHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 360 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 640 });
+
+    const origGetRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function mockMobileRect() {
+      if (this.tagName === 'HEADER') {
+        return { top: 0, left: 0, right: 360, bottom: 56, width: 360, height: 56, x: 0, y: 0, toJSON: () => ({}) };
+      }
+      if (this.dataset?.tour === 'add-expense-mobile') {
+        return { top: 584, left: 156, right: 204, bottom: 632, width: 48, height: 48, x: 156, y: 584, toJSON: () => ({}) };
+      }
+      if (this.tagName === 'NAV') {
+        return { top: 576, left: 0, right: 360, bottom: 640, width: 360, height: 64, x: 0, y: 576, toJSON: () => ({}) };
+      }
+      if (this.dataset?.tour === 'summary-cards') {
+        return { top: 40, left: 12, right: 348, bottom: 610, width: 336, height: 570, x: 12, y: 40, toJSON: () => ({}) };
+      }
+      return origGetRect.call(this);
+    };
+
+    try {
+      render(
+        <I18nProvider>
+          <div>
+            <header>Header</header>
+            <div data-tour="summary-cards">Summary</div>
+            <nav>
+              <button type="button" data-tour="add-expense-mobile">
+                Add
+              </button>
+            </nav>
+            <UserGuideTour
+              isOpen
+              activeTab="expenses"
+              onSelectTab={vi.fn()}
+              onClose={vi.fn()}
+            />
+          </div>
+        </I18nProvider>
+      );
+
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveClass('overflow-y-auto', 'touch-pan-y');
+      expect(dialog.style.maxHeight).toBe('616px');
+
+      // Step 2: mobile FAB at bottom -> card positioned at top
+      await user.click(within(dialog).getByRole('button', { name: /next/i }));
+      expect(dialog.style.top).toBe('64px');
+      expect(dialog.style.left).toBe('12px');
+      expect(dialog.style.right).toBe('12px');
+
+      // Step 3: tall section -> spotlight clamps cleanly between header (56) and bottom nav (576)
+      await user.click(within(dialog).getByRole('button', { name: /next/i }));
+      const summaryEl = document.querySelector('[data-tour="summary-cards"]');
+      const clampedRect = getSpotlightRect(summaryEl);
+      expect(clampedRect.top).toBeGreaterThanOrEqual(60);
+      expect(clampedRect.bottom).toBeLessThanOrEqual(572);
+      expect(dialog.style.bottom).toBe('12px');
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origGetRect;
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: origInnerWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: origInnerHeight });
+    }
   });
 });
