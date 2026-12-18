@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   UserGuideTour,
   computeCardStyle,
+  computePointerStyle,
   getSpotlightRect,
 } from '../components/UserGuideTour.jsx';
 import { I18nProvider } from '../lib/I18nContext.jsx';
@@ -546,6 +547,247 @@ describe('User Guide interactive spotlight tour', () => {
       HTMLElement.prototype.getBoundingClientRect = origGetRect;
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: origInnerWidth });
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: origInnerHeight });
+    }
+  });
+
+  it('scrolls off-screen targets into view on tab switches without tab scroll-restore snapping back to 0 (desktop & mobile)', async () => {
+    const user = userEvent.setup();
+    let mockScrollY = 0;
+    const origScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const origScrollHeight = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      'scrollHeight'
+    );
+    const origInnerWidth = window.innerWidth;
+    const origInnerHeight = window.innerHeight;
+    const origGetRect = HTMLElement.prototype.getBoundingClientRect;
+
+    const scrollToSpy = vi
+      .spyOn(window, 'scrollTo')
+      .mockImplementation((arg1, arg2) => {
+        if (typeof arg1 === 'object' && arg1 !== null) {
+          mockScrollY = Math.max(0, arg1.top ?? 0);
+        } else if (typeof arg2 === 'number') {
+          mockScrollY = Math.max(0, arg2);
+        }
+      });
+
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get: () => mockScrollY,
+    });
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+      configurable: true,
+      get() {
+        return this === document.documentElement ? 3000 : 0;
+      },
+    });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+
+    const sectionDocTops = {
+      'add-expense-desktop': 14,
+      'summary-cards': 88,
+      'filter-bar': 2100,
+      'income-section': 340,
+      'budget-section': 720,
+      'savings-section': 1320,
+      'gold-section': 1760,
+      'analytics-section': 2180,
+      'header-tools-desktop': 14,
+    };
+
+    HTMLElement.prototype.getBoundingClientRect = function mockAppRect() {
+      if (this.tagName === 'HEADER') {
+        return { top: 0, left: 0, right: 1280, bottom: 64, width: 1280, height: 64, x: 0, y: 0, toJSON: () => ({}) };
+      }
+      const key = this.dataset?.tour;
+      if (key && key in sectionDocTops) {
+        const isFixed = key.includes('header') || key.includes('add-expense');
+        const top = isFixed ? sectionDocTops[key] : sectionDocTops[key] - mockScrollY;
+        const height = isFixed ? 40 : 320;
+        return {
+          top,
+          left: 64,
+          right: 1216,
+          bottom: top + height,
+          width: 1152,
+          height,
+          x: 64,
+          y: top,
+          toJSON: () => ({}),
+        };
+      }
+      return origGetRect.call(this);
+    };
+
+    try {
+      const { unmount } = render(<App />);
+      const dialog = await screen.findByRole('dialog', {
+        name: /welcome to expense tracker/i,
+      });
+
+      // Jump straight to Step 7 (Savings Hub & Goals, docTop = 1320, off-screen at scrollY = 0)
+      await user.click(
+        within(dialog).getByRole('button', { name: /go to step 7/i })
+      );
+
+      expect(within(dialog).getByText(/step 7 of 10/i)).toBeInTheDocument();
+      // Must scroll down to savings-section (~1232) and stay there without snapping back to 0
+      expect(mockScrollY).toBeGreaterThan(1000);
+      expect(screen.getByTestId('user-guide-spotlight')).toBeInTheDocument();
+
+      unmount();
+
+      // Mobile (375x667): a mid-lower section (docTop = 260, covered by bottom card) scrolls up to headerBottom + 12
+      mockScrollY = 0;
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 667 });
+      HTMLElement.prototype.getBoundingClientRect = function mockMobileScrollRect() {
+        if (this.tagName === 'HEADER') {
+          return { top: 0, left: 0, right: 375, bottom: 56, width: 375, height: 56, x: 0, y: 0, toJSON: () => ({}) };
+        }
+        if (this.tagName === 'NAV') {
+          return { top: 603, left: 0, right: 375, bottom: 667, width: 375, height: 64, x: 0, y: 603, toJSON: () => ({}) };
+        }
+        if (this.dataset?.tour === 'add-expense-mobile') {
+          return { top: 611, left: 163, right: 211, bottom: 659, width: 48, height: 48, x: 163, y: 611, toJSON: () => ({}) };
+        }
+        if (this.dataset?.tour === 'filter-bar') {
+          const top = 280 - mockScrollY;
+          return { top, left: 16, right: 359, bottom: top + 240, width: 343, height: 240, x: 16, y: top, toJSON: () => ({}) };
+        }
+        return origGetRect.call(this);
+      };
+
+      render(
+        <I18nProvider>
+          <div>
+            <header>Header</header>
+            <div data-tour="filter-bar">Filters</div>
+            <nav>
+              <button type="button" data-tour="add-expense-mobile">
+                Add
+              </button>
+            </nav>
+            <UserGuideTour
+              isOpen
+              activeTab="expenses"
+              onSelectTab={vi.fn()}
+              onClose={vi.fn()}
+            />
+          </div>
+        </I18nProvider>
+      );
+
+      const mobileDialog = screen.getByRole('dialog');
+      await user.click(
+        within(mobileDialog).getByRole('button', { name: /go to step 4/i })
+      );
+
+      // Filter bar (at y=280) scrolled up to safeTop (56 + 12 = 68) so it sits cleanly above the bottom-docked card
+      expect(mockScrollY).toBe(280 - 68);
+      const spotlight = screen.getByTestId('user-guide-spotlight');
+      expect(spotlight.style.top).toBe('62px');
+      expect(mobileDialog.style.bottom).toBe('12px');
+    } finally {
+      scrollToSpy.mockRestore();
+      HTMLElement.prototype.getBoundingClientRect = origGetRect;
+      if (origScrollY) {
+        Object.defineProperty(window, 'scrollY', origScrollY);
+      } else {
+        delete window.scrollY;
+      }
+      if (origScrollHeight) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollHeight', origScrollHeight);
+      } else {
+        delete HTMLElement.prototype.scrollHeight;
+      }
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: origInnerWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: origInnerHeight });
+    }
+  });
+
+  it('renders a directional pointer arrow and high-contrast dark-theme spotlight classes', async () => {
+    const user = userEvent.setup();
+
+    expect(
+      computePointerStyle(
+        { top: 10, left: 600, width: 100, height: 40, right: 700, bottom: 50 },
+        { top: 64, left: 320, width: 420, height: 300, right: 740, bottom: 364 }
+      )
+    ).toEqual({
+      side: 'top',
+      style: { top: '58px', left: '644px' },
+    });
+
+    expect(
+      computePointerStyle(
+        { top: 600, left: 155, width: 65, height: 56, right: 220, bottom: 656 },
+        { top: 64, left: 12, width: 351, height: 320, right: 363, bottom: 384 }
+      )
+    ).toEqual({
+      side: 'bottom',
+      style: { top: '378px', left: '182px' },
+    });
+
+    expect(
+      computePointerStyle(
+        { top: 80, left: 384, width: 1152, height: 800, right: 1536, bottom: 880 },
+        { top: 80, left: 1550, width: 350, height: 340, right: 1900, bottom: 420 }
+      )
+    ).toEqual({
+      side: 'left',
+      style: { top: '154px', left: '1544px' },
+    });
+
+    expect(
+      computePointerStyle(
+        { top: 72, left: 16, width: 736, height: 740, right: 752, bottom: 812 },
+        { top: 660, left: 332, width: 420, height: 340, right: 752, bottom: 1000 }
+      )
+    ).toBeNull();
+
+    const origGetRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function mockPointerDomRect() {
+      if (this.dataset?.tour === 'add-expense-desktop') {
+        return { top: 14, left: 600, right: 740, bottom: 54, width: 140, height: 40, x: 600, y: 14, toJSON: () => ({}) };
+      }
+      if (this.getAttribute('role') === 'dialog') {
+        return { top: 76, left: 360, right: 780, bottom: 380, width: 420, height: 304, x: 360, y: 76, toJSON: () => ({}) };
+      }
+      return origGetRect.call(this);
+    };
+
+    try {
+      render(
+        <I18nProvider>
+          <div>
+            <button data-tour="add-expense-desktop" type="button">
+              Add
+            </button>
+            <UserGuideTour
+              isOpen
+              activeTab="expenses"
+              onSelectTab={vi.fn()}
+              onClose={vi.fn()}
+            />
+          </div>
+        </I18nProvider>
+      );
+
+      const dialog = screen.getByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: /next/i }));
+
+      const spotlight = screen.getByTestId('user-guide-spotlight');
+      expect(spotlight).toHaveClass('dark:bg-emerald-300/[0.06]', 'dark:ring-emerald-300');
+      expect(spotlight.style.boxShadow).toContain('var(--guide-spotlight-shadow');
+      expect(dialog).toHaveClass('dark:border-emerald-400/45', 'dark:ring-1');
+
+      const pointer = screen.getByTestId('user-guide-pointer');
+      expect(pointer).toHaveClass('rotate-45', 'border-t', 'border-l', 'dark:border-emerald-400/50');
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origGetRect;
     }
   });
 });

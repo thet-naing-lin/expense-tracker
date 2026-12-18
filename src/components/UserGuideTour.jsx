@@ -329,26 +329,45 @@ export function computeCardStyle(
   };
 }
 
-function scrollTargetIntoView(targetEl, chromeBounds) {
+function scrollTargetIntoView(targetEl, viewport, chromeBounds) {
   if (!targetEl || isFixedOrHeaderElement(targetEl)) return;
   const rect = targetEl.getBoundingClientRect();
   if (rect.height <= 0 || typeof window === 'undefined') return;
 
-  const safeTop = chromeBounds.headerBottom + 14;
+  const isMobileLayout = viewport.vw < 768 || viewport.vh < 520;
+  const safeTop = chromeBounds.headerBottom + 12;
   const safeBottom = chromeBounds.bottomBarTop - 16;
   const availableH = Math.max(MIN_CARD_HEIGHT, safeBottom - safeTop);
-  const isTall = rect.height >= availableH * 0.8;
+  const isTall = rect.height >= availableH * 0.72;
 
-  const outOfView = isTall
-    ? rect.top < safeTop - 4 || rect.top > safeTop + 60
-    : rect.top < safeTop || rect.bottom > safeBottom;
+  const alreadyInGoodView = isMobileLayout
+    ? rect.top >= safeTop - 4 && rect.top <= safeTop + 24
+    : isTall
+      ? rect.top >= safeTop - 4 && rect.top <= safeTop + 48
+      : rect.top >= safeTop && rect.bottom <= safeBottom;
 
-  if (outOfView && typeof targetEl.scrollIntoView === 'function') {
+  if (alreadyInGoodView) return;
+
+  const desiredTop = isMobileLayout || isTall ? safeTop : safeTop + 12;
+  const docScrollHeight = document.documentElement?.scrollHeight || 0;
+
+  if (typeof window.scrollTo === 'function' && docScrollHeight > 0) {
+    const targetScrollY = Math.max(
+      0,
+      Math.round((window.scrollY || 0) + rect.top - desiredTop)
+    );
+    if (Math.abs(targetScrollY - (window.scrollY || 0)) > 2) {
+      window.scrollTo({ top: targetScrollY, behavior: 'auto' });
+    }
+    return;
+  }
+
+  if (typeof targetEl.scrollIntoView === 'function') {
     const prevScrollMarginTop = targetEl.style.scrollMarginTop;
-    targetEl.style.scrollMarginTop = `${Math.ceil(safeTop)}px`;
+    targetEl.style.scrollMarginTop = `${Math.ceil(desiredTop)}px`;
     targetEl.scrollIntoView({
-      behavior: 'smooth',
-      block: isTall ? 'start' : 'center',
+      behavior: 'auto',
+      block: 'start',
     });
     if (prevScrollMarginTop) {
       targetEl.style.scrollMarginTop = prevScrollMarginTop;
@@ -357,6 +376,88 @@ function scrollTargetIntoView(targetEl, chromeBounds) {
     }
   }
 }
+
+export function computePointerStyle(spotlightRect, cardBox) {
+  if (
+    !spotlightRect ||
+    !cardBox ||
+    cardBox.width <= 0 ||
+    cardBox.height <= 0
+  ) {
+    return null;
+  }
+
+  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+  if (cardBox.top >= spotlightRect.bottom - 2) {
+    const cx = clamp(
+      spotlightRect.left + spotlightRect.width / 2,
+      cardBox.left + 22,
+      cardBox.right - 22
+    );
+    return {
+      side: 'top',
+      style: {
+        top: `${Math.round(cardBox.top - 6)}px`,
+        left: `${Math.round(cx - 6)}px`,
+      },
+    };
+  }
+
+  if (cardBox.bottom <= spotlightRect.top + 2) {
+    const cx = clamp(
+      spotlightRect.left + spotlightRect.width / 2,
+      cardBox.left + 22,
+      cardBox.right - 22
+    );
+    return {
+      side: 'bottom',
+      style: {
+        top: `${Math.round(cardBox.bottom - 6)}px`,
+        left: `${Math.round(cx - 6)}px`,
+      },
+    };
+  }
+
+  if (cardBox.left >= spotlightRect.right - 2) {
+    const cy = clamp(
+      spotlightRect.top + Math.min(80, spotlightRect.height / 2),
+      cardBox.top + 22,
+      cardBox.bottom - 22
+    );
+    return {
+      side: 'left',
+      style: {
+        top: `${Math.round(cy - 6)}px`,
+        left: `${Math.round(cardBox.left - 6)}px`,
+      },
+    };
+  }
+
+  if (cardBox.right <= spotlightRect.left + 2) {
+    const cy = clamp(
+      spotlightRect.top + Math.min(80, spotlightRect.height / 2),
+      cardBox.top + 22,
+      cardBox.bottom - 22
+    );
+    return {
+      side: 'right',
+      style: {
+        top: `${Math.round(cy - 6)}px`,
+        left: `${Math.round(cardBox.right - 6)}px`,
+      },
+    };
+  }
+
+  return null;
+}
+
+const POINTER_BORDER_CLASSES = {
+  top: 'border-t border-l',
+  bottom: 'border-b border-r',
+  left: 'border-b border-l',
+  right: 'border-t border-r',
+};
 
 function sameRect(a, b) {
   if (a === b) return true;
@@ -373,6 +474,7 @@ function sameRect(a, b) {
 function sameLayoutState(a, b) {
   return (
     sameRect(a.spotlightRect, b.spotlightRect) &&
+    sameRect(a.cardBox, b.cardBox) &&
     Math.abs((a.cardSize?.height || 0) - (b.cardSize?.height || 0)) <= 1 &&
     Math.abs((a.cardSize?.width || 0) - (b.cardSize?.width || 0)) <= 1 &&
     Math.abs(a.viewport.vw - b.viewport.vw) <= 1 &&
@@ -398,6 +500,7 @@ export function UserGuideTour({
     return {
       spotlightRect: null,
       cardSize: null,
+      cardBox: null,
       viewport,
       chromeBounds: { headerBottom: 0, bottomBarTop: viewport.vh },
     };
@@ -456,6 +559,7 @@ export function UserGuideTour({
           const next = {
             spotlightRect: null,
             cardSize: null,
+            cardBox: null,
             viewport,
             chromeBounds,
           };
@@ -466,7 +570,7 @@ export function UserGuideTour({
 
       const targetEl = findVisibleTarget(currentStep.targetSelectors);
       if (targetEl && shouldScroll) {
-        scrollTargetIntoView(targetEl, chromeBounds);
+        scrollTargetIntoView(targetEl, viewport, chromeBounds);
       }
 
       const spotlightRect = targetEl
@@ -480,11 +584,24 @@ export function UserGuideTour({
       const rawCardW = cardEl ? cardEl.offsetWidth : 0;
       const cardSize =
         rawCardH > 2 ? { width: rawCardW, height: rawCardH } : null;
+      const domCardRect = cardEl?.getBoundingClientRect?.();
+      const cardBox =
+        domCardRect && domCardRect.width > 0 && domCardRect.height > 0
+          ? {
+              top: domCardRect.top,
+              left: domCardRect.left,
+              right: domCardRect.right,
+              bottom: domCardRect.bottom,
+              width: domCardRect.width,
+              height: domCardRect.height,
+            }
+          : null;
 
       setLayoutState((prev) => {
         const next = {
           spotlightRect,
           cardSize,
+          cardBox,
           viewport,
           chromeBounds,
         };
@@ -573,7 +690,7 @@ export function UserGuideTour({
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const { spotlightRect, cardSize, viewport, chromeBounds } = layoutState;
+  const { spotlightRect, cardSize, cardBox, viewport, chromeBounds } = layoutState;
   const StepIcon = STEP_ICONS[currentStep.iconName] || BookOpen;
   const floatingStyle = computeCardStyle(
     spotlightRect,
@@ -582,6 +699,9 @@ export function UserGuideTour({
     chromeBounds
   );
   const isCentered = !floatingStyle;
+  const pointer = isCentered
+    ? null
+    : computePointerStyle(spotlightRect, cardBox);
   const centeredStyle = isCentered
     ? {
         maxHeight: `${Math.max(
@@ -591,16 +711,25 @@ export function UserGuideTour({
       }
     : undefined;
 
+  function goToStep(nextIndex) {
+    const clamped = Math.max(0, Math.min(totalSteps - 1, nextIndex));
+    const nextStep = steps[clamped];
+    if (nextStep?.tab && onSelectTab && activeTab !== nextStep.tab) {
+      onSelectTab(nextStep.tab);
+    }
+    setStepIndex(clamped);
+  }
+
   function handleNext() {
     if (isLast) {
       onClose();
     } else {
-      setStepIndex((prev) => Math.min(totalSteps - 1, prev + 1));
+      goToStep(stepIndex + 1);
     }
   }
 
   function handleBack() {
-    setStepIndex((prev) => Math.max(0, prev - 1));
+    goToStep(stepIndex - 1);
   }
 
   return createPortal(
@@ -615,20 +744,21 @@ export function UserGuideTour({
           <div
             data-testid="user-guide-spotlight"
             aria-hidden="true"
-            className="pointer-events-none fixed rounded-2xl ring-2 ring-emerald-400/90 transition-all duration-200 dark:ring-emerald-400"
+            className="pointer-events-none fixed rounded-2xl bg-transparent ring-2 ring-emerald-500/95 transition-all duration-200 dark:bg-emerald-300/[0.06] dark:ring-emerald-300"
             style={{
               top: `${spotlightRect.top}px`,
               left: `${spotlightRect.left}px`,
               width: `${spotlightRect.width}px`,
               height: `${spotlightRect.height}px`,
-              boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.62)',
+              boxShadow:
+                'var(--guide-spotlight-shadow, 0 0 0 3px rgba(16, 185, 129, 0.25), 0 0 0 9999px rgba(15, 23, 42, 0.62))',
             }}
           />
         </>
       ) : (
         <div
           aria-hidden="true"
-          className="fixed inset-0 touch-none overscroll-none bg-slate-900/60 backdrop-blur-[2px] dark:bg-slate-950/75"
+          className="fixed inset-0 touch-none overscroll-none bg-slate-900/60 backdrop-blur-[2px] dark:bg-slate-950/85"
         />
       )}
 
@@ -651,7 +781,7 @@ export function UserGuideTour({
             isCentered ? 'w-full max-w-md' : 'pointer-events-auto fixed'
           } ${
             floatingStyle?.bottom ? 'mb-[env(safe-area-inset-bottom)]' : ''
-          } touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl transition-[box-shadow,transform,opacity] duration-200 sm:p-5 dark:border-slate-700 dark:bg-slate-900`}
+          } touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl transition-[box-shadow,transform,opacity] duration-200 sm:p-5 dark:border-emerald-400/45 dark:bg-slate-900 dark:ring-1 dark:ring-emerald-400/20 dark:shadow-[0_24px_60px_rgba(0,0,0,0.85)]`}
         >
           {/* Top badge & close */}
           <div className="flex items-center justify-between gap-2">
@@ -722,7 +852,7 @@ export function UserGuideTour({
                 <button
                   key={step.id}
                   type="button"
-                  onClick={() => setStepIndex(idx)}
+                  onClick={() => goToStep(idx)}
                   aria-label={t('userGuideGoToStepAria', { step: idx + 1 })}
                   aria-current={active ? 'step' : undefined}
                   className="inline-flex h-6 items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:focus-visible:ring-emerald-400/60"
@@ -778,6 +908,16 @@ export function UserGuideTour({
             </div>
           </div>
         </div>
+        {pointer && (
+          <div
+            data-testid="user-guide-pointer"
+            aria-hidden="true"
+            style={pointer.style}
+            className={`pointer-events-none fixed h-3 w-3 rotate-45 ${
+              POINTER_BORDER_CLASSES[pointer.side]
+            } border-slate-200/90 bg-white dark:border-emerald-400/50 dark:bg-slate-900`}
+          />
+        )}
       </div>
     </div>,
     document.body

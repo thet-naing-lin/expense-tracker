@@ -419,6 +419,11 @@ function AppContent() {
     setUserGuideOpen(false);
   }, [activeUserId, session]);
 
+  const handleGuideSelectTab = useCallback(
+    (nextTab) => handleSelectTab(nextTab, { skipScrollRestore: true }),
+    [handleSelectTab]
+  );
+
   if (authLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
@@ -898,7 +903,7 @@ function AppContent() {
       <UserGuideTour
         isOpen={userGuideOpen}
         activeTab={activeTab}
-        onSelectTab={handleSelectTab}
+        onSelectTab={handleGuideSelectTab}
         onClose={handleCloseUserGuide}
       />
     </div>

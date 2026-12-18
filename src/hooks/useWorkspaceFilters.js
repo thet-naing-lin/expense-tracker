@@ -59,17 +59,26 @@ export function useWorkspaceFilters() {
   }, [expenseScrollRequest]);
 
   const handleSelectTab = useCallback(
-    (nextTab) => {
+    (nextTab, options = {}) => {
+      const skipScrollRestore = Boolean(options?.skipScrollRestore);
       if (typeof window === 'undefined') {
         setActiveTab(nextTab);
         return;
       }
 
       if (nextTab === activeTab) {
-        tabScrollPositionsRef.current[activeTab] = 0;
-        if (window.scrollY > 0) {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!skipScrollRestore) {
+          tabScrollPositionsRef.current[activeTab] = 0;
+          if (window.scrollY > 0) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
         }
+        return;
+      }
+
+      if (skipScrollRestore) {
+        pendingTabScrollRef.current = null;
+        setActiveTab(nextTab);
         return;
       }
 
