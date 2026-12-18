@@ -47,7 +47,11 @@ import {
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
-import { hasSeenUserGuide, markUserGuideSeen } from './lib/userGuide.js';
+import {
+  markUserGuideSeen,
+  persistUserGuideSeenToServer,
+  shouldAutoShowUserGuide,
+} from './lib/userGuide.js';
 
 const AuthView = lazy(() =>
   import('./components/AuthView.jsx').then((mod) => ({ default: mod.AuthView }))
@@ -166,6 +170,7 @@ function AppContent() {
 
   const {
     authLoading,
+    session,
     isOnline,
     pendingSyncCount,
     syncReauthRequired,
@@ -174,17 +179,23 @@ function AppContent() {
     setPasswordRecoveryMode,
     dataLoading,
     isRefreshing,
+    accountDataReadyUserId,
     activeUserId,
     activeUserEmail,
     expenses,
+    incomes,
     savingsGoals,
     goldTransactions,
     customCategories,
+    goldSettings,
     displayCurrency,
     exchangeRates,
     monthlySavingsGoal,
     monthlySavingsGoalCurrency,
+    monthlySpendingBudget,
+    monthlySpendingBudgetCurrency,
     spendingBudgetConfig,
+    spendingBudgetEntries,
     schemaNeedsUpdate,
     missingClientTimestamp,
     loadAccountData,
@@ -324,31 +335,76 @@ function AppContent() {
     onResetFilters: resetFilters,
   });
 
-  // Auto-open the User Guide once per device/browser for first-time signed-in users.
+  // Auto-open the User Guide only for genuinely new signed-in users once account data loads.
   useEffect(() => {
     if (!activeUserId) {
       autoTriggeredGuideUserRef.current = null;
+      if (!isDemoMode) {
+        setUserGuideOpen(false);
+      }
       return;
     }
     if (
       authLoading ||
       dataLoading ||
       passwordRecoveryMode ||
-      isDemoMode
+      isDemoMode ||
+      accountDataReadyUserId !== activeUserId
     ) {
       return;
     }
     if (autoTriggeredGuideUserRef.current === activeUserId) return;
     autoTriggeredGuideUserRef.current = activeUserId;
-    if (!hasSeenUserGuide()) {
+
+    const shouldAutoOpen = shouldAutoShowUserGuide({
+      userId: activeUserId,
+      user: session?.user,
+      workspaceActivity: {
+        expenses,
+        incomes,
+        savingsGoals,
+        goldTransactions,
+        customCategories,
+        spendingBudgetEntries,
+        monthlySavingsGoal,
+        monthlySavingsGoalCurrency,
+        monthlySpendingBudget,
+        monthlySpendingBudgetCurrency,
+        spendingBudgetConfig,
+        goldSettings,
+        displayCurrency,
+        exchangeRates,
+      },
+    });
+
+    if (shouldAutoOpen) {
       setUserGuideOpen(true);
     }
+
+    markUserGuideSeen(activeUserId);
+    persistUserGuideSeenToServer(session?.user);
   }, [
     authLoading,
     dataLoading,
     passwordRecoveryMode,
     isDemoMode,
     activeUserId,
+    accountDataReadyUserId,
+    session,
+    expenses,
+    incomes,
+    savingsGoals,
+    goldTransactions,
+    customCategories,
+    spendingBudgetEntries,
+    monthlySavingsGoal,
+    monthlySavingsGoalCurrency,
+    monthlySpendingBudget,
+    monthlySpendingBudgetCurrency,
+    spendingBudgetConfig,
+    goldSettings,
+    displayCurrency,
+    exchangeRates,
   ]);
 
   const handleOpenUserGuide = useCallback(() => {
@@ -356,9 +412,12 @@ function AppContent() {
   }, []);
 
   const handleCloseUserGuide = useCallback(() => {
-    markUserGuideSeen();
+    if (activeUserId) {
+      markUserGuideSeen(activeUserId);
+      persistUserGuideSeenToServer(session?.user);
+    }
     setUserGuideOpen(false);
-  }, []);
+  }, [activeUserId, session]);
 
   if (authLoading) {
     return (
