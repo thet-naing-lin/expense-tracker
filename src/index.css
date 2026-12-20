@@ -66,6 +66,27 @@ html:not(.dark) {
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tooltip-surface {
+  animation: tooltip-fade-in 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip-surface {
+    animation: none;
+  }
+}
+
 /* Prevent iOS Safari / WebKit auto-zoom on touch inputs (<16px font-size triggers zoom). */
 @media (hover: none) and (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]),

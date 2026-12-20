@@ -1,6 +1,7 @@
 import { formatGoldWeight, ywayToGrams } from '../../lib/gold.js';
 import { useI18n } from '../../lib/I18nContext.jsx';
 import { CustomSelect } from '../CustomSelect.jsx';
+import { Tooltip } from '../Tooltip.jsx';
 
 export const CUSTOM_PURITY_SENTINEL = '__CUSTOM__';
 
@@ -46,13 +47,15 @@ export function GoldWeightInputs({
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             {t('goldWeightLabel')}
           </span>
-          <button
-            type="button"
-            onClick={onToggleWeightMode}
-            className="text-xs font-semibold text-amber-700 underline underline-offset-2 hover:text-amber-900 dark:text-amber-300"
-          >
-            {useGramsInput ? t('goldEnterInKyatPaeYway') : t('goldEnterInGrams')}
-          </button>
+          <Tooltip content={t('tipToggleGoldWeightUnit')}>
+            <button
+              type="button"
+              onClick={onToggleWeightMode}
+              className="text-xs font-semibold text-amber-700 underline underline-offset-2 hover:text-amber-900 dark:text-amber-300"
+            >
+              {useGramsInput ? t('goldEnterInKyatPaeYway') : t('goldEnterInGrams')}
+            </button>
+          </Tooltip>
         </div>
 
         {useGramsInput ? (

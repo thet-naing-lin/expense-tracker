@@ -7,6 +7,7 @@ import {
   Target,
 } from 'lucide-react';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { Tooltip } from './Tooltip.jsx';
 
 const TAB_ICONS = {
   expenses: ReceiptText,
@@ -96,19 +97,20 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
           if (item.type === 'add') {
             return (
               <div key={item.id} className="flex justify-center">
-                <button
-                  type="button"
-                  data-tour="add-expense-mobile"
-                  onClick={onOpenAdd}
-                  aria-label={t('addExpense')}
-                  title={t('addExpense')}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-md shadow-slate-900/20 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/40 dark:hover:bg-emerald-400"
-                >
-                  <Plus
-                    className="h-5 w-5 text-emerald-400 dark:text-slate-950"
-                    aria-hidden="true"
-                  />
-                </button>
+                <Tooltip content={t('addExpense')}>
+                  <button
+                    type="button"
+                    data-tour="add-expense-mobile"
+                    onClick={onOpenAdd}
+                    aria-label={t('addExpense')}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-md shadow-slate-900/20 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/40 dark:hover:bg-emerald-400"
+                  >
+                    <Plus
+                      className="h-5 w-5 text-emerald-400 dark:text-slate-950"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </Tooltip>
               </div>
             );
           }

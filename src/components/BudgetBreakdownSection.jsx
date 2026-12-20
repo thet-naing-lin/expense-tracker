@@ -21,6 +21,7 @@ import {
 } from './BudgetHistoryList.jsx';
 import { BudgetSummaryStrip } from './BudgetSummaryStrip.jsx';
 import { BudgetWeekList } from './BudgetWeekList.jsx';
+import { Tooltip } from './Tooltip.jsx';
 
 /**
  * Interactive budget breakdown card with day, week, and past-cycle history views
@@ -315,38 +316,44 @@ export function BudgetBreakdownSection({
 
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {isViewingHistory ? (
-            <button
-              type="button"
-              onClick={() => {
-                closeDayEditor();
-                setSelectedHistoryId(null);
-                setShowAllDays(false);
-              }}
-              className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:h-9 sm:w-auto dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t('backToActiveCycleBtn')}</span>
-            </button>
+            <Tooltip content={t('tipBackToActiveCycle')}>
+              <button
+                type="button"
+                onClick={() => {
+                  closeDayEditor();
+                  setSelectedHistoryId(null);
+                  setShowAllDays(false);
+                }}
+                className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:h-9 sm:w-auto dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('backToActiveCycleBtn')}</span>
+              </button>
+            </Tooltip>
           ) : (
             <>
               {canEndActiveCycle && (
+                <Tooltip content={t('tipEndBudgetCycle')}>
+                  <button
+                    type="button"
+                    onClick={onOpenEndCycle}
+                    className="inline-flex h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 sm:h-9 sm:flex-initial dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950"
+                  >
+                    <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('endCycleBtn')}</span>
+                  </button>
+                </Tooltip>
+              )}
+              <Tooltip content={t('tipAddOrEditBudget')}>
                 <button
                   type="button"
-                  onClick={onOpenEndCycle}
-                  className="inline-flex h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 sm:h-9 sm:flex-initial dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950"
+                  onClick={() => onOpenBudgetModal(hasBudget ? 'add' : 'set')}
+                  className="inline-flex h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:h-9 sm:flex-initial dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
                 >
-                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('endCycleBtn')}</span>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('addOrEditBudgetBtn')}</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onOpenBudgetModal(hasBudget ? 'add' : 'set')}
-                className="inline-flex h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:h-9 sm:flex-initial dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('addOrEditBudgetBtn')}</span>
-              </button>
+              </Tooltip>
             </>
           )}
         </div>
@@ -412,22 +419,26 @@ export function BudgetBreakdownSection({
                   : t('budgetUsedUpExactBanner')}
               </p>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenBudgetModal('add')}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100/70 sm:h-8 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('budgetModeAdd')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenEndCycle}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 sm:h-8 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
-                >
-                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('endCycleAndStartNewBtn')}</span>
-                </button>
+                <Tooltip content={t('tipAddOrEditBudget')}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenBudgetModal('add')}
+                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100/70 sm:h-8 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('budgetModeAdd')}</span>
+                  </button>
+                </Tooltip>
+                <Tooltip content={t('tipEndBudgetCycle')}>
+                  <button
+                    type="button"
+                    onClick={onOpenEndCycle}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 sm:h-8 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+                  >
+                    <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('endCycleAndStartNewBtn')}</span>
+                  </button>
+                </Tooltip>
               </div>
             </div>
           )}
@@ -440,55 +451,61 @@ export function BudgetBreakdownSection({
                 hasHistory ? 'grid-cols-3' : 'grid-cols-2'
               }`}
             >
-              <button
-                type="button"
-                aria-pressed={effectiveViewMode === 'day'}
-                onClick={() => {
-                  setHistoryError('');
-                  setViewMode('day');
-                }}
-                className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
-                  effectiveViewMode === 'day'
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('dayByDayLabel')}</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={effectiveViewMode === 'week'}
-                onClick={() => {
-                  setHistoryError('');
-                  setViewMode('week');
-                }}
-                className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
-                  effectiveViewMode === 'week'
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('weekByWeekLabel')}</span>
-              </button>
-              {hasHistory && (
+              <Tooltip content={t('tipBudgetDayView')}>
                 <button
                   type="button"
-                  aria-pressed={effectiveViewMode === 'history'}
+                  aria-pressed={effectiveViewMode === 'day'}
                   onClick={() => {
                     setHistoryError('');
-                    setViewMode('history');
+                    setViewMode('day');
                   }}
                   className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
-                    effectiveViewMode === 'history'
+                    effectiveViewMode === 'day'
                       ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
-                  <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t('pastCyclesTab', { count: cycleHistory.length })}</span>
+                  <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('dayByDayLabel')}</span>
                 </button>
+              </Tooltip>
+              <Tooltip content={t('tipBudgetWeekView')}>
+                <button
+                  type="button"
+                  aria-pressed={effectiveViewMode === 'week'}
+                  onClick={() => {
+                    setHistoryError('');
+                    setViewMode('week');
+                  }}
+                  className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
+                    effectiveViewMode === 'week'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('weekByWeekLabel')}</span>
+                </button>
+              </Tooltip>
+              {hasHistory && (
+                <Tooltip content={t('tipBudgetHistoryView')}>
+                  <button
+                    type="button"
+                    aria-pressed={effectiveViewMode === 'history'}
+                    onClick={() => {
+                      setHistoryError('');
+                      setViewMode('history');
+                    }}
+                    className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:h-8 sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-0 sm:text-xs ${
+                      effectiveViewMode === 'history'
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('pastCyclesTab', { count: cycleHistory.length })}</span>
+                  </button>
+                </Tooltip>
               )}
             </div>
           </div>

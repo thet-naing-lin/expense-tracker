@@ -9,6 +9,7 @@ import { formatExpenseDate, getIncomeUnallocatedAmount } from '../../lib/expense
 import { useI18n } from '../../lib/I18nContext.jsx';
 import { CategoryIcon } from '../CategoryIcon.jsx';
 import { CustomSelect } from '../CustomSelect.jsx';
+import { Tooltip } from '../Tooltip.jsx';
 
 /**
  * Savings sub-form inside ExpenseModal: deposit/withdrawal toggle, monthly/extra source,
@@ -84,34 +85,38 @@ export function SavingsFieldsSection({
           role="radiogroup"
           aria-label={t('savingsTxTypeGroupAria')}
         >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={savingsType === 'deposit'}
-            onClick={() => onSelectSavingsType('deposit')}
-            className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
-              savingsType === 'deposit'
-                ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-            }`}
-          >
-            <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t('depositPlus')}</span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={savingsType === 'withdrawal'}
-            onClick={() => onSelectSavingsType('withdrawal')}
-            className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
-              savingsType === 'withdrawal'
-                ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-            }`}
-          >
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t('withdrawMinus')}</span>
-          </button>
+          <Tooltip content={t('tipSavingsDeposit')}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={savingsType === 'deposit'}
+              onClick={() => onSelectSavingsType('deposit')}
+              className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
+                savingsType === 'deposit'
+                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('depositPlus')}</span>
+            </button>
+          </Tooltip>
+          <Tooltip content={t('tipSavingsWithdraw')}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={savingsType === 'withdrawal'}
+              onClick={() => onSelectSavingsType('withdrawal')}
+              className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
+                savingsType === 'withdrawal'
+                  ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('withdrawMinus')}</span>
+            </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -124,32 +129,36 @@ export function SavingsFieldsSection({
           role="radiogroup"
           aria-label={t('savingsSourceLabel')}
         >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={savingsSource === 'monthly'}
-            onClick={() => onChangeSavingsSource('monthly')}
-            className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
-              savingsSource === 'monthly'
-                ? 'border-cyan-700 bg-cyan-700 text-white shadow-xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-            }`}
-          >
-            <span className="truncate">{t('monthlySavingSource')}</span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={savingsSource === 'extra'}
-            onClick={() => onChangeSavingsSource('extra')}
-            className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
-              savingsSource === 'extra'
-                ? 'border-violet-600 bg-violet-600 text-white shadow-xs dark:border-violet-500 dark:bg-violet-500 dark:text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-            }`}
-          >
-            <span className="truncate">{t('extraSavingSource')}</span>
-          </button>
+          <Tooltip content={t('monthlySavingSourceHint')}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={savingsSource === 'monthly'}
+              onClick={() => onChangeSavingsSource('monthly')}
+              className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
+                savingsSource === 'monthly'
+                  ? 'border-cyan-700 bg-cyan-700 text-white shadow-xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <span className="truncate">{t('monthlySavingSource')}</span>
+            </button>
+          </Tooltip>
+          <Tooltip content={t('extraSavingSourceHint')}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={savingsSource === 'extra'}
+              onClick={() => onChangeSavingsSource('extra')}
+              className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
+                savingsSource === 'extra'
+                  ? 'border-violet-600 bg-violet-600 text-white shadow-xs dark:border-violet-500 dark:bg-violet-500 dark:text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <span className="truncate">{t('extraSavingSource')}</span>
+            </button>
+          </Tooltip>
         </div>
         <p className="mt-1.5 text-[11px] text-cyan-900/80 dark:text-cyan-200/80">
           {savingsSource === 'extra'
@@ -240,26 +249,39 @@ export function SavingsFieldsSection({
             aria-label={t('depositIncomeLinkLabel')}
           >
             {[
-              { value: 'none', label: t('depositLinkNone') },
-              { value: 'new_income', label: t('depositLinkNewIncome') },
-              { value: 'existing_income', label: t('depositLinkExistingIncome') },
+              {
+                value: 'none',
+                label: t('depositLinkNone'),
+                tip: t('depositLinkNoneHint'),
+              },
+              {
+                value: 'new_income',
+                label: t('depositLinkNewIncome'),
+                tip: t('depositLinkNewIncomeHint'),
+              },
+              {
+                value: 'existing_income',
+                label: t('depositLinkExistingIncome'),
+                tip: t('depositLinkExistingIncomeHint'),
+              },
             ].map((option) => {
               const active = depositIncomeMode === option.value;
               return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => onChangeDepositIncomeMode(option.value)}
-                  className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition sm:h-9 ${
-                    active
-                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="truncate">{option.label}</span>
-                </button>
+                <Tooltip key={option.value} content={option.tip}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => onChangeDepositIncomeMode(option.value)}
+                    className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition sm:h-9 ${
+                      active
+                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="truncate">{option.label}</span>
+                  </button>
+                </Tooltip>
               );
             })}
           </div>
@@ -288,19 +310,29 @@ export function SavingsFieldsSection({
                       preset.toLowerCase();
                     const labelKey = INCOME_SOURCE_TRANSLATION_KEYS[preset];
                     const label = labelKey ? t(labelKey) : preset;
+                    const isMonthlyPreset =
+                      preset === 'Salary' || preset === 'Freelance';
                     return (
-                      <button
+                      <Tooltip
                         key={preset}
-                        type="button"
-                        onClick={() => onSelectDepositIncomePreset(preset)}
-                        className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition ${
-                          active
-                            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                        }`}
+                        content={
+                          isMonthlyPreset
+                            ? t('tipIncomeSourceMonthly')
+                            : t('tipIncomeSourceExtra')
+                        }
                       >
-                        {label}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectDepositIncomePreset(preset)}
+                          className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition ${
+                            active
+                              ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      </Tooltip>
                     );
                   })}
                 </div>

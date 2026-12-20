@@ -17,6 +17,7 @@ import { useScrollLock } from '../lib/useScrollLock.js';
 import { CustomSelect } from './CustomSelect.jsx';
 import { LanguageSelect } from './LanguageSelect.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
+import { Tooltip } from './Tooltip.jsx';
 import { DesktopAccountMenu } from './header/DesktopAccountMenu.jsx';
 import { MobileNavDrawer } from './header/MobileNavDrawer.jsx';
 import { useMenuNavigation } from './header/useMenuNavigation.js';
@@ -145,47 +146,50 @@ export function Header({
             data-tour="header-tools-desktop"
             className="hidden items-center gap-0.5 xl:flex"
           >
-            <button
-              type="button"
-              onClick={onOpenCategories}
-              aria-label={t('manageCategoriesLabel')}
-              title={t('manageCategoriesLabel')}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <Tag
-                className="h-4 w-4 text-slate-400 dark:text-slate-400"
-                aria-hidden="true"
-              />
-              <span>{t('categoriesBtn')}</span>
-            </button>
+            <Tooltip content={t('manageCategoriesLabel')} placement="bottom">
+              <button
+                type="button"
+                onClick={onOpenCategories}
+                aria-label={t('manageCategoriesLabel')}
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                <Tag
+                  className="h-4 w-4 text-slate-400 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                <span>{t('categoriesBtn')}</span>
+              </button>
+            </Tooltip>
 
-            <button
-              type="button"
-              onClick={onOpenCurrencySettings}
-              aria-label={t('currencySettingsLabel')}
-              title={t('currencySettingsLabel')}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <SlidersHorizontal
-                className="h-4 w-4 text-slate-400 dark:text-slate-400"
-                aria-hidden="true"
-              />
-              <span>{t('ratesBtn')}</span>
-            </button>
+            <Tooltip content={t('currencySettingsLabel')} placement="bottom">
+              <button
+                type="button"
+                onClick={onOpenCurrencySettings}
+                aria-label={t('currencySettingsLabel')}
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                <SlidersHorizontal
+                  className="h-4 w-4 text-slate-400 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                <span>{t('ratesBtn')}</span>
+              </button>
+            </Tooltip>
 
-            <button
-              type="button"
-              onClick={onOpenExport}
-              aria-label={t('importExportLabel')}
-              title={t('importExportLabel')}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <ArrowUpDown
-                className="h-4 w-4 text-slate-400 dark:text-slate-400"
-                aria-hidden="true"
-              />
-              <span>{t('importExportBtn')}</span>
-            </button>
+            <Tooltip content={t('importExportLabel')} placement="bottom">
+              <button
+                type="button"
+                onClick={onOpenExport}
+                aria-label={t('importExportLabel')}
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:text-sm dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                <ArrowUpDown
+                  className="h-4 w-4 text-slate-400 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                <span>{t('importExportBtn')}</span>
+              </button>
+            </Tooltip>
           </nav>
 
           <div
@@ -229,19 +233,20 @@ export function Header({
 
           {/* Laptop & Desktop Sync */}
           {!isDemoMode && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              aria-label={t('syncExpensesLabel')}
-              title={t('syncExpensesLabel')}
-              className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 lg:inline-flex dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
+            <Tooltip content={t('syncExpensesLabel')} placement="bottom">
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                aria-label={t('syncExpensesLabel')}
+                className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 lg:inline-flex dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </Tooltip>
           )}
 
           {/* Primary CTA (tablet & desktop — mobile uses bottom FAB) */}
