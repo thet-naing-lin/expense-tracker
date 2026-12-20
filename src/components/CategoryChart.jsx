@@ -8,6 +8,7 @@ import { formatMoney } from '../lib/currency.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 import { getChartThemeColors } from '../lib/theme.js';
 import { CategoryIcon } from './CategoryIcon.jsx';
+import { Tooltip } from './Tooltip.jsx';
 
 const LazyCategoryComparisonChart = lazy(() =>
   import('./CategoryChartVisuals.jsx').then((mod) => ({
@@ -78,49 +79,52 @@ export function CategoryChart({
           role="group"
           aria-label={t('chartTypeAria')}
         >
-          <button
-            type="button"
-            onClick={() => setChartType('pie')}
-            aria-label={t('donutChartLabel')}
-            aria-pressed={chartType === 'pie'}
-            title={t('donutChartLabel')}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
-              chartType === 'pie'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <PieChartIcon className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setChartType('bar')}
-            aria-label={t('barChartLabel')}
-            aria-pressed={chartType === 'bar'}
-            title={t('barChartLabel')}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
-              chartType === 'bar'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setChartType('compare')}
-            aria-label={t('comparisonChartLabel')}
-            aria-pressed={chartType === 'compare'}
-            title={t('comparisonChartLabel')}
-            className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition ${
-              chartType === 'compare'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{t('savingsVsSpendTab')}</span>
-          </button>
+          <Tooltip content={t('donutChartLabel')}>
+            <button
+              type="button"
+              onClick={() => setChartType('pie')}
+              aria-label={t('donutChartLabel')}
+              aria-pressed={chartType === 'pie'}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                chartType === 'pie'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
+            >
+              <PieChartIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <Tooltip content={t('barChartLabel')}>
+            <button
+              type="button"
+              onClick={() => setChartType('bar')}
+              aria-label={t('barChartLabel')}
+              aria-pressed={chartType === 'bar'}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                chartType === 'bar'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
+            >
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <Tooltip content={t('comparisonChartLabel')}>
+            <button
+              type="button"
+              onClick={() => setChartType('compare')}
+              aria-label={t('comparisonChartLabel')}
+              aria-pressed={chartType === 'compare'}
+              className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition ${
+                chartType === 'compare'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t('savingsVsSpendTab')}</span>
+            </button>
+          </Tooltip>
         </div>
       </div>
 

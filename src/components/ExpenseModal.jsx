@@ -15,6 +15,7 @@ import { useI18n } from '../lib/I18nContext.jsx';
 import { ModalShell } from './ModalShell.jsx';
 import { CategoryIcon } from './CategoryIcon.jsx';
 import { CustomDatePicker } from './CustomDatePicker.jsx';
+import { Tooltip } from './Tooltip.jsx';
 import { SavingsFieldsSection } from './expenses/SavingsFieldsSection.jsx';
 
 export function ExpenseModal({
@@ -403,26 +404,30 @@ export function ExpenseModal({
                   : t('addSavingsDepositTitle')
                 : t('addExpenseTitle')}
           </h2>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onClose}
-            aria-label={t('closeModalAria')}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <Tooltip content={t('closeModalAria')}>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onClose}
+              aria-label={t('closeModalAria')}
+              className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </Tooltip>
         </div>
 
         {!editingExpense && !presetDraft && onSwitchToIncome && (
-          <button
-            type="button"
-            onClick={onSwitchToIncome}
-            className="mb-3.5 flex w-full items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/70 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
-          >
-            <span>{t('receivedInsteadLink')}</span>
-            <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </button>
+          <Tooltip content={t('tipSwitchToIncome')}>
+            <button
+              type="button"
+              onClick={onSwitchToIncome}
+              className="mb-3.5 flex w-full items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/70 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
+            >
+              <span>{t('receivedInsteadLink')}</span>
+              <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </Tooltip>
         )}
 
         {error && (
@@ -521,13 +526,15 @@ export function ExpenseModal({
                 {t('categoryLabel')}
               </span>
               {onOpenManageCategories && (
-                <button
-                  type="button"
-                  onClick={onOpenManageCategories}
-                  className="text-xs font-semibold text-cyan-700 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300"
-                >
-                  {t('manageCustom')}
-                </button>
+                <Tooltip content={t('tipManageCustomCategories')}>
+                  <button
+                    type="button"
+                    onClick={onOpenManageCategories}
+                    className="text-xs font-semibold text-cyan-700 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300"
+                  >
+                    {t('manageCustom')}
+                  </button>
+                </Tooltip>
               )}
             </div>
             <div
@@ -544,38 +551,44 @@ export function ExpenseModal({
                   : `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-slate-900/15 dark:ring-white/25`;
 
                 return (
-                  <button
+                  <Tooltip
                     key={cat}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setCategory(cat)}
-                    className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition ${
-                      active
-                        ? activeClasses
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
-                    }`}
+                    content={cat === 'Savings' ? t('tipSavingsCategory') : null}
                   >
-                    <CategoryIcon
-                      category={cat}
-                      customCategories={customCategories}
-                      className="h-3.5 w-3.5 shrink-0"
-                      style={meta.isCustom ? { color: meta.color } : undefined}
-                    />
-                    <span className="truncate">{displayCat}</span>
-                  </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setCategory(cat)}
+                      className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition ${
+                        active
+                          ? activeClasses
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <CategoryIcon
+                        category={cat}
+                        customCategories={customCategories}
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={meta.isCustom ? { color: meta.color } : undefined}
+                      />
+                      <span className="truncate">{displayCat}</span>
+                    </button>
+                  </Tooltip>
                 );
               })}
 
               {onOpenManageCategories && (
-                <button
-                  type="button"
-                  onClick={onOpenManageCategories}
-                  className="flex h-10 items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-white hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800/40 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                >
-                  <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t('customChip')}</span>
-                </button>
+                <Tooltip content={t('tipAddCustomCategory')}>
+                  <button
+                    type="button"
+                    onClick={onOpenManageCategories}
+                    className="flex h-10 items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-white hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800/40 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                  >
+                    <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('customChip')}</span>
+                  </button>
+                </Tooltip>
               )}
             </div>
           </div>

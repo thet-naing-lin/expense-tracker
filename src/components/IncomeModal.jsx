@@ -12,6 +12,7 @@ import { useI18n } from '../lib/I18nContext.jsx';
 import { ModalShell } from './ModalShell.jsx';
 import { CustomDatePicker } from './CustomDatePicker.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
+import { Tooltip } from './Tooltip.jsx';
 
 function formatSplitInput(value, currency) {
   if (!Number.isFinite(value) || value <= 0) return '';
@@ -223,15 +224,17 @@ export function IncomeModal({
               {editingIncome ? t('editIncomeTitle') : t('recordIncomeTitle')}
             </h2>
           </div>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onClose}
-            aria-label={t('closeModalAria')}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <Tooltip content={t('closeModalAria')}>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onClose}
+              aria-label={t('closeModalAria')}
+              className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </Tooltip>
         </div>
 
         {error && (
@@ -337,19 +340,29 @@ export function IncomeModal({
                   source.trim().toLowerCase() === preset.toLowerCase();
                 const labelKey = INCOME_SOURCE_TRANSLATION_KEYS[preset];
                 const label = labelKey ? t(labelKey) : preset;
+                const isMonthlyPreset =
+                  preset === 'Salary' || preset === 'Freelance';
                 return (
-                  <button
+                  <Tooltip
                     key={preset}
-                    type="button"
-                    onClick={() => handleSelectSourcePreset(preset)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                      active
-                        ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
-                    }`}
+                    content={
+                      isMonthlyPreset
+                        ? t('tipIncomeSourceMonthly')
+                        : t('tipIncomeSourceExtra')
+                    }
                   >
-                    {label}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSourcePreset(preset)}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  </Tooltip>
                 );
               })}
             </div>
@@ -380,38 +393,46 @@ export function IncomeModal({
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                disabled={!hasValidAmount}
-                onClick={() => applySplitPreset('50-50')}
-                className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/70 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-800/70 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
-              >
-                {t('splitPreset5050')}
-              </button>
-              <button
-                type="button"
-                disabled={!hasValidAmount}
-                onClick={() => applySplitPreset('save-all')}
-                className="rounded-lg border border-cyan-200 bg-white px-2.5 py-1 text-xs font-semibold text-cyan-800 transition hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-cyan-800/70 dark:bg-slate-900 dark:text-cyan-300 dark:hover:bg-cyan-950/70"
-              >
-                {t('splitPresetSaveAll')}
-              </button>
-              <button
-                type="button"
-                disabled={!hasValidAmount}
-                onClick={() => applySplitPreset('spend-all')}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                {t('splitPresetSpendAll')}
-              </button>
-              <button
-                type="button"
-                disabled={!hasValidAmount && !savedAmount && !spendingAmount}
-                onClick={() => applySplitPreset('none')}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                {t('splitPresetNone')}
-              </button>
+              <Tooltip content={t('tipSplitPreset5050')}>
+                <button
+                  type="button"
+                  disabled={!hasValidAmount}
+                  onClick={() => applySplitPreset('50-50')}
+                  className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/70 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-800/70 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
+                >
+                  {t('splitPreset5050')}
+                </button>
+              </Tooltip>
+              <Tooltip content={t('tipSplitPresetSaveAll')}>
+                <button
+                  type="button"
+                  disabled={!hasValidAmount}
+                  onClick={() => applySplitPreset('save-all')}
+                  className="rounded-lg border border-cyan-200 bg-white px-2.5 py-1 text-xs font-semibold text-cyan-800 transition hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-cyan-800/70 dark:bg-slate-900 dark:text-cyan-300 dark:hover:bg-cyan-950/70"
+                >
+                  {t('splitPresetSaveAll')}
+                </button>
+              </Tooltip>
+              <Tooltip content={t('tipSplitPresetSpendAll')}>
+                <button
+                  type="button"
+                  disabled={!hasValidAmount}
+                  onClick={() => applySplitPreset('spend-all')}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  {t('splitPresetSpendAll')}
+                </button>
+              </Tooltip>
+              <Tooltip content={t('tipSplitPresetNone')}>
+                <button
+                  type="button"
+                  disabled={!hasValidAmount && !savedAmount && !spendingAmount}
+                  onClick={() => applySplitPreset('none')}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  {t('splitPresetNone')}
+                </button>
+              </Tooltip>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -503,40 +524,44 @@ export function IncomeModal({
                     role="radiogroup"
                     aria-label={t('savingsSourceLabel')}
                   >
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={savingsSource === 'monthly'}
-                      onClick={() => {
-                        setSavingsSource('monthly');
-                        setSavingsSourceTouched(true);
-                      }}
-                      className={`flex h-9 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
-                        savingsSource === 'monthly'
-                          ? 'border-cyan-700 bg-cyan-700 text-white shadow-xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="truncate">
-                        {t('monthlySavingSource')}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={savingsSource === 'extra'}
-                      onClick={() => {
-                        setSavingsSource('extra');
-                        setSavingsSourceTouched(true);
-                      }}
-                      className={`flex h-9 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
-                        savingsSource === 'extra'
-                          ? 'border-violet-600 bg-violet-600 text-white shadow-xs dark:border-violet-500 dark:bg-violet-500 dark:text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="truncate">{t('extraSavingSource')}</span>
-                    </button>
+                    <Tooltip content={t('monthlySavingSourceHint')}>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={savingsSource === 'monthly'}
+                        onClick={() => {
+                          setSavingsSource('monthly');
+                          setSavingsSourceTouched(true);
+                        }}
+                        className={`flex h-9 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
+                          savingsSource === 'monthly'
+                            ? 'border-cyan-700 bg-cyan-700 text-white shadow-xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {t('monthlySavingSource')}
+                        </span>
+                      </button>
+                    </Tooltip>
+                    <Tooltip content={t('extraSavingSourceHint')}>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={savingsSource === 'extra'}
+                        onClick={() => {
+                          setSavingsSource('extra');
+                          setSavingsSourceTouched(true);
+                        }}
+                        className={`flex h-9 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
+                          savingsSource === 'extra'
+                            ? 'border-violet-600 bg-violet-600 text-white shadow-xs dark:border-violet-500 dark:bg-violet-500 dark:text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className="truncate">{t('extraSavingSource')}</span>
+                      </button>
+                    </Tooltip>
                   </div>
                 </div>
 

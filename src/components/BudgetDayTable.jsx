@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, Pencil, Plus } from 'lucide-react';
 import { formatMoney } from '../lib/currency.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { Tooltip } from './Tooltip.jsx';
 import { BudgetInlineDayEditor } from './BudgetInlineDayEditor.jsx';
 
 /**
@@ -172,15 +173,16 @@ function BudgetDayRow({
         >
           <div className="flex flex-wrap items-center gap-1.5">
             {onSelectDay ? (
-              <button
-                type="button"
-                onClick={() => onSelectDay(day.date)}
-                aria-label={t('viewDayExpensesLabel', { date: day.shortLabel })}
-                title={t('viewDayExpensesLabel', { date: day.shortLabel })}
-                className="-mx-1.5 inline-flex min-h-8 cursor-pointer items-center rounded-md px-1.5 py-1 text-left whitespace-nowrap font-semibold text-slate-800 underline-offset-2 transition hover:text-emerald-700 hover:underline sm:-mx-1 sm:min-h-0 sm:px-1 sm:py-0.5 dark:text-slate-200 dark:hover:text-emerald-400"
-              >
-                {day.shortLabel}
-              </button>
+              <Tooltip content={t('viewDayExpensesLabel', { date: day.shortLabel })}>
+                <button
+                  type="button"
+                  onClick={() => onSelectDay(day.date)}
+                  aria-label={t('viewDayExpensesLabel', { date: day.shortLabel })}
+                  className="-mx-1.5 inline-flex min-h-8 cursor-pointer items-center rounded-md px-1.5 py-1 text-left whitespace-nowrap font-semibold text-slate-800 underline-offset-2 transition hover:text-emerald-700 hover:underline sm:-mx-1 sm:min-h-0 sm:px-1 sm:py-0.5 dark:text-slate-200 dark:hover:text-emerald-400"
+                >
+                  {day.shortLabel}
+                </button>
+              </Tooltip>
             ) : (
               <span className="whitespace-nowrap font-semibold text-slate-800 dark:text-slate-200">
                 {day.shortLabel}
@@ -226,37 +228,40 @@ function BudgetDayRow({
         </td>
         {canEdit && (
           <td className="order-2 col-span-1 flex items-center justify-end sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right">
-            <button
-              type="button"
-              onClick={() => onOpenDayEditor(day)}
-              aria-expanded={isEditingDay}
-              aria-label={
+            <Tooltip
+              content={
                 hasEntries
                   ? t('editDayBudgetLabel', { date: day.shortLabel })
                   : t('addDayBudgetLabel', { date: day.shortLabel })
               }
-              title={
-                hasEntries
-                  ? t('editDayBudgetLabel', { date: day.shortLabel })
-                  : t('addDayBudgetLabel', { date: day.shortLabel })
-              }
-              className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition sm:h-7 sm:min-w-7 ${
-                isEditingDay
-                  ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950'
-                  : hasEntries
-                    ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
-              }`}
             >
-              {hasEntries ? (
-                <>
-                  <Pencil className="h-3 w-3" aria-hidden="true" />
-                  <span className="hidden sm:inline">{t('editEntryBtn')}</span>
-                </>
-              ) : (
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => onOpenDayEditor(day)}
+                aria-expanded={isEditingDay}
+                aria-label={
+                  hasEntries
+                    ? t('editDayBudgetLabel', { date: day.shortLabel })
+                    : t('addDayBudgetLabel', { date: day.shortLabel })
+                }
+                className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition sm:h-7 sm:min-w-7 ${
+                  isEditingDay
+                    ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950'
+                    : hasEntries
+                      ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                      : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                {hasEntries ? (
+                  <>
+                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                    <span className="hidden sm:inline">{t('editEntryBtn')}</span>
+                  </>
+                ) : (
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </Tooltip>
           </td>
         )}
       </tr>

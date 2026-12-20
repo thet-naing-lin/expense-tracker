@@ -22,6 +22,7 @@ import {
   GoldWeightInputs,
 } from './gold/GoldWeightInputs.jsx';
 import { ModalShell } from './ModalShell.jsx';
+import { Tooltip } from './Tooltip.jsx';
 
 export function GoldTransactionModal({
   isOpen,
@@ -451,43 +452,49 @@ export function GoldTransactionModal({
               ? t('goldTxSellTitle')
               : t('goldTxBuyTitle')}
         </h2>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={onClose}
-          aria-label={t('closeModalAria')}
-          className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        <Tooltip content={t('closeModalAria')}>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onClose}
+            aria-label={t('closeModalAria')}
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </Tooltip>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-          <button
-            type="button"
-            onClick={() => handleSwitchTxType('buy')}
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
-              txType === 'buy'
-                ? 'bg-amber-600 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-            }`}
-          >
-            <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('goldBuyBtn')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSwitchTxType('sell')}
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
-              txType === 'sell'
-                ? 'bg-emerald-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-            }`}
-          >
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('goldSellBtn')}
-          </button>
+          <Tooltip content={t('tipGoldBuy')}>
+            <button
+              type="button"
+              onClick={() => handleSwitchTxType('buy')}
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
+                txType === 'buy'
+                  ? 'bg-amber-600 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('goldBuyBtn')}
+            </button>
+          </Tooltip>
+          <Tooltip content={t('tipGoldSell')}>
+            <button
+              type="button"
+              onClick={() => handleSwitchTxType('sell')}
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
+                txType === 'sell'
+                  ? 'bg-emerald-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('goldSellBtn')}
+            </button>
+          </Tooltip>
         </div>
 
         <GoldWeightInputs

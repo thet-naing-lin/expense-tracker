@@ -13,6 +13,7 @@ import {
 import { formatMoney } from '../lib/currency.js';
 import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
+import { Tooltip } from './Tooltip.jsx';
 
 const CARD_COMPACT_SCROLL_CLASS =
   'rounded-2xl border p-3 shadow-xs sm:p-3.5 lg:p-5 w-[72%] min-w-[210px] max-w-[260px] shrink-0 sm:w-[240px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
@@ -140,26 +141,28 @@ export function SummaryCards({
           </span>
 
           <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => handleScrollBy(-1)}
-              disabled={!canScrollLeft}
-              aria-label={t('scrollLeftLabel')}
-              title={t('scrollLeftLabel')}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleScrollBy(1)}
-              disabled={!canScrollRight}
-              aria-label={t('scrollRightLabel')}
-              title={t('scrollRightLabel')}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <Tooltip content={t('scrollLeftLabel')}>
+              <button
+                type="button"
+                onClick={() => handleScrollBy(-1)}
+                disabled={!canScrollLeft}
+                aria-label={t('scrollLeftLabel')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </Tooltip>
+            <Tooltip content={t('scrollRightLabel')}>
+              <button
+                type="button"
+                onClick={() => handleScrollBy(1)}
+                disabled={!canScrollRight}
+                aria-label={t('scrollRightLabel')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-default disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
         </div>
       )}
@@ -281,20 +284,21 @@ export function SummaryCards({
                     </strong>
                   </span>
                   {onEditMonthlyBudget && (
-                    <button
-                      type="button"
-                      onClick={onEditMonthlyBudget}
-                      aria-label={t('editMonthlyBudget')}
-                      title={t('editMonthlyBudget')}
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 ${
-                        horizontalMobile ? 'h-5 px-1.5 lg:h-6 lg:px-2' : 'h-6 px-2'
-                      }`}
-                    >
-                      <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
-                      <span className={horizontalMobile ? 'hidden lg:inline' : ''}>
-                        {t('budgetBtn')}
-                      </span>
-                    </button>
+                    <Tooltip content={t('editMonthlyBudget')}>
+                      <button
+                        type="button"
+                        onClick={onEditMonthlyBudget}
+                        aria-label={t('editMonthlyBudget')}
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 ${
+                          horizontalMobile ? 'h-5 px-1.5 lg:h-6 lg:px-2' : 'h-6 px-2'
+                        }`}
+                      >
+                        <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
+                        <span className={horizontalMobile ? 'hidden lg:inline' : ''}>
+                          {t('budgetBtn')}
+                        </span>
+                      </button>
+                    </Tooltip>
                   )}
                 </div>
 

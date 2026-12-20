@@ -8,6 +8,7 @@ import {
 } from '../../lib/expenses.js';
 import { useI18n } from '../../lib/I18nContext.jsx';
 import { CategoryBadge, CategoryIconBox } from '../CategoryIcon.jsx';
+import { Tooltip } from '../Tooltip.jsx';
 
 function formatDisplayAmount(
   expense,
@@ -312,64 +313,69 @@ function ExpenseActionButtons({
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
           {t('deleteBtn')}
         </button>
-        <button
-          type="button"
-          disabled={isDeleting}
-          onClick={() => onSetConfirmDeleteId(null)}
-          aria-label={t('cancelDeleteAria')}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <Tooltip content={t('cancelDeleteAria')}>
+          <button
+            type="button"
+            disabled={isDeleting}
+            onClick={() => onSetConfirmDeleteId(null)}
+            aria-label={t('cancelDeleteAria')}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
       </div>
     );
   }
+
+  const editLabel = isBudget
+    ? t('editBudgetEntryAria')
+    : isIncomeSplit
+      ? t('editIncomeSplitAria')
+      : t('editCategoryExpenseAria', { category: tc(expense.category) });
+  const deleteLabel = isBudget
+    ? t('deleteBudgetEntryAria')
+    : isIncomeSplit
+      ? t('deleteIncomeSplitAria')
+      : t('deleteCategoryExpenseAria', {
+          category: tc(expense.category),
+        });
 
   return (
     <div className="inline-flex items-center gap-1">
       {((!isBudget && !isIncomeSplit) ||
         (isBudget && onEditBudgetEntry) ||
         (isIncomeSplit && onEditIncome)) && (
-        <button
-          type="button"
-          onClick={() =>
-            isBudget
-              ? onEditBudgetEntry(expense)
-              : isIncomeSplit
-                ? onEditIncome(expense.income)
-                : onEdit(expense)
-          }
-          aria-label={
-            isBudget
-              ? t('editBudgetEntryAria')
-              : isIncomeSplit
-                ? t('editIncomeSplitAria')
-                : t('editCategoryExpenseAria', { category: tc(expense.category) })
-          }
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-        >
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <Tooltip content={editLabel}>
+          <button
+            type="button"
+            onClick={() =>
+              isBudget
+                ? onEditBudgetEntry(expense)
+                : isIncomeSplit
+                  ? onEditIncome(expense.income)
+                  : onEdit(expense)
+            }
+            aria-label={editLabel}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
       )}
       {((!isBudget && !isIncomeSplit) ||
         (isBudget && onDeleteBudgetEntry) ||
         (isIncomeSplit && onDeleteIncome)) && (
-        <button
-          type="button"
-          onClick={() => onSetConfirmDeleteId(expense.id)}
-          aria-label={
-            isBudget
-              ? t('deleteBudgetEntryAria')
-              : isIncomeSplit
-                ? t('deleteIncomeSplitAria')
-                : t('deleteCategoryExpenseAria', {
-                    category: tc(expense.category),
-                  })
-          }
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <Tooltip content={deleteLabel}>
+          <button
+            type="button"
+            onClick={() => onSetConfirmDeleteId(expense.id)}
+            aria-label={deleteLabel}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
       )}
     </div>
   );

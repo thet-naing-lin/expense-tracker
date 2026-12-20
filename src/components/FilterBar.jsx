@@ -4,6 +4,7 @@ import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
 import { CustomDatePicker } from './CustomDatePicker.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
+import { Tooltip } from './Tooltip.jsx';
 
 export function FilterBar({
   availableMonths,
@@ -47,14 +48,16 @@ export function FilterBar({
             className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-base text-slate-900 placeholder:text-slate-400 transition focus:border-slate-900 focus:bg-white focus:outline-none md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
           />
           {searchQuery && (
-            <button
-              type="button"
-              onClick={() => onChangeSearch('')}
-              aria-label={t('clearSearchLabel')}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <Tooltip content={t('clearSearchLabel')}>
+              <button
+                type="button"
+                onClick={() => onChangeSearch('')}
+                aria-label={t('clearSearchLabel')}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </Tooltip>
           )}
         </div>
 
@@ -146,30 +149,34 @@ export function FilterBar({
             aria-label={t('quickMonthFilterAria')}
             className="order-2 ml-auto inline-flex shrink-0 rounded-lg bg-slate-100 p-0.5 sm:order-3 sm:ml-0 dark:bg-slate-800"
           >
-            <button
-              type="button"
-              onClick={() => onSelectMonth(currentMonth)}
-              aria-pressed={selectedMonth === currentMonth}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                selectedMonth === currentMonth
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              {t('thisMonthChip')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectMonth('ALL')}
-              aria-pressed={selectedMonth === 'ALL'}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                selectedMonth === 'ALL'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              {t('allMonths')}
-            </button>
+            <Tooltip content={t('tipQuickThisMonth')}>
+              <button
+                type="button"
+                onClick={() => onSelectMonth(currentMonth)}
+                aria-pressed={selectedMonth === currentMonth}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  selectedMonth === currentMonth
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('thisMonthChip')}
+              </button>
+            </Tooltip>
+            <Tooltip content={t('tipQuickAllMonths')}>
+              <button
+                type="button"
+                onClick={() => onSelectMonth('ALL')}
+                aria-pressed={selectedMonth === 'ALL'}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  selectedMonth === 'ALL'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('allMonths')}
+              </button>
+            </Tooltip>
           </div>
         )}
 
@@ -185,58 +192,75 @@ export function FilterBar({
                   className="inline-flex rounded-lg bg-cyan-50/90 p-0.5 ring-1 ring-cyan-200/80 dark:bg-cyan-950/50 dark:ring-cyan-800/60"
                 >
                   {[
-                    { value: 'ALL', label: t('allSavingsSource') },
-                    { value: 'monthly', label: t('monthlySourcePill') },
-                    { value: 'extra', label: t('extraSourcePill') },
+                    {
+                      value: 'ALL',
+                      label: t('allSavingsSource'),
+                      tip: t('tipSavingsFilterAll'),
+                    },
+                    {
+                      value: 'monthly',
+                      label: t('monthlySourcePill'),
+                      tip: t('tipSavingsFilterMonthly'),
+                    },
+                    {
+                      value: 'extra',
+                      label: t('extraSourcePill'),
+                      tip: t('tipSavingsFilterExtra'),
+                    },
                   ].map((opt) => {
                     const active = selectedSavingsSource === opt.value;
                     return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => onSelectSavingsSource(opt.value)}
-                        aria-pressed={active}
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold transition ${
-                          active
-                            ? opt.value === 'extra'
-                              ? 'bg-violet-600 text-white shadow-xs'
-                              : 'bg-white text-cyan-900 shadow-xs dark:bg-slate-900 dark:text-cyan-200'
-                            : 'text-cyan-800/80 hover:text-cyan-950 dark:text-cyan-300/80 dark:hover:text-cyan-100'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
+                      <Tooltip key={opt.value} content={opt.tip}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectSavingsSource(opt.value)}
+                          aria-pressed={active}
+                          className={`rounded-md px-2 py-0.5 text-xs font-semibold transition ${
+                            active
+                              ? opt.value === 'extra'
+                                ? 'bg-violet-600 text-white shadow-xs'
+                                : 'bg-white text-cyan-900 shadow-xs dark:bg-slate-900 dark:text-cyan-200'
+                              : 'text-cyan-800/80 hover:text-cyan-950 dark:text-cyan-300/80 dark:hover:text-cyan-100'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      </Tooltip>
                     );
                   })}
                 </div>
               )}
 
               {selectedDate && selectedDate !== 'ALL' && onClearDate && (
-                <button
-                  type="button"
-                  onClick={onClearDate}
-                  aria-label={t('clearDayFilterLabel')}
-                  className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 ring-1 ring-orange-200 transition hover:bg-orange-100 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800/60 dark:hover:bg-orange-950"
-                >
-                  <span>
-                    {t('dayFilterChip', {
-                      date: formatExpenseDate(selectedDate, locale),
-                    })}
-                  </span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
+                <Tooltip content={t('clearDayFilterLabel')}>
+                  <button
+                    type="button"
+                    onClick={onClearDate}
+                    aria-label={t('clearDayFilterLabel')}
+                    className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 ring-1 ring-orange-200 transition hover:bg-orange-100 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800/60 dark:hover:bg-orange-950"
+                  >
+                    <span>
+                      {t('dayFilterChip', {
+                        date: formatExpenseDate(selectedDate, locale),
+                      })}
+                    </span>
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </Tooltip>
               )}
             </div>
 
             {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={onClearFilters}
-                className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:ml-0 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('clearFilters')}
-              </button>
+              <Tooltip content={t('tipClearFilters')}>
+                <button
+                  type="button"
+                  onClick={onClearFilters}
+                  className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:ml-0 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('clearFilters')}
+                </button>
+              </Tooltip>
             )}
           </div>
         )}

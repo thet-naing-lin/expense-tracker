@@ -964,4 +964,61 @@ export const en = {
     'Switch display currencies anytime, customize exchange rates and categories, import/export CSV or JSON backups, and sync automatically across devices.',
   guideToolsTip:
     'Need a refresher later? Open the Menu (or 👤 Account menu) and select User Guide anytime.',
+
+  // Hover Tooltips
+  tipSavingsDeposit:
+    'Add money into this savings pot and increase your saved total.',
+  tipSavingsWithdraw:
+    'Take money out of this savings pot. You can also log it as spending.',
+  tipSwitchToIncome:
+    'Switch to Record Income to log money received and split it.',
+  tipManageCustomCategories:
+    'Create, edit, or delete your own spending categories.',
+  tipAddCustomCategory: 'Add a new custom category for your expenses.',
+  tipSavingsCategory:
+    'Track savings deposits or withdrawals instead of regular spending.',
+  tipIncomeSourceMonthly:
+    'Defaults Saving Source to Monthly Saving (counts toward your monthly goal).',
+  tipIncomeSourceExtra:
+    'Defaults Saving Source to Other / Extra (excluded from monthly goal).',
+  tipSplitPreset5050:
+    'Split this income evenly: half to Savings and half to Spending Budget.',
+  tipSplitPresetSaveAll: 'Allocate 100% of this income into Savings.',
+  tipSplitPresetSpendAll:
+    'Allocate 100% of this income into your Spending Budget.',
+  tipSplitPresetNone:
+    'Clear both splits and leave the entire income unallocated for later.',
+  tipGoldBuy:
+    'Record a gold purchase and track its weight, cost, and funding source.',
+  tipGoldSell:
+    'Record a gold sale to track profit/loss and choose where proceeds go.',
+  tipToggleGoldWeightUnit:
+    'Switch between Myanmar units (Kyat/Pae/Yway) and grams.',
+  tipEditMonthlyGoal: 'Set or update how much you aim to save each month.',
+  tipNewSavingsGoal:
+    'Create a dedicated savings pot like Emergency Fund, Travel, or Gear.',
+  tipGoalDeposit: 'Add a new deposit straight into this savings pot.',
+  tipGoalWithdraw: 'Withdraw money from this savings pot.',
+  tipRecordIncome:
+    'Log money received and split it between savings and spending budget.',
+  tipGoldPricesTarget:
+    'Update current market gold prices per Kyat and set your weight target.',
+  tipEndBudgetCycle:
+    'Archive this budget cycle into History and start a fresh one.',
+  tipAddOrEditBudget:
+    'Top up your budget, change the limit, or adjust period dates.',
+  tipBackToActiveCycle: 'Return to your current active budget cycle.',
+  tipBudgetDayView: 'Track your remaining budget and spending day by day.',
+  tipBudgetWeekView: 'View spending and remaining budget grouped by week.',
+  tipBudgetHistoryView:
+    'Browse and compare previously completed budget cycles.',
+  tipQuickThisMonth: 'Show entries from the current month only.',
+  tipQuickAllMonths: 'Show entries across all recorded months.',
+  tipSavingsFilterAll: 'Show both Monthly and Extra savings entries.',
+  tipSavingsFilterMonthly:
+    'Show only entries counted toward your monthly savings goal.',
+  tipSavingsFilterExtra:
+    'Show only extra savings excluded from your monthly goal.',
+  tipClearFilters:
+    'Reset search, month, day, category, and savings filters.',
 };
