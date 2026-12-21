@@ -31,7 +31,7 @@ export function FilterBar({
   return (
     <section
       aria-label={t('filterExpensesAria')}
-      className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:p-4 dark:border-slate-800 dark:bg-slate-900"
+      className="treasury-card rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative flex-1">
@@ -45,7 +45,7 @@ export function FilterBar({
             value={searchQuery}
             onChange={(e) => onChangeSearch(e.target.value)}
             placeholder={t('searchNotesPlaceholder')}
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-base text-slate-900 placeholder:text-slate-400 transition focus:border-slate-900 focus:bg-white focus:outline-none md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-base text-slate-900 placeholder:text-slate-400 transition focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-700/15 focus:outline-none md:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:bg-slate-800 dark:focus:ring-teal-400/20"
           />
           {searchQuery && (
             <Tooltip content={t('clearSearchLabel')}>

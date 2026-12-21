@@ -56,7 +56,7 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
       <div className="mt-1.5 space-y-1">
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-orange-500" />
+            <span className="h-2 w-2 rounded-full bg-slate-700 dark:bg-slate-400" />
             {t('spentLabel')}
           </span>
           <span className="font-semibold text-slate-900 dark:text-slate-100">
@@ -65,10 +65,10 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
         </div>
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-cyan-500" />
+            <span className="h-2 w-2 rounded-full bg-teal-600 dark:bg-teal-400" />
             {t('monthlySavedLegend')}
           </span>
-          <span className="font-semibold text-cyan-800 dark:text-cyan-300">
+          <span className="font-semibold text-teal-800 dark:text-teal-300">
             {formatMoney(monthlySaved, displayCurrency)}
           </span>
         </div>
@@ -76,10 +76,10 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
           <>
             <div className="tabular-nums flex items-center justify-between gap-4">
               <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-violet-500" />
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
                 {t('extraSavedLegend')}
               </span>
-              <span className="font-semibold text-violet-700 dark:text-violet-300">
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
                 {formatMoney(extraSaved, displayCurrency)}
               </span>
             </div>
@@ -160,7 +160,7 @@ export function CategoryComparisonChart({
         <Bar
           dataKey="spent"
           name={t('spentLabel')}
-          fill="#f97316"
+          fill={isDark ? '#64748b' : '#334155'}
           radius={[6, 6, 0, 0]}
           maxBarSize={28}
         />
@@ -168,7 +168,7 @@ export function CategoryComparisonChart({
           dataKey="chartMonthlySaved"
           stackId="savings"
           name={t('monthlySavedLegend')}
-          fill="#06b6d4"
+          fill={isDark ? '#2dd4bf' : '#0d9488'}
           radius={hasAnyExtraSeries ? [0, 0, 0, 0] : [6, 6, 0, 0]}
           maxBarSize={28}
         />
@@ -177,7 +177,7 @@ export function CategoryComparisonChart({
             dataKey="chartExtraSaved"
             stackId="savings"
             name={t('extraSavedLegend')}
-            fill="#8b5cf6"
+            fill="#d97706"
             radius={[6, 6, 0, 0]}
             maxBarSize={28}
           />

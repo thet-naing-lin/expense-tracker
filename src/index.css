@@ -2,56 +2,94 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Warm, aged-book yellowish paper palette for light mode */
-html:not(.dark) {
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Modern Treasury light palette: crisp porcelain canvas, slate-navy ink, mineral teal accent */
+:root {
   color-scheme: light;
-  --color-white: #fbf3dc;
-  --color-slate-50: #f4e9cc;
-  --color-slate-100: #ede0bf;
-  --color-slate-200: #ddd0ae;
-  --color-slate-300: #c8b992;
-  --color-slate-400: #7d6e54;
-  --color-slate-500: #675a44;
-  --color-slate-600: #514635;
-  --color-slate-700: #3f3527;
-  --color-slate-800: #2e261b;
-  --color-slate-900: #221b12;
-  --color-slate-950: #17120b;
 
-  /* Soften tinted -50 surfaces so badges and alerts sit naturally on warm paper */
-  --color-amber-50: #f8e3b7;
-  --color-orange-50: #f8ddb9;
-  --color-emerald-50: #d8e7c8;
-  --color-cyan-50: #d6e6d3;
-  --color-blue-50: #dedfd8;
-  --color-purple-50: #edd9d8;
-  --color-violet-50: #e9dad8;
-  --color-rose-50: #f7d6c3;
-  --color-red-50: #f7d6bf;
-  --color-teal-50: #d8e6cd;
-  --color-indigo-50: #e3dbd7;
+  --color-white: #ffffff;
+  --color-slate-50: #f7f8fa;
+  --color-slate-100: #eef2f6;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #070d19;
 
-  /* Canonical light-mode theme surface and chart tokens */
-  --app-surface-bg: var(--color-slate-50);
-  --app-surface-fg: var(--color-slate-900);
-  --chart-grid-stroke: var(--color-slate-200);
-  --chart-tick-color: var(--color-slate-500);
-  --guide-spotlight-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25), 0 0 0 9999px rgba(15, 23, 42, 0.62);
+  /* Refined mineral teal-emerald primary accent (#0F766E core) */
+  --color-emerald-50: #f0fdfa;
+  --color-emerald-100: #ccfbf1;
+  --color-emerald-200: #99f6e4;
+  --color-emerald-300: #5eead4;
+  --color-emerald-400: #2dd4bf;
+  --color-emerald-500: #14b8a6;
+  --color-emerald-600: #0d9488;
+  --color-emerald-700: #0f766e;
+  --color-emerald-800: #115e59;
+  --color-emerald-900: #134e4a;
+  --color-emerald-950: #042f2e;
+
+  /* Crisp coral-red for overspending and losses */
+  --color-rose-50: #fef2f2;
+  --color-rose-100: #fee2e2;
+  --color-rose-200: #fecaca;
+  --color-rose-300: #fca5a5;
+  --color-rose-400: #f87171;
+  --color-rose-500: #ef4444;
+  --color-rose-600: #dc2626;
+  --color-rose-700: #b91c1c;
+  --color-rose-800: #991b1b;
+  --color-rose-900: #7f1d1d;
+  --color-rose-950: #450a0a;
+
+  /* Canonical light-mode theme tokens */
+  --app-surface-bg: #f7f8fa;
+  --app-surface-fg: #0f172a;
+  --chart-grid-stroke: #e2e8f0;
+  --chart-tick-color: #64748b;
+  --treasury-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -8px rgba(15, 23, 42, 0.07);
+  --guide-spotlight-shadow: 0 0 0 3px rgba(15, 118, 110, 0.28), 0 0 0 9999px rgba(15, 23, 42, 0.62);
+}
+
+/* Rich midnight slate dark mode */
+html.dark {
+  color-scheme: dark;
+
+  --color-slate-950: #0b1120;
+  --color-slate-900: #111827;
+  --color-slate-800: #1e293b;
+  --color-slate-700: #2b384d;
+
+  /* Lifted mineral teal for comfortable night contrast */
+  --color-emerald-300: #5eead4;
+  --color-emerald-400: #2dd4bf;
+  --color-emerald-500: #14b8a6;
+  --color-emerald-600: #0d9488;
+  --color-emerald-700: #0f766e;
+  --color-emerald-800: #115e59;
+  --color-emerald-900: #134e4a;
+  --color-emerald-950: #072826;
+
+  --app-surface-bg: #0b1120;
+  --app-surface-fg: #f8fafc;
+  --chart-grid-stroke: #1e293b;
+  --chart-tick-color: #94a3b8;
+  --treasury-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -10px rgba(0, 0, 0, 0.55);
+  --guide-spotlight-shadow: 0 0 0 4px rgba(45, 212, 191, 0.34), 0 0 28px 4px rgba(45, 212, 191, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 9999px rgba(5, 10, 20, 0.86);
 }
 
 @layer base {
   html {
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-  }
-
-  html.dark {
-    color-scheme: dark;
-    --app-surface-bg: #020617;
-    --app-surface-fg: #f1f5f9;
-    --chart-grid-stroke: #1e293b;
-    --chart-tick-color: #94a3b8;
-    --guide-spotlight-shadow: 0 0 0 4px rgba(52, 211, 153, 0.34), 0 0 28px 4px rgba(52, 211, 153, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 9999px rgba(2, 6, 23, 0.86);
   }
 
   body {
@@ -64,6 +102,10 @@ html:not(.dark) {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.treasury-card {
+  box-shadow: var(--treasury-shadow);
 }
 
 @keyframes tooltip-fade-in {

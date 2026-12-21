@@ -131,7 +131,7 @@ export function AuthView({
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 via-white to-slate-100 px-4 py-8 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 via-white to-slate-100/80 px-4 py-8 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
       <div className="absolute top-4 right-4 flex items-center gap-2 sm:top-6 sm:right-6">
         <LanguageSelect variant="pill" />
         {onToggleTheme && <ThemeToggle theme={theme} onToggle={onToggleTheme} />}
@@ -139,10 +139,10 @@ export function AuthView({
 
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md shadow-slate-900/15 dark:bg-slate-800 dark:ring-1 dark:ring-slate-700">
-            <Wallet className="h-7 w-7 text-emerald-400" aria-hidden="true" />
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-lg shadow-teal-900/20 dark:bg-teal-400/15 dark:text-teal-300 dark:shadow-none dark:ring-1 dark:ring-teal-400/30">
+            <Wallet className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
             {t('appName')}
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
@@ -177,7 +177,7 @@ export function AuthView({
           </div>
         )}
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+        <div className="treasury-card rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
           {recoveryMode ? (
             <div className="mb-5">
               <div className="mb-2 flex items-center gap-2">
@@ -390,7 +390,7 @@ export function AuthView({
             <button
               type="submit"
               disabled={loading || !isSupabaseConfigured}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-teal-900/15 transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-400 dark:text-slate-950 dark:shadow-none dark:hover:bg-teal-300"
             >
               {loading && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

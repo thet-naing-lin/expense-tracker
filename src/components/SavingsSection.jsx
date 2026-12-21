@@ -96,7 +96,7 @@ export function SavingsSection({
   return (
     <section
       aria-label={t('savingsSectionAria')}
-      className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+      className="treasury-card rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800">
         <div className="min-w-0 space-y-1">

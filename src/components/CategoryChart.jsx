@@ -60,7 +60,7 @@ export function CategoryChart({
   return (
     <section
       aria-label={t('spendingBreakdownChartAria')}
-      className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+      className="treasury-card rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -143,16 +143,16 @@ export function CategoryChart({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700 dark:bg-slate-400" />
                   {t('spendingLegend')}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-teal-600 dark:bg-teal-400" />
                   {t('monthlySavedLegend')}
                 </span>
                 {hasAnyExtraSeries && (
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
                     {t('extraSavedLegend')}
                   </span>
                 )}

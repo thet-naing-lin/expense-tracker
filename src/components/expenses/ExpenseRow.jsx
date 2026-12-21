@@ -405,7 +405,7 @@ export function ExpenseMobileCard({
   } = deriveRowDisplay(expense, displayCurrency, exchangeRates);
 
   return (
-    <article className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+    <article className="treasury-card rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <CategoryIconBox
@@ -521,11 +521,11 @@ export function ExpenseDesktopRow({
           )}
         </span>
       </td>
-      <td className="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-medium text-slate-600 lg:px-4 dark:text-slate-400">
+      <td className="font-mono tabular-nums whitespace-nowrap px-3 py-3.5 text-right text-[13px] font-medium text-slate-600 lg:px-4 dark:text-slate-400">
         {originalAmountText}
       </td>
       <td
-        className={`tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-bold lg:px-4 ${amountColorClass}`}
+        className={`font-mono tabular-nums whitespace-nowrap px-3 py-3.5 text-right text-[13px] font-semibold lg:px-4 ${amountColorClass}`}
       >
         {primaryAmountText}
       </td>

@@ -202,26 +202,26 @@ function BudgetDayRow({
             )}
           </div>
         </td>
-        <td className="tabular-nums order-3 col-span-1 min-w-0 text-[11px] font-medium text-slate-700 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right sm:text-xs sm:whitespace-nowrap dark:text-slate-300">
-          <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
+        <td className="font-mono tabular-nums order-3 col-span-1 min-w-0 text-[11px] font-medium text-slate-700 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right sm:text-xs sm:whitespace-nowrap dark:text-slate-300">
+          <span className="mb-0.5 block font-sans text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
             {t('availableBudgetCol')}
           </span>
           {formatMoney(day.availableBudget, displayCurrency)}
         </td>
-        <td className="tabular-nums order-4 col-span-1 min-w-0 text-center text-[11px] text-slate-600 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right sm:text-xs sm:whitespace-nowrap dark:text-slate-300">
-          <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
+        <td className="font-mono tabular-nums order-4 col-span-1 min-w-0 text-center text-[11px] text-slate-600 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right sm:text-xs sm:whitespace-nowrap dark:text-slate-300">
+          <span className="mb-0.5 block font-sans text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
             {t('spentCol')}
           </span>
           {day.spent > 0 ? `-${formatMoney(day.spent, displayCurrency)}` : '—'}
         </td>
         <td
-          className={`tabular-nums order-5 col-span-1 min-w-0 text-right text-[11px] font-bold sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-xs sm:whitespace-nowrap ${
+          className={`font-mono tabular-nums order-5 col-span-1 min-w-0 text-right text-[11px] font-semibold sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-xs sm:whitespace-nowrap ${
             dayOver
               ? 'text-rose-600 dark:text-rose-400'
               : 'text-emerald-700 dark:text-emerald-400'
           }`}
         >
-          <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
+          <span className="mb-0.5 block font-sans text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden dark:text-slate-500">
             {t('remainingCol')}
           </span>
           {formatMoney(day.remainingBalance, displayCurrency)}

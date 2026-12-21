@@ -94,7 +94,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
   return (
     <section
       aria-label={t('goldVaultTitle')}
-      className="rounded-2xl border border-amber-200/80 bg-white p-4 shadow-xs sm:p-5 dark:border-amber-900/40 dark:bg-slate-900"
+      className="treasury-card rounded-2xl border border-amber-300/70 bg-gradient-to-br from-white via-white to-amber-50/45 p-4 sm:p-5 dark:border-amber-700/40 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20"
     >
       <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800">
         <div className="min-w-0 space-y-1">

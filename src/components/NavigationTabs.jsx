@@ -38,14 +38,14 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
   return (
     <nav
       aria-label={t('tabletViewSectionsAria')}
-      className="hidden items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs md:flex xl:hidden dark:border-slate-800 dark:bg-slate-900"
+      className="treasury-card hidden items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 md:flex xl:hidden dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="relative grid w-full grid-cols-5 gap-1.5">
         <span
           aria-hidden="true"
           data-testid="tablet-tab-indicator"
           data-active-index={activeIndex}
-          className="tablet-tab-indicator pointer-events-none absolute top-0 bottom-0 left-0 z-0 rounded-xl bg-slate-900 shadow-xs dark:bg-emerald-500/20 dark:ring-1 dark:ring-emerald-500/40"
+          className="tablet-tab-indicator pointer-events-none absolute top-0 bottom-0 left-0 z-0 rounded-xl bg-teal-700 shadow-sm shadow-teal-900/15 dark:bg-teal-400/20 dark:ring-1 dark:ring-teal-400/40"
           style={{
             width: 'calc((100% - 1.5rem) / 5)',
             transform:
@@ -111,7 +111,7 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
   return (
     <nav
       aria-label={t('mobileNavigationAria')}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/90 bg-white/95 px-1.5 pt-1.5 backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-slate-900/95"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/80 bg-white/85 px-1.5 pt-1.5 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-slate-900/85"
       style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >
       <div className="relative mx-auto grid max-w-md grid-cols-5 items-center gap-0.5">
@@ -127,7 +127,7 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
             '--mobile-active-col': activeCol,
           }}
         >
-          <span className="h-7 w-9 rounded-full bg-slate-900/10 dark:bg-emerald-500/20" />
+          <span className="h-7 w-9 rounded-full bg-teal-700/12 dark:bg-teal-400/20" />
         </span>
         {items.map((item) => {
           if (item.type === 'add') {
@@ -139,10 +139,10 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
                     data-tour="add-expense-mobile"
                     onClick={onOpenAdd}
                     aria-label={t('addExpense')}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-md shadow-slate-900/20 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/40 dark:hover:bg-emerald-400"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-teal-700 text-white shadow-md shadow-teal-900/25 transition active:scale-95 hover:bg-teal-800 dark:bg-teal-400 dark:text-slate-950 dark:shadow-teal-950/50 dark:hover:bg-teal-300"
                   >
                     <Plus
-                      className="h-5 w-5 text-emerald-400 dark:text-slate-950"
+                      className="h-5 w-5"
                       aria-hidden="true"
                     />
                   </button>
@@ -161,14 +161,14 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
               aria-pressed={isActive}
               className={`relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors active:scale-95 sm:text-[11px] ${
                 isActive
-                  ? 'text-slate-900 dark:text-emerald-400'
+                  ? 'text-teal-700 dark:text-teal-300'
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <span
                 className={`flex h-7 w-9 items-center justify-center rounded-full transition-colors ${
                   isActive
-                    ? 'text-slate-900 dark:text-emerald-300'
+                    ? 'text-teal-700 dark:text-teal-300'
                     : ''
                 }`}
               >

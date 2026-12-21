@@ -100,7 +100,7 @@ export function ExpenseList({
           <button
             type="button"
             onClick={onOpenAdd}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-900/15 transition hover:bg-teal-800 sm:w-auto dark:bg-teal-400 dark:text-slate-950 dark:shadow-none dark:hover:bg-teal-300"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('addFirstExpense')}
@@ -217,7 +217,7 @@ export function ExpenseList({
             aria-pressed={viewMode === 'grouped'}
             className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
               viewMode === 'grouped'
-                ? 'bg-slate-900 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                ? 'bg-teal-700 text-white shadow-xs dark:bg-teal-400 dark:text-slate-950'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
@@ -230,7 +230,7 @@ export function ExpenseList({
             aria-pressed={viewMode === 'list'}
             className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
               viewMode === 'list'
-                ? 'bg-slate-900 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                ? 'bg-teal-700 text-white shadow-xs dark:bg-teal-400 dark:text-slate-950'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
@@ -287,7 +287,7 @@ export function ExpenseList({
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs md:block dark:border-slate-800 dark:bg-slate-900">
+      <div className="treasury-card hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>

@@ -49,12 +49,12 @@ export function DailyExpensesSection({
   return (
     <section
       aria-label={t('dailyExpensesTitle')}
-      className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+      className="treasury-card rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
             <CalendarDays className="h-4.5 w-4.5" aria-hidden="true" />
           </div>
           <div>
@@ -237,8 +237,8 @@ export function DailyExpensesSection({
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
                             isSelected
-                              ? 'bg-slate-900 dark:bg-emerald-400'
-                              : 'bg-orange-500'
+                              ? 'bg-teal-700 dark:bg-teal-400'
+                              : 'bg-slate-500 dark:bg-slate-400'
                           }`}
                           style={{ width: `${widthPct}%` }}
                         />

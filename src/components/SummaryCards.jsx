@@ -16,8 +16,8 @@ import { useI18n } from '../lib/I18nContext.jsx';
 import { Tooltip } from './Tooltip.jsx';
 
 const CARD_COMPACT_SCROLL_CLASS =
-  'rounded-2xl border p-3 shadow-xs sm:p-3.5 lg:p-5 w-[72%] min-w-[210px] max-w-[260px] shrink-0 sm:w-[240px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
-const CARD_EXPANDED_CLASS = 'rounded-2xl border p-4 shadow-xs sm:p-5';
+  'treasury-card rounded-2xl border p-3 sm:p-3.5 lg:p-5 w-[72%] min-w-[214px] max-w-[264px] shrink-0 sm:w-[244px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
+const CARD_EXPANDED_CLASS = 'treasury-card rounded-2xl border p-4 sm:p-5';
 
 export function SummaryCards({
   stats,
@@ -379,16 +379,16 @@ export function SummaryCards({
 
           {/* 3. Total / Filtered Saved */}
           <article
-            className={`${cardClass} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
+            className={`${cardClass} border-teal-200/80 bg-gradient-to-br from-white via-white to-teal-50/70 dark:border-teal-800/60 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/35`}
           >
             <div className="flex items-center justify-between gap-2">
               <span
-                className={`truncate font-semibold uppercase tracking-wider text-cyan-800 dark:text-cyan-300 ${titleSizeClass}`}
+                className={`truncate font-semibold uppercase tracking-wider text-teal-800 dark:text-teal-300 ${titleSizeClass}`}
               >
                 {hasActiveFilters ? t('filteredSaved') : t('totalSaved')}
               </span>
               <span
-                className={`flex shrink-0 items-center justify-center bg-cyan-100 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300 ${iconBadgeSizeClass}`}
+                className={`flex shrink-0 items-center justify-center bg-teal-100/90 text-teal-700 dark:bg-teal-950/80 dark:text-teal-300 ${iconBadgeSizeClass}`}
               >
                 <PiggyBank className={iconSizeClass} aria-hidden="true" />
               </span>

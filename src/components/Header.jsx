@@ -70,13 +70,13 @@ export function Header({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-900/85">
       <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:h-16 sm:gap-3 sm:px-6 sm:py-0">
         {/* Brand */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs sm:h-9 sm:w-9 dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-500/30">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm shadow-teal-900/20 sm:h-9 sm:w-9 dark:bg-teal-400/15 dark:text-teal-300 dark:ring-1 dark:ring-teal-400/30">
             <Wallet
-              className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5"
+              className="h-4 w-4 sm:h-4.5 sm:w-4.5"
               aria-hidden="true"
             />
           </div>
@@ -254,7 +254,7 @@ export function Header({
             type="button"
             data-tour="add-expense-desktop"
             onClick={onOpenAddExpense}
-            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-700 px-3.5 text-sm font-semibold text-white shadow-sm shadow-teal-900/15 transition hover:bg-teal-800 md:inline-flex dark:bg-teal-400 dark:text-slate-950 dark:shadow-none dark:hover:bg-teal-300"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{t('addExpense')}</span>
