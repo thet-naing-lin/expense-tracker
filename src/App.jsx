@@ -421,14 +421,18 @@ function AppContent() {
     [handleSelectTab]
   );
 
-  const { slideClassName: tabSlideClassName, swipeHandlers: tabSwipeHandlers } =
-    useTabSwipe({
-      activeTab,
-      isTablet: isMdViewport,
-      enabled: !isXlViewport,
-      swipeEnabled: !isXlViewport && !userGuideOpen,
-      onSelectTab: handleSelectTab,
-    });
+  const {
+    rootRef: swipeRootRef,
+    panelRef: swipePanelRef,
+    slideClassName: tabSlideClassName,
+    swipeHandlers: tabSwipeHandlers,
+  } = useTabSwipe({
+    activeTab,
+    isTablet: isMdViewport,
+    enabled: !isXlViewport,
+    swipeEnabled: !isXlViewport && !userGuideOpen,
+    onSelectTab: handleSelectTab,
+  });
 
   if (authLoading) {
     return (
@@ -465,7 +469,10 @@ function AppContent() {
   const userEmail = activeUserEmail;
 
   return (
-    <div className="min-h-dvh overflow-x-clip bg-slate-50 pb-28 md:pb-12 dark:bg-slate-950">
+    <div
+      ref={swipeRootRef}
+      className="min-h-dvh overflow-x-clip bg-slate-50 pb-28 md:pb-12 dark:bg-slate-950"
+    >
       <Header
         userEmail={userEmail}
         isDemoMode={isDemoMode}
@@ -597,9 +604,10 @@ function AppContent() {
             />
 
             <div
+              ref={swipePanelRef}
               {...tabSwipeHandlers}
               data-testid="tab-swipe-panel"
-              className={`space-y-5 ${tabSlideClassName}`}
+              className={`space-y-5 ${!isXlViewport ? 'touch-pan-y' : ''} ${tabSlideClassName}`}
             >
             <div
               data-tour="summary-cards"

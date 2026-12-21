@@ -1,14 +1,23 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
+import { TabletViewTabs } from '../components/NavigationTabs.jsx';
 import {
   getTabSwitchDirection,
+  mapTabIndexToMobileGridCol,
   MOBILE_TAB_ORDER,
   TABLET_TAB_ORDER,
   useTabSwipe,
 } from '../hooks/useTabSwipe.js';
+import { I18nProvider } from '../lib/I18nContext.jsx';
 
 vi.mock('../lib/supabaseClient.js', () => ({
   isSupabaseConfigured: false,
@@ -49,7 +58,7 @@ function SwipeHarness({
     setActiveTab(nextTab);
   };
 
-  const { slideClassName, swipeHandlers } = useTabSwipe({
+  const { rootRef, panelRef, slideClassName, swipeHandlers } = useTabSwipe({
     activeTab,
     isTablet,
     enabled,
@@ -58,7 +67,7 @@ function SwipeHarness({
   });
 
   return (
-    <div>
+    <div ref={rootRef} data-testid="swipe-root">
       <button type="button" onClick={() => handleSelect('expenses')}>
         go-expenses
       </button>
@@ -75,6 +84,7 @@ function SwipeHarness({
         go-all
       </button>
       <div
+        ref={panelRef}
         data-testid="panel"
         data-active-tab={activeTab}
         className={slideClassName}
@@ -121,7 +131,7 @@ describe('useTabSwipe', () => {
     }
   });
 
-  it('computes slide direction for mobile and tablet tab orders', () => {
+  it('computes slide direction and maps mobile tab indices across the + slot', () => {
     expect(getTabSwitchDirection('expenses', 'budget', MOBILE_TAB_ORDER)).toBe(
       'forward'
     );
@@ -138,6 +148,12 @@ describe('useTabSwipe', () => {
     expect(getTabSwitchDirection('all', 'savings', TABLET_TAB_ORDER)).toBe(
       'backward'
     );
+
+    expect(mapTabIndexToMobileGridCol(0)).toBe(0);
+    expect(mapTabIndexToMobileGridCol(1)).toBe(1);
+    expect(mapTabIndexToMobileGridCol(1.5)).toBe(2);
+    expect(mapTabIndexToMobileGridCol(2)).toBe(3);
+    expect(mapTabIndexToMobileGridCol(3)).toBe(4);
   });
 
   it('swipes across the 4 mobile tabs and stops at both edges', () => {
@@ -164,9 +180,83 @@ describe('useTabSwipe', () => {
     swipe(panel, { startX: 280, endX: 160 });
     expect(panel).toHaveAttribute('data-active-tab', 'savings');
 
-    // Backward back to expenses
+    // Backward back to analytics
     swipe(panel, { startX: 120, endX: 240 });
     expect(panel).toHaveAttribute('data-active-tab', 'analytics');
+  });
+
+  it('follows finger drag interactively, rubber-bands at edges, and snaps back below threshold', () => {
+    vi.useFakeTimers();
+    render(<SwipeHarness initialTab="expenses" isTablet={false} />);
+    const root = screen.getByTestId('swipe-root');
+    const panel = screen.getByTestId('panel');
+    Object.defineProperty(panel, 'offsetWidth', {
+      configurable: true,
+      value: 400,
+    });
+
+    // Edge rubber-band when dragging right on the first tab
+    fireEvent.touchStart(panel, { touches: [makeTouch(150, 200)] });
+    fireEvent.touchMove(panel, { touches: [makeTouch(250, 200)] });
+    expect(root.dataset.tabDragging).toBe('true');
+    expect(panel.style.transform).toBe('translate3d(28px, 0, 0)');
+    expect(Number(root.style.getPropertyValue('--tab-drag-progress'))).toBeLessThan(0);
+
+    // Release snaps back with smooth transition
+    fireEvent.touchEnd(panel, { changedTouches: [makeTouch(250, 200)] });
+    expect(root.dataset.tabDragging).toBeUndefined();
+    expect(panel.style.transform).toBe('translate3d(0, 0, 0)');
+    expect(panel.style.transition).toContain('transform 280ms');
+
+    vi.advanceTimersByTime(300);
+    expect(panel.style.transform).toBe('');
+    expect(panel.style.transition).toBe('');
+
+    // Drag left 50px (below 22% threshold of 88px) slowly -> follows 1:1 then snaps back
+    fireEvent.touchStart(panel, { touches: [makeTouch(260, 200)] });
+    vi.advanceTimersByTime(350);
+    fireEvent.touchMove(panel, { touches: [makeTouch(210, 200)] });
+    expect(root.dataset.tabDragging).toBe('true');
+    expect(panel.style.transform).toBe('translate3d(-50px, 0, 0)');
+    expect(Number(root.style.getPropertyValue('--tab-drag-progress'))).toBeCloseTo(
+      0.125,
+      3
+    );
+    expect(Number(panel.style.opacity)).toBeLessThan(1);
+
+    fireEvent.touchEnd(panel, { changedTouches: [makeTouch(210, 200)] });
+    expect(panel).toHaveAttribute('data-active-tab', 'expenses');
+    expect(panel.style.transform).toBe('translate3d(0, 0, 0)');
+  });
+
+  it('commits slow drags past distance threshold and fast short flicks', async () => {
+    vi.useFakeTimers();
+    render(<SwipeHarness initialTab="budget" isTablet={false} />);
+    const root = screen.getByTestId('swipe-root');
+    const panel = screen.getByTestId('panel');
+    Object.defineProperty(panel, 'offsetWidth', {
+      configurable: true,
+      value: 400,
+    });
+
+    // Slow drag of 120px (>= 88px threshold) commits from budget -> analytics
+    fireEvent.touchStart(panel, { touches: [makeTouch(280, 200)] });
+    vi.advanceTimersByTime(700);
+    fireEvent.touchMove(panel, { touches: [makeTouch(160, 200)] });
+    expect(
+      Number(root.style.getPropertyValue('--tab-mobile-drag-col-offset'))
+    ).toBeCloseTo(0.6, 2);
+
+    fireEvent.touchEnd(panel, { changedTouches: [makeTouch(160, 200)] });
+    expect(panel).toHaveAttribute('data-active-tab', 'analytics');
+    expect(panel.style.transform).toBe('');
+
+    // Fast short flick of 44px commits from analytics -> budget
+    vi.advanceTimersByTime(50);
+    fireEvent.touchStart(panel, { touches: [makeTouch(180, 200)] });
+    vi.advanceTimersByTime(40);
+    fireEvent.touchEnd(panel, { changedTouches: [makeTouch(224, 200)] });
+    expect(panel).toHaveAttribute('data-active-tab', 'budget');
   });
 
   it('treats `all` on mobile as index 0 when swiping', () => {
@@ -237,20 +327,20 @@ describe('useTabSwipe', () => {
     expect(panel.className).toBe('');
   });
 
-  it('ignores short, vertical, slow, multi-touch, and edge swipes', () => {
+  it('ignores short, vertical, multi-touch, and edge swipes', () => {
     vi.useFakeTimers();
     render(<SwipeHarness />);
     const panel = screen.getByTestId('panel');
 
-    // Too short (< 56px)
-    swipe(panel, { startX: 200, endX: 155 });
+    // Too short (< 36px flick / < 56px distance)
+    swipe(panel, { startX: 200, endX: 170 });
     expect(panel).toHaveAttribute('data-active-tab', 'expenses');
 
     // Diagonal / vertical dominant
     swipe(panel, { startX: 240, startY: 100, endX: 160, endY: 170 });
     expect(panel).toHaveAttribute('data-active-tab', 'expenses');
 
-    // Vertical drift cancels during move
+    // Vertical lock cancels during move
     swipe(panel, {
       startX: 280,
       startY: 200,
@@ -258,12 +348,6 @@ describe('useTabSwipe', () => {
       endX: 140,
       endY: 205,
     });
-    expect(panel).toHaveAttribute('data-active-tab', 'expenses');
-
-    // Slow drag (> 600ms)
-    fireEvent.touchStart(panel, { touches: [makeTouch(280, 200)] });
-    vi.advanceTimersByTime(650);
-    fireEvent.touchEnd(panel, { changedTouches: [makeTouch(140, 200)] });
     expect(panel).toHaveAttribute('data-active-tab', 'expenses');
 
     // Edge guard (within 20px of viewport edge)
@@ -314,7 +398,37 @@ describe('useTabSwipe', () => {
     expect(panel).toHaveAttribute('data-active-tab', 'budget');
   });
 
-  it('switches tabs via swipe on mobile in the full App workspace', async () => {
+  it('updates sliding indicator index across TabletViewTabs', () => {
+    const { rerender } = render(
+      <I18nProvider>
+        <TabletViewTabs
+          activeTab="expenses"
+          onSelectTab={vi.fn()}
+          expenseCount={4}
+        />
+      </I18nProvider>
+    );
+    expect(screen.getByTestId('tablet-tab-indicator')).toHaveAttribute(
+      'data-active-index',
+      '0'
+    );
+
+    rerender(
+      <I18nProvider>
+        <TabletViewTabs
+          activeTab="all"
+          onSelectTab={vi.fn()}
+          expenseCount={4}
+        />
+      </I18nProvider>
+    );
+    expect(screen.getByTestId('tablet-tab-indicator')).toHaveAttribute(
+      'data-active-index',
+      '4'
+    );
+  });
+
+  it('switches tabs via drag/swipe on mobile and slides the bottom indicator across the + button', async () => {
     const user = userEvent.setup();
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -334,24 +448,50 @@ describe('useTabSwipe', () => {
     const mobileNav = screen.getByRole('navigation', {
       name: /mobile navigation/i,
     });
+    const indicator = screen.getByTestId('mobile-tab-indicator');
     const swipePanel = screen.getByTestId('tab-swipe-panel');
 
+    expect(indicator).toHaveAttribute('data-active-col', '0');
     expect(
       within(mobileNav).getByRole('button', { name: /expenses/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Swipe left: Expenses -> Budget
-    swipe(swipePanel, { startX: 300, endX: 140 });
+    // Drag left: Expenses (col 0) -> Budget (col 1)
+    swipe(swipePanel, {
+      startX: 300,
+      movePoints: [[220, 200], [160, 200]],
+      endX: 140,
+    });
     expect(
       within(mobileNav).getByRole('button', { name: /budget/i })
     ).toHaveAttribute('aria-pressed', 'true');
+    expect(indicator).toHaveAttribute('data-active-col', '1');
     expect(swipePanel.className).toMatch(/tab-panel-slide-from-right-[01]/);
 
-    // Swipe right: Budget -> Expenses
+    // Wait for rAF indicator handoff release
+    await waitFor(() => {
+      expect(
+        swipePanel.closest('[data-tab-dragging="true"]')
+      ).toBeNull();
+    });
+
+    // Drag left: Budget (col 1) -> Analytics (col 3, skipping + at col 2)
+    swipe(swipePanel, {
+      startX: 300,
+      movePoints: [[210, 200]],
+      endX: 140,
+    });
+    expect(
+      within(mobileNav).getByRole('button', { name: /analytics/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(indicator).toHaveAttribute('data-active-col', '3');
+
+    // Swipe right: Analytics (col 3) -> Budget (col 1)
     swipe(swipePanel, { startX: 120, endX: 280 });
     expect(
-      within(mobileNav).getByRole('button', { name: /expenses/i })
+      within(mobileNav).getByRole('button', { name: /budget/i })
     ).toHaveAttribute('aria-pressed', 'true');
+    expect(indicator).toHaveAttribute('data-active-col', '1');
     expect(swipePanel.className).toMatch(/tab-panel-slide-from-left-[01]/);
   });
 });
