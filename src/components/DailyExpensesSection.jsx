@@ -238,7 +238,7 @@ export function DailyExpensesSection({
                           className={`h-full rounded-[4px] transition-all duration-300 ${
                             isSelected
                               ? 'bg-emerald-600 dark:bg-emerald-400'
-                              : 'bg-slate-800 dark:bg-slate-400'
+                              : 'bg-orange-500 dark:bg-orange-400'
                           }`}
                           style={{ width: `${widthPct}%` }}
                         />

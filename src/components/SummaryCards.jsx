@@ -298,7 +298,7 @@ export function SummaryCards({
                       budgetBreakdown.isOverBudget
                         ? 'bg-rose-600'
                         : budgetBreakdown.isNearLimit
-                          ? 'bg-slate-700 dark:bg-slate-300'
+                          ? 'bg-amber-500'
                           : 'bg-emerald-600'
                     }`}
                     style={{ width: `${budgetBreakdown.clampedPercent}%` }}
@@ -315,7 +315,7 @@ export function SummaryCards({
                       budgetBreakdown.isOverBudget
                         ? 'text-rose-600 dark:text-rose-400'
                         : budgetBreakdown.isNearLimit
-                          ? 'text-slate-800 dark:text-slate-200'
+                          ? 'text-amber-700 dark:text-amber-400'
                           : 'text-emerald-700 dark:text-emerald-400'
                     }`}
                   >
@@ -365,22 +365,22 @@ export function SummaryCards({
 
           {/* 3. Total / Filtered Saved */}
           <article
-            className={`${cardClass} border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900`}
+            className={`${cardClass} border-cyan-200/80 bg-cyan-50/35 dark:border-cyan-900/60 dark:bg-cyan-950/25`}
           >
             <div className="flex items-center justify-between gap-2">
               <span
-                className={`truncate font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 ${titleSizeClass}`}
+                className={`truncate font-semibold uppercase tracking-wider text-cyan-800 dark:text-cyan-300 ${titleSizeClass}`}
               >
                 {hasActiveFilters ? t('filteredSaved') : t('totalSaved')}
               </span>
               <span
-                className={`flex shrink-0 items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 ${iconBadgeSizeClass}`}
+                className={`flex shrink-0 items-center justify-center bg-cyan-100 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300 ${iconBadgeSizeClass}`}
               >
                 <PiggyBank className={iconSizeClass} aria-hidden="true" />
               </span>
             </div>
             <p
-              className={`tabular-nums text-right font-semibold tracking-tight text-emerald-700 dark:text-emerald-400 ${amountSizeClass}`}
+              className={`tabular-nums text-right font-semibold tracking-tight text-cyan-800 dark:text-cyan-300 ${amountSizeClass}`}
             >
               {formatMoney(
                 hasActiveFilters ? filteredNetSaved : allTimeNetSaved,

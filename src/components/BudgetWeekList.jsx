@@ -117,7 +117,7 @@ export function BudgetWeekList({
                   weekOver
                     ? 'bg-rose-600'
                     : week.percentUsed >= 80
-                      ? 'bg-slate-700 dark:bg-slate-300'
+                      ? 'bg-amber-500'
                       : 'bg-emerald-600'
                 }`}
                 style={{ width: `${week.clampedPercent}%` }}

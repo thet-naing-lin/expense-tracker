@@ -56,7 +56,7 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
       <div className="mt-1.5 space-y-1">
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-slate-900 dark:bg-slate-400" />
+            <span className="h-2 w-2 rounded-full bg-orange-500" />
             {t('spentLabel')}
           </span>
           <span className="font-semibold text-slate-900 dark:text-slate-100">
@@ -65,7 +65,7 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
         </div>
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+            <span className="h-2 w-2 rounded-full bg-cyan-600 dark:bg-cyan-400" />
             {t('monthlySavedLegend')}
           </span>
           <span className="font-semibold text-cyan-800 dark:text-cyan-300">
@@ -76,7 +76,7 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
           <>
             <div className="tabular-nums flex items-center justify-between gap-4">
               <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 dark:bg-emerald-300" />
+                <span className="h-2 w-2 rounded-full bg-violet-500 dark:bg-violet-400" />
                 {t('extraSavedLegend')}
               </span>
               <span className="font-semibold text-violet-700 dark:text-violet-300">
@@ -160,7 +160,7 @@ export function CategoryComparisonChart({
         <Bar
           dataKey="spent"
           name={t('spentLabel')}
-          fill={isDark ? '#877f72' : '#1f1f1f'}
+          fill={isDark ? '#d9824f' : '#b45a28'}
           radius={[2, 2, 0, 0]}
           maxBarSize={28}
         />
@@ -168,7 +168,7 @@ export function CategoryComparisonChart({
           dataKey="chartMonthlySaved"
           stackId="savings"
           name={t('monthlySavedLegend')}
-          fill={isDark ? '#5fa37d' : '#2f6f4e'}
+          fill={isDark ? '#62aeb4' : '#26656a'}
           radius={hasAnyExtraSeries ? [0, 0, 0, 0] : [2, 2, 0, 0]}
           maxBarSize={28}
         />
@@ -177,7 +177,7 @@ export function CategoryComparisonChart({
             dataKey="chartExtraSaved"
             stackId="savings"
             name={t('extraSavedLegend')}
-            fill={isDark ? '#89c0a0' : '#6b9c81'}
+            fill={isDark ? '#b08bbd' : '#6e4b7a'}
             radius={[2, 2, 0, 0]}
             maxBarSize={28}
           />

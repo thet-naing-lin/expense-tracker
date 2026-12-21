@@ -7,7 +7,7 @@ import {
   isSavingsEntry,
 } from '../../lib/expenses.js';
 import { useI18n } from '../../lib/I18nContext.jsx';
-import { CategoryBadge } from '../CategoryIcon.jsx';
+import { CategoryBadge, CategoryIconBox } from '../CategoryIcon.jsx';
 import { Tooltip } from '../Tooltip.jsx';
 
 function formatDisplayAmount(
@@ -76,7 +76,7 @@ function deriveRowDisplay(expense, displayCurrency, exchangeRates) {
       ? 'text-emerald-700 dark:text-emerald-400'
       : isSavings
         ? isWithdrawal
-          ? 'text-slate-700 dark:text-slate-300'
+          ? 'text-amber-700 dark:text-amber-400'
           : 'text-emerald-700 dark:text-emerald-400'
         : 'text-slate-900 dark:text-slate-100';
 
@@ -382,8 +382,99 @@ function ExpenseActionButtons({
 }
 
 /**
- * Ledger table row representation of an expense, budget top-up, savings entry, or income split row.
- * Adapts cleanly down to mobile viewports by stacking note and original currency beneath the primary cell.
+ * Mobile card representation of an expense, budget top-up, savings entry, or income split row.
+ * Styled to match the flat 4px paper-ledger aesthetic while avoiding horizontal overflow on phones.
+ */
+export function ExpenseMobileCard({
+  expense,
+  customCategories,
+  goalNamesById,
+  linkedIncome = null,
+  displayCurrency,
+  exchangeRates,
+  actionProps,
+}) {
+  const { t, tc, locale } = useI18n();
+  const {
+    isConverted,
+    isBudget,
+    isIncomeSplit,
+    isSavings,
+    amountColorClass,
+    primaryAmountText,
+    originalAmountText,
+  } = deriveRowDisplay(expense, displayCurrency, exchangeRates);
+
+  return (
+    <article className="rounded-[4px] border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <CategoryIconBox
+            category={expense.category}
+            customCategories={customCategories}
+            isBudget={isBudget}
+            isIncomeSplit={isIncomeSplit}
+          />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {tc(expense.category)}
+            </p>
+            <time
+              dateTime={expense.expense_date}
+              className="block font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400"
+            >
+              {formatExpenseDate(expense.expense_date, locale)}
+            </time>
+          </div>
+        </div>
+
+        <div className="shrink-0 text-right">
+          <p className={`tabular-nums text-sm font-semibold sm:text-base ${amountColorClass}`}>
+            {primaryAmountText}
+          </p>
+          {isConverted && (
+            <p className="tabular-nums mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {t('origPrefix')} {originalAmountText}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {(isBudget || isIncomeSplit || isSavings || expense.note) && (
+        <div className="mt-2.5 space-y-1.5">
+          <ExpenseMetaBadges
+            expense={expense}
+            goalNamesById={goalNamesById}
+            linkedIncome={linkedIncome}
+            t={t}
+          />
+          <p className="break-words text-xs text-slate-700 sm:text-sm dark:text-slate-300">
+            {expense.note || (
+              <span className="italic text-slate-400 dark:text-slate-500">
+                {t('noNote')}
+              </span>
+            )}
+          </p>
+        </div>
+      )}
+      {!isBudget && !isIncomeSplit && !isSavings && !expense.note && (
+        <p className="mt-2 text-xs italic text-slate-400 sm:text-sm dark:text-slate-500">
+          {t('noNote')}
+        </p>
+      )}
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+        <span className="rounded-[4px] border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+          {t('savedInCurrency', { currency: expense.currency })}
+        </span>
+        <ExpenseActionButtons expense={expense} {...actionProps} />
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Desktop table row representation of an expense, budget top-up, savings entry, or income split row.
  */
 export function ExpenseDesktopRow({
   expense,
@@ -396,7 +487,6 @@ export function ExpenseDesktopRow({
 }) {
   const { t, locale } = useI18n();
   const {
-    isConverted,
     isBudget,
     isIncomeSplit,
     amountColorClass,
@@ -406,10 +496,10 @@ export function ExpenseDesktopRow({
 
   return (
     <tr className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
-      <td className="whitespace-nowrap px-2.5 py-2.5 align-top font-mono text-[11px] font-medium text-slate-700 sm:px-3.5 sm:text-xs lg:px-4 dark:text-slate-300">
+      <td className="whitespace-nowrap px-3.5 py-3 font-mono text-xs font-medium text-slate-700 lg:px-5 dark:text-slate-300">
         {formatExpenseDate(expense.expense_date, locale)}
       </td>
-      <td className="min-w-[120px] max-w-[240px] px-2 py-2.5 align-top sm:px-3 lg:px-4">
+      <td className="min-w-[140px] max-w-[240px] px-3 py-3 lg:px-4">
         <CategoryBadge
           category={expense.category}
           customCategories={customCategories}
@@ -422,15 +512,8 @@ export function ExpenseDesktopRow({
           linkedIncome={linkedIncome}
           t={t}
         />
-        <p className="mt-1 line-clamp-2 break-words text-xs text-slate-600 md:hidden dark:text-slate-300">
-          {expense.note || (
-            <span className="italic text-slate-400 dark:text-slate-500">
-              {t('noNote')}
-            </span>
-          )}
-        </p>
       </td>
-      <td className="hidden max-w-xs px-3 py-2.5 align-top text-slate-700 md:table-cell lg:px-4 dark:text-slate-300">
+      <td className="max-w-xs px-3 py-3 text-slate-700 lg:px-4 dark:text-slate-300">
         <span className="line-clamp-2 break-words">
           {expense.note || (
             <span className="italic text-slate-400 dark:text-slate-500">
@@ -439,20 +522,15 @@ export function ExpenseDesktopRow({
           )}
         </span>
       </td>
-      <td className="tabular-nums hidden whitespace-nowrap px-3 py-2.5 text-right align-top text-xs font-medium text-slate-500 md:table-cell lg:px-4 dark:text-slate-400">
+      <td className="tabular-nums whitespace-nowrap px-3 py-3 text-right text-xs font-medium text-slate-500 lg:px-4 dark:text-slate-400">
         {originalAmountText}
       </td>
       <td
-        className={`tabular-nums whitespace-nowrap px-2 py-2.5 text-right align-top font-semibold sm:px-3 lg:px-4 ${amountColorClass}`}
+        className={`tabular-nums whitespace-nowrap px-3 py-3 text-right font-semibold lg:px-4 ${amountColorClass}`}
       >
-        <div>{primaryAmountText}</div>
-        {isConverted && (
-          <div className="mt-0.5 text-[11px] font-normal text-slate-500 md:hidden dark:text-slate-400">
-            {t('origPrefix')} {originalAmountText}
-          </div>
-        )}
+        {primaryAmountText}
       </td>
-      <td className="whitespace-nowrap px-2 py-2 text-right align-top sm:px-3.5 lg:px-4">
+      <td className="whitespace-nowrap px-3.5 py-3 text-right lg:px-5">
         <ExpenseActionButtons expense={expense} {...actionProps} />
       </td>
     </tr>

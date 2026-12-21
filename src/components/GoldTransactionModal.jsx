@@ -473,7 +473,7 @@ export function GoldTransactionModal({
               onClick={() => handleSwitchTxType('buy')}
               className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
                 txType === 'buy'
-                  ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+                  ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-950'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >
@@ -649,7 +649,7 @@ export function GoldTransactionModal({
                   <span
                     className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
                       selected
-                        ? 'border-emerald-600 bg-emerald-600 dark:border-emerald-400 dark:bg-emerald-400'
+                        ? 'border-amber-600 bg-amber-600 dark:border-amber-400 dark:bg-amber-400'
                         : 'border-slate-300 dark:border-slate-600'
                     }`}
                   >
@@ -754,7 +754,7 @@ export function GoldTransactionModal({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[4px] bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60 sm:w-auto dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[4px] bg-amber-600 px-4 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:opacity-60 sm:w-auto dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             <span>{editingTx ? t('saveChanges') : t('goldSaveTxBtn')}</span>

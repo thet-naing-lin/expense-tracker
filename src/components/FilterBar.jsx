@@ -217,8 +217,10 @@ export function FilterBar({
                           aria-pressed={active}
                           className={`rounded-[4px] px-2 py-0.5 text-xs font-semibold transition ${
                             active
-                              ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-                              : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-slate-100'
+                              ? opt.value === 'extra'
+                                ? 'bg-violet-600 text-white dark:bg-violet-500'
+                                : 'bg-cyan-700 text-white dark:bg-cyan-500 dark:text-slate-950'
+                              : 'text-cyan-800/80 hover:text-cyan-950 dark:text-cyan-300/80 dark:hover:text-cyan-100'
                           }`}
                         >
                           {opt.label}

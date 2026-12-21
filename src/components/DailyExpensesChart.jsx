@@ -116,11 +116,11 @@ export default function DailyExpensesChart({
           {days.map((entry) => {
             const isSelected = selectedDate === entry.date;
             const dimmed = selectedDate !== 'ALL' && !isSelected;
-            let fill = isDark ? '#877f72' : '#6e6a60';
+            let fill = isDark ? '#d9824f' : '#b45a28';
             if (isSelected) {
               fill = isDark ? '#5fa37d' : '#2f6f4e';
             } else if (entry.isToday) {
-              fill = isDark ? '#e8e4db' : '#1f1f1f';
+              fill = isDark ? '#d6a64f' : '#9a6b1a';
             }
             return (
               <Cell
