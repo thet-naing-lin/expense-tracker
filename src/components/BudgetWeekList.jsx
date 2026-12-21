@@ -111,14 +111,14 @@ export function BudgetWeekList({
               </span>
             </div>
 
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-[4px] bg-slate-100 sm:mt-2 dark:bg-slate-800">
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:mt-2 dark:bg-slate-800">
               <div
-                className={`h-full rounded-[4px] transition-all duration-300 ${
+                className={`h-full rounded-full transition-all duration-300 ${
                   weekOver
-                    ? 'bg-rose-600'
+                    ? 'bg-rose-500'
                     : week.percentUsed >= 80
-                      ? 'bg-slate-700 dark:bg-slate-300'
-                      : 'bg-emerald-600'
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
                 }`}
                 style={{ width: `${week.clampedPercent}%` }}
               />

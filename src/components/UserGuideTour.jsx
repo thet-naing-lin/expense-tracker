@@ -758,7 +758,7 @@ export function UserGuideTour({
       ) : (
         <div
           aria-hidden="true"
-          className="fixed inset-0 touch-none overscroll-none bg-slate-950/55 dark:bg-slate-950/80"
+          className="fixed inset-0 touch-none overscroll-none bg-slate-900/60 backdrop-blur-[2px] dark:bg-slate-950/85"
         />
       )}
 
@@ -781,12 +781,12 @@ export function UserGuideTour({
             isCentered ? 'w-full max-w-md' : 'pointer-events-auto fixed'
           } ${
             floatingStyle?.bottom ? 'mb-[env(safe-area-inset-bottom)]' : ''
-          } touch-pan-y overflow-y-auto overscroll-contain rounded-[4px] border border-slate-300 bg-white p-4 transition-[transform,opacity] duration-200 sm:p-5 dark:border-emerald-400/45 dark:bg-slate-900 dark:ring-1 dark:ring-emerald-400/20`}
+          } touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl transition-[box-shadow,transform,opacity] duration-200 sm:p-5 dark:border-emerald-400/45 dark:bg-slate-900 dark:ring-1 dark:ring-emerald-400/20 dark:shadow-[0_24px_60px_rgba(0,0,0,0.85)]`}
         >
           {/* Top badge & close */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 sm:text-xs dark:border-emerald-800/70 dark:bg-emerald-950/70 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 sm:text-xs dark:bg-emerald-950/70 dark:text-emerald-300">
                 <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('userGuideBadge')}</span>
               </span>

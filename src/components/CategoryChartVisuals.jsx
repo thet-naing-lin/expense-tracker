@@ -19,7 +19,7 @@ function CategoryTooltip({ active, payload, displayCurrency, tc, t }) {
   if (!item) return null;
 
   return (
-    <div className="rounded-[4px] border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
         <span
           className="h-2.5 w-2.5 rounded-full"
@@ -49,14 +49,14 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
     monthlySaved > 0 && totalOutflow > 0 ? (monthlySaved / totalOutflow) * 100 : 0;
 
   return (
-    <div className="rounded-[4px] border border-slate-300 bg-white px-3 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
       <p className="font-bold text-slate-900 dark:text-slate-100">
         {formatMonthLabel(item.month, { locale })}
       </p>
       <div className="mt-1.5 space-y-1">
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-slate-900 dark:bg-slate-400" />
+            <span className="h-2 w-2 rounded-full bg-orange-500" />
             {t('spentLabel')}
           </span>
           <span className="font-semibold text-slate-900 dark:text-slate-100">
@@ -65,7 +65,7 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
         </div>
         <div className="tabular-nums flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+            <span className="h-2 w-2 rounded-full bg-cyan-500" />
             {t('monthlySavedLegend')}
           </span>
           <span className="font-semibold text-cyan-800 dark:text-cyan-300">
@@ -76,7 +76,7 @@ function ComparisonTooltip({ active, payload, displayCurrency, t, locale }) {
           <>
             <div className="tabular-nums flex items-center justify-between gap-4">
               <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 dark:bg-emerald-300" />
+                <span className="h-2 w-2 rounded-full bg-violet-500" />
                 {t('extraSavedLegend')}
               </span>
               <span className="font-semibold text-violet-700 dark:text-violet-300">
@@ -160,16 +160,16 @@ export function CategoryComparisonChart({
         <Bar
           dataKey="spent"
           name={t('spentLabel')}
-          fill={isDark ? '#877f72' : '#1f1f1f'}
-          radius={[2, 2, 0, 0]}
+          fill="#f97316"
+          radius={[6, 6, 0, 0]}
           maxBarSize={28}
         />
         <Bar
           dataKey="chartMonthlySaved"
           stackId="savings"
           name={t('monthlySavedLegend')}
-          fill={isDark ? '#5fa37d' : '#2f6f4e'}
-          radius={hasAnyExtraSeries ? [0, 0, 0, 0] : [2, 2, 0, 0]}
+          fill="#06b6d4"
+          radius={hasAnyExtraSeries ? [0, 0, 0, 0] : [6, 6, 0, 0]}
           maxBarSize={28}
         />
         {hasAnyExtraSeries && (
@@ -177,8 +177,8 @@ export function CategoryComparisonChart({
             dataKey="chartExtraSaved"
             stackId="savings"
             name={t('extraSavedLegend')}
-            fill={isDark ? '#89c0a0' : '#6b9c81'}
-            radius={[2, 2, 0, 0]}
+            fill="#8b5cf6"
+            radius={[6, 6, 0, 0]}
             maxBarSize={28}
           />
         )}
@@ -269,7 +269,7 @@ export function CategoryBreakdownChart({
               />
             }
           />
-          <Bar dataKey="total" radius={[2, 2, 0, 0]} maxBarSize={28}>
+          <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={28}>
             {localizedBreakdown.map((entry) => (
               <Cell key={entry.category} fill={entry.color} />
             ))}

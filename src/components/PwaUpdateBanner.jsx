@@ -27,7 +27,7 @@ export function PwaUpdateBanner({ offsetForBottomBar = true }) {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed right-4 left-4 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-[4px] border border-emerald-300 bg-white px-4 py-3 sm:left-auto sm:right-5 dark:border-emerald-700 dark:bg-slate-900 ${
+      className={`fixed right-4 left-4 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 shadow-lg sm:left-auto sm:right-5 dark:border-emerald-800/70 dark:bg-slate-900 ${
         offsetForBottomBar ? 'bottom-24 md:bottom-5' : 'bottom-5'
       }`}
     >

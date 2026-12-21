@@ -108,7 +108,7 @@ export function SavingsSection({
               {t('savingsHub')}
             </h2>
             {monthlySavingsRate > 0 && (
-              <span className="tabular-nums rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span className="tabular-nums rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                 {t('savingsRateBadge', {
                   rate: monthlySavingsRate.toFixed(1),
                 })}
@@ -150,7 +150,7 @@ export function SavingsSection({
             <button
               type="button"
               onClick={onOpenNewGoal}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] bg-emerald-600 px-3 text-xs font-semibold text-white transition hover:bg-emerald-700 sm:h-9 sm:w-auto dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-cyan-700 px-3 text-xs font-semibold text-white transition hover:bg-cyan-800 sm:h-9 sm:w-auto dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t('newSavingsGoal')}</span>
@@ -191,9 +191,13 @@ export function SavingsSection({
                   })}
             </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-white dark:bg-slate-800">
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white dark:bg-slate-800">
             <div
-              className="h-full rounded-[4px] bg-emerald-600 transition-all duration-300 dark:bg-emerald-400"
+              className={`h-full rounded-full transition-all duration-300 ${
+                monthlyReached
+                  ? 'bg-emerald-500'
+                  : 'bg-cyan-600 dark:bg-cyan-400'
+              }`}
               style={{ width: `${monthlyProgressClamped}%` }}
             />
           </div>
@@ -212,7 +216,7 @@ export function SavingsSection({
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   {currentGoalStreak > 0 && (
-                    <span className="tabular-nums inline-flex items-center gap-1 rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/70 dark:text-emerald-300">
+                    <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-emerald-100/90 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                       <Check className="h-3 w-3" aria-hidden="true" />
                       {t('goalCurrentStreak', { count: currentGoalStreak })}
                     </span>
@@ -299,13 +303,13 @@ export function SavingsSection({
                           savedCompact
                         )}
                       </p>
-                      <div className="mt-1.5 h-1 w-full overflow-hidden rounded-[4px] bg-slate-200/80 dark:bg-slate-800">
+                      <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
                         <div
-                          className={`h-full rounded-[4px] ${
+                          className={`h-full rounded-full ${
                             hit
                               ? 'bg-emerald-500'
                               : isCurrent
-                                ? 'bg-emerald-600 dark:bg-emerald-400'
+                                ? 'bg-cyan-500'
                                 : 'bg-slate-400 dark:bg-slate-600'
                           }`}
                           style={{ width: `${miniPct}%` }}
@@ -388,8 +392,8 @@ export function SavingsSection({
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <span
-                          className="h-3 w-3 shrink-0 rounded-[4px]"
-                          style={{ backgroundColor: goal.color || '#2f6f4e' }}
+                          className="h-3 w-3 shrink-0 rounded-full"
+                          style={{ backgroundColor: goal.color || '#06b6d4' }}
                         />
                         <h4 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                           {goal.name}
@@ -470,11 +474,11 @@ export function SavingsSection({
                     )}
 
                     {(() => {
-                      const monthlyBarColor = goal.color || '#2f6f4e';
+                      const monthlyBarColor = goal.color || '#06b6d4';
                       const extraBarColor =
-                        monthlyBarColor.toLowerCase() === '#6b9c81'
-                          ? '#2f6f4e'
-                          : '#6b9c81';
+                        monthlyBarColor.toLowerCase() === '#8b5cf6'
+                          ? '#06b6d4'
+                          : '#8b5cf6';
                       const hasExtra = (goal.extraNetSaved ?? 0) !== 0;
                       const showDualBar = (goal.extraNetSaved ?? 0) > 0;
                       const hasMonthlySeg = (goal.monthlyPercent ?? 0) > 0;
@@ -483,11 +487,11 @@ export function SavingsSection({
                       return (
                         <>
                           {showDualBar ? (
-                            <div className="mt-2 flex h-2 w-full gap-0.5 overflow-hidden rounded-[4px] bg-slate-200/70 dark:bg-slate-700">
+                            <div className="mt-2 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
                               {hasMonthlySeg && (
                                 <div
                                   className={`h-full min-w-[6px] transition-all duration-300 ${
-                                    hasExtraSeg ? 'rounded-l-[4px]' : 'rounded-[4px]'
+                                    hasExtraSeg ? 'rounded-l-full' : 'rounded-full'
                                   }`}
                                   style={{
                                     width: `${goal.monthlyPercent}%`,
@@ -498,7 +502,7 @@ export function SavingsSection({
                               {hasExtraSeg && (
                                 <div
                                   className={`h-full min-w-[6px] transition-all duration-300 ${
-                                    hasMonthlySeg ? 'rounded-r-[4px]' : 'rounded-[4px]'
+                                    hasMonthlySeg ? 'rounded-r-full' : 'rounded-full'
                                   }`}
                                   style={{
                                     width: `${goal.extraPercent}%`,
@@ -508,13 +512,13 @@ export function SavingsSection({
                               )}
                             </div>
                           ) : (
-                            <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-slate-200/70 dark:bg-slate-700">
+                            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700">
                               <div
-                                className="h-full rounded-[4px] transition-all duration-300"
+                                className="h-full rounded-full transition-all duration-300"
                                 style={{
                                   width: `${clampedPct}%`,
                                   backgroundColor: isComplete
-                                    ? '#2f6f4e'
+                                    ? '#10b981'
                                     : monthlyBarColor,
                                 }}
                               />

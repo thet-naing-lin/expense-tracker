@@ -141,7 +141,7 @@ export function FloatingPopover({
       role={role}
       aria-label={ariaLabel}
       style={menuStyle}
-      className={`fixed z-[80] rounded-[4px] border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900 ${className}`}
+      className={`fixed z-[80] rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 ${className}`}
     >
       {children}
     </div>,

@@ -260,42 +260,42 @@ export function ImportTabPanel({
 
             <div className="mt-3 flex flex-wrap gap-2">
               {parsedImport.expenses.length > 0 && (
-                <span className="inline-flex items-center rounded-[4px] bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
+                <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
                   {t('importExpensesFound', {
                     count: parsedImport.expenses.length,
                   })}
                 </span>
               )}
               {parsedImport.incomes.length > 0 && (
-                <span className="inline-flex items-center rounded-[4px] bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
+                <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
                   {t('importIncomesFound', {
                     count: parsedImport.incomes.length,
                   })}
                 </span>
               )}
               {parsedImport.savingsGoals.length > 0 && (
-                <span className="inline-flex items-center rounded-[4px] bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
+                <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
                   {t('importGoalsFound', {
                     count: parsedImport.savingsGoals.length,
                   })}
                 </span>
               )}
               {parsedImport.goldTransactions.length > 0 && (
-                <span className="inline-flex items-center rounded-[4px] bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
+                <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
                   {t('importGoldFound', {
                     count: parsedImport.goldTransactions.length,
                   })}
                 </span>
               )}
               {parsedImport.budgetEntries.length > 0 && (
-                <span className="inline-flex items-center rounded-[4px] bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
+                <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
                   {t('importBudgetFound', {
                     count: parsedImport.budgetEntries.length,
                   })}
                 </span>
               )}
               {parsedImport.settings && (
-                <span className="inline-flex items-center rounded-[4px] bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800">
+                <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800">
                   {t('importSettingsBadge')}
                 </span>
               )}

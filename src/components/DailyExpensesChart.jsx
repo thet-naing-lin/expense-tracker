@@ -17,7 +17,7 @@ function DailyTooltip({ active, payload, displayCurrency, t, locale }) {
   if (!item) return null;
 
   return (
-    <div className="rounded-[4px] border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
       <p className="font-bold text-slate-900 dark:text-slate-100">
         {formatDailyHeadingDate(item.date, locale)}
       </p>
@@ -116,11 +116,11 @@ export default function DailyExpensesChart({
           {days.map((entry) => {
             const isSelected = selectedDate === entry.date;
             const dimmed = selectedDate !== 'ALL' && !isSelected;
-            let fill = isDark ? '#877f72' : '#6e6a60';
+            let fill = '#f97316';
             if (isSelected) {
-              fill = isDark ? '#5fa37d' : '#2f6f4e';
+              fill = isDark ? '#34d399' : '#221b12';
             } else if (entry.isToday) {
-              fill = isDark ? '#e8e4db' : '#1f1f1f';
+              fill = '#ea580c';
             }
             return (
               <Cell

@@ -511,7 +511,7 @@ function AppContent() {
             icon={WifiOff}
             action={
               pendingSyncCount > 0 && (
-                <span className="inline-flex w-fit shrink-0 items-center self-start rounded-[4px] border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums sm:self-center dark:border-slate-700 dark:bg-slate-800">
+                <span className="inline-flex w-fit shrink-0 items-center self-start rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums sm:self-center dark:bg-amber-900/70">
                   {t('syncPendingBadge', { count: pendingSyncCount })}
                 </span>
               )

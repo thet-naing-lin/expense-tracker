@@ -963,7 +963,7 @@ export const en = {
   guideToolsDesc:
     'Switch display currencies anytime, customize exchange rates and categories, import/export CSV or JSON backups, and sync automatically across devices.',
   guideToolsTip:
-    'Need a refresher later? Open the Menu (or Account menu) and select User Guide anytime.',
+    'Need a refresher later? Open the Menu (or 👤 Account menu) and select User Guide anytime.',
 
   // Hover Tooltips
   tipSavingsDeposit:

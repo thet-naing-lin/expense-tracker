@@ -143,16 +143,16 @@ export function CategoryChart({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-900 dark:bg-slate-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
                   {t('spendingLegend')}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
                   {t('monthlySavedLegend')}
                 </span>
                 {hasAnyExtraSeries && (
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 dark:bg-emerald-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
                     {t('extraSavedLegend')}
                   </span>
                 )}
@@ -281,9 +281,9 @@ export function CategoryChart({
                     </span>
                   </div>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-[4px] bg-slate-100 dark:bg-slate-800">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
-                    className="h-full rounded-[4px] transition-all duration-300"
+                    className="h-full rounded-full transition-all duration-300"
                     style={{
                       width: `${Math.max(item.percentage, 2)}%`,
                       backgroundColor: item.color,

@@ -236,7 +236,7 @@ export function ModalShell({
 
   return (
     <div
-      className={`fixed inset-0 ${zIndexClass} flex items-end justify-center overscroll-none bg-slate-950/45 sm:items-center sm:p-4 dark:bg-slate-950/75`}
+      className={`fixed inset-0 ${zIndexClass} flex items-end justify-center overscroll-none bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-slate-950/75`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy}
@@ -250,11 +250,11 @@ export function ModalShell({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full touch-pan-y overflow-y-auto overscroll-contain rounded-t-[4px] border border-slate-200 bg-white p-4 outline-none ${
+        className={`w-full touch-pan-y overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-2xl outline-none ${
           viewportBounds
-            ? 'max-h-full pb-4 sm:pb-6'
-            : 'max-h-[92dvh] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6'
-        } ${maxWidthClass} sm:rounded-[4px] sm:p-6 dark:border-slate-800 dark:bg-slate-900`}
+            ? 'max-h-full pb-5 sm:pb-6'
+            : 'max-h-[92dvh] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6'
+        } ${maxWidthClass} sm:rounded-2xl sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900`}
       >
         {children}
       </div>

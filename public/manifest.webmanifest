@@ -4,8 +4,8 @@
   "description": "Clean, mobile-first multi-currency personal expense tracker.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF8F3",
-  "theme_color": "#FAF8F3",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
       "src": "/icon-192.png",
