@@ -70,13 +70,13 @@ export function Header({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:h-16 sm:gap-3 sm:px-6 sm:py-0">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 px-4 py-1.5 sm:h-16 sm:gap-3 sm:px-6 sm:py-0">
         {/* Brand */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs sm:h-9 sm:w-9 dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-500/30">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-emerald-600/25 bg-emerald-50 text-emerald-700 sm:h-9 sm:w-9 dark:border-emerald-500/35 dark:bg-emerald-950/60 dark:text-emerald-400">
             <Wallet
-              className="h-4 w-4 text-emerald-400 sm:h-4.5 sm:w-4.5"
+              className="h-4 w-4 sm:h-4.5 sm:w-4.5"
               aria-hidden="true"
             />
           </div>
@@ -86,7 +86,7 @@ export function Header({
                 {t('appName')}
               </span>
               {isDemoMode && (
-                <span className="hidden shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 sm:inline-flex dark:bg-amber-950/70 dark:text-amber-300">
+                <span className="hidden shrink-0 rounded-[4px] border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                   {t('demoBadge')}
                 </span>
               )}
@@ -98,7 +98,7 @@ export function Header({
                       ? `${t('offlineBadge')} · ${t('syncPendingBadge', { count: pendingSyncCount })}`
                       : t('offlineBadge')
                   }
-                  className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                  className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-[4px] border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <WifiOff
                     className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3"
@@ -106,7 +106,7 @@ export function Header({
                   />
                   <span className="truncate">{t('offlineBadge')}</span>
                   {pendingSyncCount > 0 && (
-                    <span className="shrink-0 rounded-full bg-amber-200/80 px-1.5 py-px text-[10px] leading-none tabular-nums dark:bg-amber-900">
+                    <span className="shrink-0 rounded-[4px] bg-slate-200 px-1 py-px text-[10px] leading-none tabular-nums dark:bg-slate-700">
                       {pendingSyncCount}
                     </span>
                   )}
@@ -118,7 +118,7 @@ export function Header({
                   onClick={onRefresh}
                   disabled={isRefreshing}
                   data-testid="pending-sync-badge"
-                  className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-sky-800 transition hover:bg-sky-200 disabled:opacity-60 dark:bg-sky-950/70 dark:text-sky-300 dark:hover:bg-sky-900/70"
+                  className="inline-flex max-w-full shrink-0 items-center gap-1 rounded-[4px] border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-slate-800 transition hover:bg-slate-200 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <RefreshCw
                     className={`h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -254,7 +254,7 @@ export function Header({
             type="button"
             data-tour="add-expense-desktop"
             onClick={onOpenAddExpense}
-            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-emerald-600 px-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{t('addExpense')}</span>

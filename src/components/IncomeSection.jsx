@@ -58,7 +58,7 @@ export function IncomeSection({
                 {t('incomeSectionTitle')}
               </h2>
               {incomes.length > 0 && (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <span className="rounded-[4px] bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {t('incomeHistoryCount', { count: incomes.length })}
                 </span>
               )}
@@ -171,7 +171,7 @@ export function IncomeSection({
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300">
                         <ArrowDownLeft className="h-3 w-3" aria-hidden="true" />
                         <span>{inc.source}</span>
                       </span>

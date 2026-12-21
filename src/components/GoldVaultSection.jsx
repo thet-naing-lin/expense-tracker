@@ -107,7 +107,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
             </h2>
             {portfolio?.transactionCount > 0 && portfolio?.pricedHoldingsCount > 0 && (
               <span
-                className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                className={`tabular-nums inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-xs font-semibold ${
                   isProfit
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                     : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
@@ -153,7 +153,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
             <button
               type="button"
               onClick={onOpenBuyGold}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-600 px-3 text-xs font-semibold text-white transition hover:bg-amber-700 sm:h-9 sm:w-auto dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800 sm:h-9 sm:w-auto dark:bg-slate-200 dark:text-slate-950 dark:hover:bg-white"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t('goldBuyBtn')}</span>
@@ -192,12 +192,12 @@ export const GoldVaultSection = memo(function GoldVaultSection({
                   })}
             </span>
           </div>
-          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white dark:bg-slate-800">
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-white dark:bg-slate-800">
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
+              className={`h-full rounded-[4px] transition-all duration-300 ${
                 targetReached
-                  ? 'bg-emerald-500'
-                  : 'bg-amber-500 dark:bg-amber-400'
+                  ? 'bg-emerald-600'
+                  : 'bg-slate-800 dark:bg-slate-300'
               }`}
               style={{ width: `${targetClampedPct}%` }}
             />
@@ -230,7 +230,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
           <button
             type="button"
             onClick={onOpenBuyGold}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-[4px] bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-200 dark:text-slate-950 dark:hover:bg-white"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {t('goldBuyBtn')}
@@ -351,7 +351,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
                         </span>
                         {item.hasMarketPrice ? (
                           <span
-                            className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`tabular-nums rounded-[4px] px-2 py-0.5 text-[11px] font-semibold ${
                               pnlPositive
                                 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                                 : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
@@ -364,7 +364,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
                           <button
                             type="button"
                             onClick={onOpenGoldSettings}
-                            className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-200 dark:bg-amber-950/70 dark:text-amber-300"
+                            className="rounded-[4px] border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                           >
                             {t('goldUnpricedBadge')}
                           </button>
@@ -453,7 +453,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-[11px] font-semibold ${
                             isSell
                               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                               : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
@@ -473,7 +473,7 @@ export const GoldVaultSection = memo(function GoldVaultSection({
                           {tx.purity}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${badgeMeta.cls}`}
+                          className={`rounded-[4px] px-2 py-0.5 text-[11px] font-medium ${badgeMeta.cls}`}
                         >
                           {t(badgeMeta.key)}
                           {potName ? `: ${potName}` : ''}

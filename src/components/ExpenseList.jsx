@@ -3,7 +3,7 @@ import { CalendarDays, Download, List, Plus, Receipt, Wallet } from 'lucide-reac
 import { formatMoney } from '../lib/currency.js';
 import { formatDailyHeadingDate, groupExpensesByDate } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
-import { ExpenseDesktopRow, ExpenseMobileCard } from './expenses/ExpenseRow.jsx';
+import { ExpenseDesktopRow } from './expenses/ExpenseRow.jsx';
 
 const DEFAULT_LIST_PAGE_SIZE = 25;
 
@@ -158,18 +158,18 @@ export function ExpenseList({
     return (
       <div className="tabular-nums flex flex-wrap items-center gap-2 text-xs">
         {group.budgetCount > 0 && (
-          <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <span className="rounded-[4px] border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
             {t('dayBudgetSummary')}: +
             {formatMoney(group.budgetAddedTotal, displayCurrency)}
           </span>
         )}
         {group.savingsCount > 0 && (
-          <span className="rounded-md bg-cyan-50 px-2 py-0.5 font-semibold text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300">
+          <span className="rounded-[4px] border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
             {t('daySavedSummary')}: {group.netSaved >= 0 ? '+' : ''}
             {formatMoney(group.netSaved, displayCurrency)}
           </span>
         )}
-        <span className="font-bold text-slate-900 dark:text-slate-100">
+        <span className="font-semibold text-slate-900 dark:text-slate-100">
           {t('daySpentSummary')}: {formatMoney(group.spentTotal, displayCurrency)}
         </span>
       </div>
@@ -215,9 +215,9 @@ export function ExpenseList({
             type="button"
             onClick={() => setViewMode('grouped')}
             aria-pressed={viewMode === 'grouped'}
-            className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
+            className={`inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 text-xs font-semibold transition ${
               viewMode === 'grouped'
-                ? 'bg-slate-900 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
@@ -228,9 +228,9 @@ export function ExpenseList({
             type="button"
             onClick={() => setViewMode('list')}
             aria-pressed={viewMode === 'list'}
-            className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
+            className={`inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 text-xs font-semibold transition ${
               viewMode === 'list'
-                ? 'bg-slate-900 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
@@ -240,81 +240,35 @@ export function ExpenseList({
         </div>
       </div>
 
-      {/* Mobile Cards */}
-      <div className="space-y-3 md:hidden">
-        {viewMode === 'grouped'
-          ? groupedDays.map((group) => (
-              <div key={group.date} className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
-                      {formatDailyHeadingDate(group.date, locale)}
-                    </span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
-                      ({t('entryCount', { count: group.items.length })})
-                    </span>
-                  </div>
-                  {renderDaySummaryBadges(group)}
-                </div>
-                <div className="space-y-2">
-                  {group.items.map((expense) => (
-                    <ExpenseMobileCard
-                      key={expense.id}
-                      expense={expense}
-                      customCategories={customCategories}
-                      goalNamesById={goalNamesById}
-                      linkedIncome={linkedIncomeByExpenseId.get(expense.id) || null}
-                      displayCurrency={displayCurrency}
-                      exchangeRates={exchangeRates}
-                      actionProps={actionProps}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))
-          : visibleExpenses.map((expense) => (
-              <ExpenseMobileCard
-                key={expense.id}
-                expense={expense}
-                customCategories={customCategories}
-                goalNamesById={goalNamesById}
-                linkedIncome={linkedIncomeByExpenseId.get(expense.id) || null}
-                displayCurrency={displayCurrency}
-                exchangeRates={exchangeRates}
-                actionProps={actionProps}
-              />
-            ))}
-      </div>
-
-      {/* Desktop Table */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs md:block dark:border-slate-800 dark:bg-slate-900">
+      {/* Ledger Table (Desktop & Mobile — tables, not cards) */}
+      <div className="overflow-hidden rounded-[4px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
-                <th className="px-3.5 py-3.5 lg:px-5">{t('dateCol')}</th>
-                <th className="px-3 py-3.5 lg:px-4">{t('categoryCol')}</th>
-                <th className="px-3 py-3.5 lg:px-4">{t('noteCol')}</th>
-                <th className="px-3 py-3.5 text-right lg:px-4">
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+                <th className="px-2.5 py-2.5 sm:px-3.5 lg:px-4">{t('dateCol')}</th>
+                <th className="px-2 py-2.5 sm:px-3 lg:px-4">{t('categoryCol')}</th>
+                <th className="hidden px-3 py-2.5 md:table-cell lg:px-4">{t('noteCol')}</th>
+                <th className="hidden px-3 py-2.5 text-right md:table-cell lg:px-4">
                   {t('originalCol')}
                 </th>
-                <th className="px-3 py-3.5 text-right lg:px-4">
+                <th className="px-2 py-2.5 text-right sm:px-3 lg:px-4">
                   {t('inCurrencyCol', { currency: displayCurrency })}
                 </th>
-                <th className="px-3.5 py-3.5 text-right lg:px-5">
-                  {t('actionsCol')}
+                <th className="px-2 py-2.5 text-right sm:px-3.5 lg:px-4">
+                  <span className="sr-only sm:not-sr-only">{t('actionsCol')}</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-200/80 text-xs sm:text-sm dark:divide-slate-800">
               {viewMode === 'grouped'
                 ? groupedDays.map((group) => (
                     <Fragment key={group.date}>
-                      <tr className="bg-slate-50/90 dark:bg-slate-800/50">
-                        <td colSpan={6} className="px-3.5 py-2 lg:px-5">
+                      <tr className="bg-slate-100/80 dark:bg-slate-800/50">
+                        <td colSpan={6} className="px-2.5 py-2 sm:px-3.5 lg:px-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                              <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                                 {formatDailyHeadingDate(group.date, locale)}
                               </span>
                               <span className="text-xs text-slate-500 dark:text-slate-400">

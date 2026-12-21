@@ -233,12 +233,12 @@ export function DailyExpensesSection({
                           </span>
                         )}
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="h-1.5 w-full overflow-hidden rounded-[4px] bg-slate-100 dark:bg-slate-800">
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${
+                          className={`h-full rounded-[4px] transition-all duration-300 ${
                             isSelected
-                              ? 'bg-slate-900 dark:bg-emerald-400'
-                              : 'bg-orange-500'
+                              ? 'bg-emerald-600 dark:bg-emerald-400'
+                              : 'bg-slate-800 dark:bg-slate-400'
                           }`}
                           style={{ width: `${widthPct}%` }}
                         />

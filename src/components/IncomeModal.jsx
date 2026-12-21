@@ -535,7 +535,7 @@ export function IncomeModal({
                         }}
                         className={`flex h-9 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
                           savingsSource === 'monthly'
-                            ? 'border-cyan-700 bg-cyan-700 text-white shadow-xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
+                            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                         }`}
                       >
@@ -555,7 +555,7 @@ export function IncomeModal({
                         }}
                         className={`flex h-9 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
                           savingsSource === 'extra'
-                            ? 'border-violet-600 bg-violet-600 text-white shadow-xs dark:border-violet-500 dark:bg-violet-500 dark:text-white'
+                            ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-200 dark:bg-slate-200 dark:text-slate-950'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                         }`}
                       >

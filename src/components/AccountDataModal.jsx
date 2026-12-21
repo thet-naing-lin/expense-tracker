@@ -343,7 +343,7 @@ export function AccountDataModal({
               onClick={() => setClearScope('records')}
               className={`rounded-xl border p-3 text-left transition ${
                 clearScope === 'records'
-                  ? 'border-slate-900 bg-slate-900 text-white dark:border-amber-500 dark:bg-amber-500 dark:text-slate-950'
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-200 dark:bg-slate-200 dark:text-slate-950'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
@@ -369,7 +369,7 @@ export function AccountDataModal({
               onClick={() => setClearScope('full')}
               className={`rounded-xl border p-3 text-left transition ${
                 clearScope === 'full'
-                  ? 'border-slate-900 bg-slate-900 text-white dark:border-amber-500 dark:bg-amber-500 dark:text-slate-950'
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-200 dark:bg-slate-200 dark:text-slate-950'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
@@ -409,7 +409,7 @@ export function AccountDataModal({
               <button
                 type="submit"
                 disabled={!clearConfirmed || networkBlocked || busy}
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-[4px] bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-slate-200 dark:text-slate-950 dark:hover:bg-white"
               >
                 {clearing ? (
                   <>

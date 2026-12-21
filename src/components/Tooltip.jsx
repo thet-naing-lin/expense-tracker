@@ -244,7 +244,7 @@ export function Tooltip({
               left: coords.left,
               maxWidth: `min(${maxWidth}px, calc(100vw - 16px))`,
             }}
-            className="tooltip-surface pointer-events-none fixed z-[90] rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-center text-[11px] font-medium leading-snug text-white shadow-lg shadow-slate-950/25 dark:border-slate-600/90 dark:bg-slate-800 dark:text-slate-100 dark:shadow-black/50"
+            className="tooltip-surface pointer-events-none fixed z-[90] rounded-[4px] border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-center text-[11px] font-medium leading-snug text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
             {content}
             <span

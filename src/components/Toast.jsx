@@ -21,7 +21,7 @@ export function Toast({ toast, onDismiss }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-4 right-4 left-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-lg sm:left-auto dark:border-slate-700 dark:bg-slate-900"
+      className="fixed top-4 right-4 left-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-[4px] border border-slate-300 bg-white px-4 py-3 sm:left-auto dark:border-slate-700 dark:bg-slate-900"
     >
       {isError ? (
         <AlertCircle
