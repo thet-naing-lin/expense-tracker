@@ -1021,4 +1021,7 @@ export const en = {
     'Show only extra savings excluded from your monthly goal.',
   tipClearFilters:
     'Reset search, month, day, category, and savings filters.',
+  pwaUpdateAvailable: 'A new version is available.',
+  pwaUpdateReloadBtn: 'Update',
+  pwaUpdateDismissAria: 'Dismiss update notification',
 };

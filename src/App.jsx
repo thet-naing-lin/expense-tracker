@@ -1,6 +1,4 @@
 import {
-  Suspense,
-  lazy,
   useCallback,
   useEffect,
   useRef,
@@ -14,6 +12,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { AppModals } from './components/AppModals.jsx';
+import { AuthView } from './components/AuthView.jsx';
 import { BudgetBreakdownSection } from './components/BudgetBreakdownSection.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
 import { DailyExpensesSection } from './components/DailyExpensesSection.jsx';
@@ -26,6 +25,7 @@ import {
   MobileBottomBar,
   TabletViewTabs,
 } from './components/NavigationTabs.jsx';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner.jsx';
 import { SavingsSection } from './components/SavingsSection.jsx';
 import { StatusBanner } from './components/StatusBanner.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
@@ -52,10 +52,6 @@ import {
   persistUserGuideSeenToServer,
   shouldAutoShowUserGuide,
 } from './lib/userGuide.js';
-
-const AuthView = lazy(() =>
-  import('./components/AuthView.jsx').then((mod) => ({ default: mod.AuthView }))
-);
 
 function useAnalyticsViewportMatch() {
   const getFlags = () => {
@@ -440,7 +436,7 @@ function AppContent() {
 
   if ((!activeUserId && !isDemoMode) || passwordRecoveryMode) {
     return (
-      <Suspense fallback={null}>
+      <>
         <AuthView
           theme={theme}
           recoveryMode={passwordRecoveryMode}
@@ -451,7 +447,8 @@ function AppContent() {
           onToggleTheme={handleToggleTheme}
           onEnterDemo={!isSupabaseConfigured ? handleEnterDemo : undefined}
         />
-      </Suspense>
+        <PwaUpdateBanner offsetForBottomBar={false} />
+      </>
     );
   }
 
@@ -906,6 +903,8 @@ function AppContent() {
         onSelectTab={handleGuideSelectTab}
         onClose={handleCloseUserGuide}
       />
+
+      <PwaUpdateBanner offsetForBottomBar />
     </div>
   );
 }

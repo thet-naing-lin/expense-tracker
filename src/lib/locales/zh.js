@@ -920,4 +920,7 @@ export const zh = {
   tipSavingsFilterMonthly: '仅显示计入月度储蓄目标的记录。',
   tipSavingsFilterExtra: '仅显示不计入月度目标的额外储蓄记录。',
   tipClearFilters: '重置搜索、月份、日期、分类和储蓄来源筛选。',
+  pwaUpdateAvailable: '发现新版本可用。',
+  pwaUpdateReloadBtn: '更新',
+  pwaUpdateDismissAria: '关闭更新提示',
 };
