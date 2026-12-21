@@ -96,7 +96,7 @@ export function CategoryBadge({
   if (isBudget) {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${BUDGET_BADGE_META.bgClass} ${BUDGET_BADGE_META.textClass} ${BUDGET_BADGE_META.borderClass}`}
+        className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-xs font-medium ${BUDGET_BADGE_META.bgClass} ${BUDGET_BADGE_META.textClass} ${BUDGET_BADGE_META.borderClass}`}
       >
         <CategoryIcon category="Budget" className="h-3.5 w-3.5" />
         <span>{tc('Budget')}</span>
@@ -107,7 +107,7 @@ export function CategoryBadge({
   if (isIncomeSplit) {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${INCOME_BADGE_META.bgClass} ${INCOME_BADGE_META.textClass} ${INCOME_BADGE_META.borderClass}`}
+        className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-xs font-medium ${INCOME_BADGE_META.bgClass} ${INCOME_BADGE_META.textClass} ${INCOME_BADGE_META.borderClass}`}
       >
         <CategoryIcon category="Income" className="h-3.5 w-3.5" />
         <span>{tc('Income')}</span>
@@ -121,7 +121,7 @@ export function CategoryBadge({
   if (!meta.isCustom) {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.bgClass} ${meta.textClass} ${meta.borderClass}`}
+        className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-xs font-medium ${meta.bgClass} ${meta.textClass} ${meta.borderClass}`}
       >
         <CategoryIcon category={category} className="h-3.5 w-3.5" />
         <span>{label}</span>
@@ -130,7 +130,7 @@ export function CategoryBadge({
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
       <CategoryIcon
         category={category}
         customCategories={customCategories}
@@ -139,55 +139,5 @@ export function CategoryBadge({
       />
       <span>{label}</span>
     </span>
-  );
-}
-
-export function CategoryIconBox({
-  category,
-  customCategories = [],
-  isBudget = false,
-  isIncomeSplit = false,
-}) {
-  if (isBudget) {
-    return (
-      <div
-        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${BUDGET_BADGE_META.bgClass} ${BUDGET_BADGE_META.textClass} ${BUDGET_BADGE_META.borderClass}`}
-      >
-        <CategoryIcon category="Budget" className="h-4.5 w-4.5" />
-      </div>
-    );
-  }
-
-  if (isIncomeSplit) {
-    return (
-      <div
-        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${INCOME_BADGE_META.bgClass} ${INCOME_BADGE_META.textClass} ${INCOME_BADGE_META.borderClass}`}
-      >
-        <CategoryIcon category="Income" className="h-4.5 w-4.5" />
-      </div>
-    );
-  }
-
-  const meta = getCategoryMeta(category, customCategories);
-
-  if (!meta.isCustom) {
-    return (
-      <div
-        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${meta.bgClass} ${meta.textClass} ${meta.borderClass}`}
-      >
-        <CategoryIcon category={category} className="h-4.5 w-4.5" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
-      <CategoryIcon
-        category={category}
-        customCategories={customCategories}
-        className="h-4.5 w-4.5"
-        style={{ color: meta.color }}
-      />
-    </div>
   );
 }

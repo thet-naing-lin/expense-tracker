@@ -16,8 +16,8 @@ import { useI18n } from '../lib/I18nContext.jsx';
 import { Tooltip } from './Tooltip.jsx';
 
 const CARD_COMPACT_SCROLL_CLASS =
-  'rounded-2xl border p-3 shadow-xs sm:p-3.5 lg:p-5 w-[72%] min-w-[210px] max-w-[260px] shrink-0 sm:w-[240px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
-const CARD_EXPANDED_CLASS = 'rounded-2xl border p-4 shadow-xs sm:p-5';
+  'rounded-[4px] border p-3 sm:p-4 lg:rounded-none lg:border-0 lg:p-4 w-[72%] min-w-[208px] max-w-[260px] shrink-0 sm:w-[240px] lg:w-auto lg:min-w-0 lg:max-w-none lg:shrink';
+const CARD_EXPANDED_CLASS = 'rounded-[4px] border p-4';
 
 export function SummaryCards({
   stats,
@@ -168,28 +168,14 @@ export function SummaryCards({
       )}
 
       <div className="relative">
-        {horizontalMobile && canScrollLeft && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -left-4 z-10 w-4 bg-gradient-to-r from-slate-50 to-transparent sm:left-0 sm:w-5 lg:hidden dark:from-slate-950"
-          />
-        )}
-
-        {horizontalMobile && canScrollRight && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -right-4 z-10 w-6 bg-gradient-to-l from-slate-50/90 to-transparent sm:right-0 sm:w-8 lg:hidden dark:from-slate-950/90"
-          />
-        )}
-
         <div
           ref={scrollRef}
           onScroll={horizontalMobile ? updateScrollState : undefined}
           data-testid="summary-scroll-container"
           className={
             horizontalMobile
-              ? '-mx-4 flex touch-pan-x gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1.5 sm:mx-0 sm:gap-3 sm:px-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:pb-0'
-              : 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4'
+              ? '-mx-4 flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:gap-2 sm:px-0 lg:grid lg:grid-cols-4 lg:gap-0 lg:overflow-visible lg:rounded-[4px] lg:border lg:border-slate-200 lg:bg-white lg:divide-x lg:divide-slate-200 lg:pb-0 dark:lg:border-slate-800 dark:lg:bg-slate-900 dark:lg:divide-slate-800'
+              : 'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4'
           }
         >
           {/* 1. This Month's Spending */}
@@ -209,7 +195,7 @@ export function SummaryCards({
               </span>
             </div>
             <p
-              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+              className={`tabular-nums text-right font-semibold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
             >
               {formatMoney(thisMonthSpentTotal, displayCurrency)}
             </p>
@@ -240,7 +226,7 @@ export function SummaryCards({
               </span>
             </div>
             <p
-              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+              className={`tabular-nums text-right font-semibold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
             >
               {formatMoney(periodSpentTotal, displayCurrency)}
             </p>
@@ -303,17 +289,17 @@ export function SummaryCards({
                 </div>
 
                 <div
-                  className={`h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 ${
+                  className={`h-1.5 w-full overflow-hidden rounded-[4px] bg-slate-100 dark:bg-slate-800 ${
                     horizontalMobile ? 'mt-1 lg:mt-1.5' : 'mt-1.5'
                   }`}
                 >
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${
+                    className={`h-full rounded-[4px] transition-all duration-300 ${
                       budgetBreakdown.isOverBudget
-                        ? 'bg-rose-500'
+                        ? 'bg-rose-600'
                         : budgetBreakdown.isNearLimit
-                          ? 'bg-amber-500'
-                          : 'bg-emerald-500'
+                          ? 'bg-slate-700 dark:bg-slate-300'
+                          : 'bg-emerald-600'
                     }`}
                     style={{ width: `${budgetBreakdown.clampedPercent}%` }}
                   />
@@ -329,7 +315,7 @@ export function SummaryCards({
                       budgetBreakdown.isOverBudget
                         ? 'text-rose-600 dark:text-rose-400'
                         : budgetBreakdown.isNearLimit
-                          ? 'text-amber-700 dark:text-amber-400'
+                          ? 'text-slate-800 dark:text-slate-200'
                           : 'text-emerald-700 dark:text-emerald-400'
                     }`}
                   >
@@ -379,22 +365,22 @@ export function SummaryCards({
 
           {/* 3. Total / Filtered Saved */}
           <article
-            className={`${cardClass} border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40 dark:border-cyan-900/60 dark:from-slate-900 dark:to-cyan-950/30`}
+            className={`${cardClass} border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900`}
           >
             <div className="flex items-center justify-between gap-2">
               <span
-                className={`truncate font-semibold uppercase tracking-wider text-cyan-800 dark:text-cyan-300 ${titleSizeClass}`}
+                className={`truncate font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 ${titleSizeClass}`}
               >
                 {hasActiveFilters ? t('filteredSaved') : t('totalSaved')}
               </span>
               <span
-                className={`flex shrink-0 items-center justify-center bg-cyan-100 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300 ${iconBadgeSizeClass}`}
+                className={`flex shrink-0 items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 ${iconBadgeSizeClass}`}
               >
                 <PiggyBank className={iconSizeClass} aria-hidden="true" />
               </span>
             </div>
             <p
-              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+              className={`tabular-nums text-right font-semibold tracking-tight text-emerald-700 dark:text-emerald-400 ${amountSizeClass}`}
             >
               {formatMoney(
                 hasActiveFilters ? filteredNetSaved : allTimeNetSaved,
@@ -444,7 +430,7 @@ export function SummaryCards({
               </span>
             </div>
             <p
-              className={`tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
+              className={`tabular-nums text-right font-semibold tracking-tight text-slate-900 dark:text-slate-100 ${amountSizeClass}`}
             >
               {formatMoney(filteredSpentTotal, displayCurrency)}
             </p>

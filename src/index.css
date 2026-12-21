@@ -2,56 +2,358 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Warm, aged-book yellowish paper palette for light mode */
-html:not(.dark) {
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Single crisp ledger radius across the entire interface */
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+
+  /* Flat paper ledger — avoid heavy shadows */
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+}
+
+/* Light mode: calm paper ledger (#FAF8F3, ink #1F1F1F, accent #2F6F4E, overspend #B3412F) */
+:root {
   color-scheme: light;
-  --color-white: #fbf3dc;
-  --color-slate-50: #f4e9cc;
-  --color-slate-100: #ede0bf;
-  --color-slate-200: #ddd0ae;
-  --color-slate-300: #c8b992;
-  --color-slate-400: #7d6e54;
-  --color-slate-500: #675a44;
-  --color-slate-600: #514635;
-  --color-slate-700: #3f3527;
-  --color-slate-800: #2e261b;
-  --color-slate-900: #221b12;
-  --color-slate-950: #17120b;
 
-  /* Soften tinted -50 surfaces so badges and alerts sit naturally on warm paper */
-  --color-amber-50: #f8e3b7;
-  --color-orange-50: #f8ddb9;
-  --color-emerald-50: #d8e7c8;
-  --color-cyan-50: #d6e6d3;
-  --color-blue-50: #dedfd8;
-  --color-purple-50: #edd9d8;
-  --color-violet-50: #e9dad8;
-  --color-rose-50: #f7d6c3;
-  --color-red-50: #f7d6bf;
-  --color-teal-50: #d8e6cd;
-  --color-indigo-50: #e3dbd7;
+  /* Warm-neutral paper & ink scale */
+  --color-white: #ffffff;
+  --color-slate-50: #faf8f3;
+  --color-slate-100: #f2efe7;
+  --color-slate-200: #dfdace;
+  --color-slate-300: #c9c2b3;
+  --color-slate-400: #7a766c;
+  --color-slate-500: #5c5951;
+  --color-slate-600: #47443e;
+  --color-slate-700: #35332e;
+  --color-slate-800: #282723;
+  --color-slate-900: #1f1f1f;
+  --color-slate-950: #141413;
 
-  /* Canonical light-mode theme surface and chart tokens */
-  --app-surface-bg: var(--color-slate-50);
-  --app-surface-fg: var(--color-slate-900);
-  --chart-grid-stroke: var(--color-slate-200);
-  --chart-tick-color: var(--color-slate-500);
-  --guide-spotlight-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25), 0 0 0 9999px rgba(15, 23, 42, 0.62);
+  /* Single accent ramp: ledger green (#2F6F4E) */
+  --color-emerald-50: #ebf2ee;
+  --color-emerald-100: #d5e4dc;
+  --color-emerald-200: #b2cec0;
+  --color-emerald-300: #87b29c;
+  --color-emerald-400: #578f71;
+  --color-emerald-500: #2f6f4e;
+  --color-emerald-600: #2f6f4e;
+  --color-emerald-700: #265a3f;
+  --color-emerald-800: #1f4833;
+  --color-emerald-900: #183828;
+  --color-emerald-950: #10251a;
+
+  /* Harmonize secondary semantic accents into the single ledger green */
+  --color-teal-50: #ebf2ee;
+  --color-teal-100: #d5e4dc;
+  --color-teal-200: #b2cec0;
+  --color-teal-300: #87b29c;
+  --color-teal-400: #578f71;
+  --color-teal-500: #2f6f4e;
+  --color-teal-600: #2f6f4e;
+  --color-teal-700: #265a3f;
+  --color-teal-800: #1f4833;
+  --color-teal-900: #183828;
+  --color-teal-950: #10251a;
+
+  --color-cyan-50: #edf2ef;
+  --color-cyan-100: #d8e5de;
+  --color-cyan-200: #b6cfc2;
+  --color-cyan-300: #8bb29d;
+  --color-cyan-400: #598f72;
+  --color-cyan-500: #2f6f4e;
+  --color-cyan-600: #2f6f4e;
+  --color-cyan-700: #265a3f;
+  --color-cyan-800: #1f4833;
+  --color-cyan-900: #183828;
+  --color-cyan-950: #10251a;
+
+  /* Overspending / destructive red ramp (#B3412F) */
+  --color-rose-50: #f9ebe8;
+  --color-rose-100: #f2d4ce;
+  --color-rose-200: #e5b0a6;
+  --color-rose-300: #d28374;
+  --color-rose-400: #c15e4d;
+  --color-rose-500: #b3412f;
+  --color-rose-600: #b3412f;
+  --color-rose-700: #963525;
+  --color-rose-800: #7a2c1f;
+  --color-rose-900: #60241a;
+  --color-rose-950: #3d1610;
+
+  --color-red-50: #f9ebe8;
+  --color-red-100: #f2d4ce;
+  --color-red-200: #e5b0a6;
+  --color-red-300: #d28374;
+  --color-red-400: #c15e4d;
+  --color-red-500: #b3412f;
+  --color-red-600: #b3412f;
+  --color-red-700: #963525;
+  --color-red-800: #7a2c1f;
+  --color-red-900: #60241a;
+  --color-red-950: #3d1610;
+
+  /* Quiet paper-ledger neutrals for legacy Tailwind hue utilities (no rainbow chrome) */
+  --color-amber-50: #f5f1e6;
+  --color-amber-100: #ebe4d3;
+  --color-amber-200: #d8ceb7;
+  --color-amber-300: #bfb192;
+  --color-amber-400: #978868;
+  --color-amber-500: #6e644d;
+  --color-amber-600: #5b523f;
+  --color-amber-700: #494233;
+  --color-amber-800: #383227;
+  --color-amber-900: #29241c;
+  --color-amber-950: #1c1913;
+
+  --color-orange-50: #f4f1e9;
+  --color-orange-100: #e9e4d8;
+  --color-orange-200: #d4cdbd;
+  --color-orange-300: #b8ae99;
+  --color-orange-400: #8f8570;
+  --color-orange-500: #675f50;
+  --color-orange-600: #544d41;
+  --color-orange-700: #423d33;
+  --color-orange-800: #332f28;
+  --color-orange-900: #25221d;
+  --color-orange-950: #191714;
+
+  --color-violet-50: #f2efe7;
+  --color-violet-100: #e6e1d5;
+  --color-violet-200: #d0c9ba;
+  --color-violet-300: #b0a897;
+  --color-violet-400: #857e70;
+  --color-violet-500: #5e594f;
+  --color-violet-600: #4a463f;
+  --color-violet-700: #3a3731;
+  --color-violet-800: #2d2b26;
+  --color-violet-900: #21201c;
+  --color-violet-950: #161513;
+
+  --color-purple-50: #f2efe7;
+  --color-purple-100: #e6e1d5;
+  --color-purple-200: #d0c9ba;
+  --color-purple-300: #b0a897;
+  --color-purple-400: #857e70;
+  --color-purple-500: #5e594f;
+  --color-purple-600: #4a463f;
+  --color-purple-700: #3a3731;
+  --color-purple-800: #2d2b26;
+  --color-purple-900: #21201c;
+  --color-purple-950: #161513;
+
+  --color-indigo-50: #f2efe7;
+  --color-indigo-100: #e6e1d5;
+  --color-indigo-200: #d0c9ba;
+  --color-indigo-300: #b0a897;
+  --color-indigo-400: #857e70;
+  --color-indigo-500: #5e594f;
+  --color-indigo-600: #4a463f;
+  --color-indigo-700: #3a3731;
+  --color-indigo-800: #2d2b26;
+  --color-indigo-900: #21201c;
+  --color-indigo-950: #161513;
+
+  --color-blue-50: #f2efe7;
+  --color-blue-100: #e6e1d5;
+  --color-blue-200: #d0c9ba;
+  --color-blue-300: #b0a897;
+  --color-blue-400: #857e70;
+  --color-blue-500: #5e594f;
+  --color-blue-600: #4a463f;
+  --color-blue-700: #3a3731;
+  --color-blue-800: #2d2b26;
+  --color-blue-900: #21201c;
+  --color-blue-950: #161513;
+
+  --color-sky-50: #f2efe7;
+  --color-sky-100: #e6e1d5;
+  --color-sky-200: #d0c9ba;
+  --color-sky-300: #b0a897;
+  --color-sky-400: #857e70;
+  --color-sky-500: #5e594f;
+  --color-sky-600: #4a463f;
+  --color-sky-700: #3a3731;
+  --color-sky-800: #2d2b26;
+  --color-sky-900: #21201c;
+  --color-sky-950: #161513;
+
+  /* Canonical theme surface & chart tokens */
+  --app-surface-bg: #faf8f3;
+  --app-surface-fg: #1f1f1f;
+  --app-border-color: #dfdace;
+  --chart-grid-stroke: #e5e0d4;
+  --chart-tick-color: #5c5951;
+  --chart-bar-ink: #1f1f1f;
+  --chart-bar-accent: #2f6f4e;
+  --chart-bar-muted: #8a8478;
+  --guide-spotlight-shadow: 0 0 0 2px #2f6f4e, 0 0 0 9999px rgba(31, 31, 31, 0.56);
+}
+
+/* Dark mode: warm charcoal ledger adapted from AGENTS.md */
+html.dark {
+  color-scheme: dark;
+
+  --color-slate-50: #f2efe9;
+  --color-slate-100: #e8e4db;
+  --color-slate-200: #d2cdc2;
+  --color-slate-300: #b6b1a5;
+  --color-slate-400: #9d988c;
+  --color-slate-500: #7f7b71;
+  --color-slate-600: #525049;
+  --color-slate-700: #3a3c37;
+  --color-slate-800: #2a2c28;
+  --color-slate-900: #1c1e1b;
+  --color-slate-950: #141513;
+
+  /* Accessible lifted ledger green on dark charcoal */
+  --color-emerald-300: #7db897;
+  --color-emerald-400: #5fa37d;
+  --color-emerald-500: #4c8f6a;
+  --color-emerald-600: #3b7c59;
+  --color-emerald-700: #2f6f4e;
+  --color-emerald-800: #25523b;
+  --color-emerald-900: #1d3c2c;
+  --color-emerald-950: #162920;
+
+  --color-teal-300: #7db897;
+  --color-teal-400: #5fa37d;
+  --color-teal-500: #4c8f6a;
+  --color-teal-600: #3b7c59;
+  --color-teal-700: #2f6f4e;
+  --color-teal-800: #25523b;
+  --color-teal-900: #1d3c2c;
+  --color-teal-950: #162920;
+
+  --color-cyan-300: #7db897;
+  --color-cyan-400: #5fa37d;
+  --color-cyan-500: #4c8f6a;
+  --color-cyan-600: #3b7c59;
+  --color-cyan-700: #2f6f4e;
+  --color-cyan-800: #25523b;
+  --color-cyan-900: #1d3c2c;
+  --color-cyan-950: #162920;
+
+  /* Accessible lifted overspend red on dark charcoal */
+  --color-rose-200: #edb1a5;
+  --color-rose-300: #e38a79;
+  --color-rose-400: #d96a57;
+  --color-rose-500: #c85440;
+  --color-rose-600: #b3412f;
+  --color-rose-700: #963525;
+  --color-rose-800: #73291d;
+  --color-rose-900: #4f1e16;
+  --color-rose-950: #331510;
+
+  --color-red-200: #edb1a5;
+  --color-red-300: #e38a79;
+  --color-red-400: #d96a57;
+  --color-red-500: #c85440;
+  --color-red-600: #b3412f;
+  --color-red-700: #963525;
+  --color-red-800: #73291d;
+  --color-red-900: #4f1e16;
+  --color-red-950: #331510;
+
+  /* Muted warm-stone dark neutrals */
+  --color-amber-200: #dfd6c1;
+  --color-amber-300: #c9bea5;
+  --color-amber-400: #b0a388;
+  --color-amber-500: #877c64;
+  --color-amber-600: #665d4b;
+  --color-amber-700: #4c4538;
+  --color-amber-800: #3a352b;
+  --color-amber-900: #2b2720;
+  --color-amber-950: #201e18;
+
+  --color-orange-200: #dfd6c1;
+  --color-orange-300: #c9bea5;
+  --color-orange-400: #b0a388;
+  --color-orange-500: #877c64;
+  --color-orange-600: #665d4b;
+  --color-orange-700: #4c4538;
+  --color-orange-800: #3a352b;
+  --color-orange-900: #2b2720;
+  --color-orange-950: #201e18;
+
+  --color-violet-200: #d7d3c8;
+  --color-violet-300: #beb9ac;
+  --color-violet-400: #a09b8e;
+  --color-violet-500: #767267;
+  --color-violet-600: #55524a;
+  --color-violet-700: #413e38;
+  --color-violet-800: #32302b;
+  --color-violet-900: #252420;
+  --color-violet-950: #1c1b18;
+
+  --color-purple-200: #d7d3c8;
+  --color-purple-300: #beb9ac;
+  --color-purple-400: #a09b8e;
+  --color-purple-500: #767267;
+  --color-purple-600: #55524a;
+  --color-purple-700: #413e38;
+  --color-purple-800: #32302b;
+  --color-purple-900: #252420;
+  --color-purple-950: #1c1b18;
+
+  --color-indigo-200: #d7d3c8;
+  --color-indigo-300: #beb9ac;
+  --color-indigo-400: #a09b8e;
+  --color-indigo-500: #767267;
+  --color-indigo-600: #55524a;
+  --color-indigo-700: #413e38;
+  --color-indigo-800: #32302b;
+  --color-indigo-900: #252420;
+  --color-indigo-950: #1c1b18;
+
+  --color-blue-200: #d7d3c8;
+  --color-blue-300: #beb9ac;
+  --color-blue-400: #a09b8e;
+  --color-blue-500: #767267;
+  --color-blue-600: #55524a;
+  --color-blue-700: #413e38;
+  --color-blue-800: #32302b;
+  --color-blue-900: #252420;
+  --color-blue-950: #1c1b18;
+
+  --color-sky-200: #d7d3c8;
+  --color-sky-300: #beb9ac;
+  --color-sky-400: #a09b8e;
+  --color-sky-500: #767267;
+  --color-sky-600: #55524a;
+  --color-sky-700: #413e38;
+  --color-sky-800: #32302b;
+  --color-sky-900: #252420;
+  --color-sky-950: #1c1b18;
+
+  --app-surface-bg: #141513;
+  --app-surface-fg: #f2efe9;
+  --app-border-color: #2f322d;
+  --chart-grid-stroke: #2c2f2a;
+  --chart-tick-color: #9d988c;
+  --chart-bar-ink: #e8e4db;
+  --chart-bar-accent: #5fa37d;
+  --chart-bar-muted: #7f7b71;
+  --guide-spotlight-shadow: 0 0 0 2px #5fa37d, 0 0 0 9999px rgba(10, 11, 10, 0.78);
 }
 
 @layer base {
   html {
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-  }
-
-  html.dark {
-    color-scheme: dark;
-    --app-surface-bg: #020617;
-    --app-surface-fg: #f1f5f9;
-    --chart-grid-stroke: #1e293b;
-    --chart-tick-color: #94a3b8;
-    --guide-spotlight-shadow: 0 0 0 4px rgba(52, 211, 153, 0.34), 0 0 28px 4px rgba(52, 211, 153, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 9999px rgba(2, 6, 23, 0.86);
   }
 
   body {
@@ -62,29 +364,31 @@ html:not(.dark) {
   }
 }
 
+/* All financial amounts and tabular metrics use IBM Plex Mono with right-aligned tabular figures */
 .tabular-nums {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 @keyframes tooltip-fade-in {
   from {
     opacity: 0;
-    transform: translateY(2px) scale(0.97);
+    transform: translateY(2px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .tooltip-surface {
-  animation: tooltip-fade-in 120ms ease-out;
+  animation: tooltip-fade-in 100ms ease-out;
 }
 
 @keyframes tab-slide-from-right-a {
   from {
-    opacity: 0.25;
-    transform: translate3d(clamp(56px, 24vw, 180px), 0, 0);
+    opacity: 0.4;
+    transform: translate3d(clamp(32px, 16vw, 120px), 0, 0);
   }
   to {
     opacity: 1;
@@ -94,8 +398,8 @@ html:not(.dark) {
 
 @keyframes tab-slide-from-right-b {
   from {
-    opacity: 0.25;
-    transform: translate3d(clamp(56px, 24vw, 180px), 0, 0);
+    opacity: 0.4;
+    transform: translate3d(clamp(32px, 16vw, 120px), 0, 0);
   }
   to {
     opacity: 1;
@@ -105,8 +409,8 @@ html:not(.dark) {
 
 @keyframes tab-slide-from-left-a {
   from {
-    opacity: 0.25;
-    transform: translate3d(calc(-1 * clamp(56px, 24vw, 180px)), 0, 0);
+    opacity: 0.4;
+    transform: translate3d(calc(-1 * clamp(32px, 16vw, 120px)), 0, 0);
   }
   to {
     opacity: 1;
@@ -116,8 +420,8 @@ html:not(.dark) {
 
 @keyframes tab-slide-from-left-b {
   from {
-    opacity: 0.25;
-    transform: translate3d(calc(-1 * clamp(56px, 24vw, 180px)), 0, 0);
+    opacity: 0.4;
+    transform: translate3d(calc(-1 * clamp(32px, 16vw, 120px)), 0, 0);
   }
   to {
     opacity: 1;
@@ -126,28 +430,28 @@ html:not(.dark) {
 }
 
 .tab-panel-slide-from-right-0 {
-  animation: tab-slide-from-right-a 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tab-slide-from-right-a 240ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
 .tab-panel-slide-from-right-1 {
-  animation: tab-slide-from-right-b 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tab-slide-from-right-b 240ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
 .tab-panel-slide-from-left-0 {
-  animation: tab-slide-from-left-a 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tab-slide-from-left-a 240ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
 .tab-panel-slide-from-left-1 {
-  animation: tab-slide-from-left-b 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tab-slide-from-left-b 240ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
 .tablet-tab-indicator,
 .mobile-tab-indicator {
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 

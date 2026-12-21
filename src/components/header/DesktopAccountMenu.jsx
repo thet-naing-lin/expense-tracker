@@ -70,7 +70,7 @@ export function DesktopAccountMenu({
           role="menu"
           aria-label={t('accountMenuLabel')}
           onKeyDown={handleMenuKeyDown}
-          className="absolute top-full right-0 z-40 mt-1.5 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+          className="absolute top-full right-0 z-40 mt-1.5 w-64 rounded-[4px] border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="border-b border-slate-100 px-2.5 py-2 dark:border-slate-800">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
