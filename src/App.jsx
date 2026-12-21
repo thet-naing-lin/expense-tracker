@@ -38,6 +38,7 @@ import { useGoldMutations } from './hooks/useGoldMutations.js';
 import { useIncomeMutations } from './hooks/useIncomeMutations.js';
 import { useModalRegistry } from './hooks/useModalRegistry.js';
 import { useSettingsAndBudgetMutations } from './hooks/useSettingsAndBudgetMutations.js';
+import { useTabSwipe } from './hooks/useTabSwipe.js';
 import { useWorkspaceDerivedData } from './hooks/useWorkspaceDerivedData.js';
 import { useWorkspaceFilters } from './hooks/useWorkspaceFilters.js';
 import {
@@ -420,6 +421,15 @@ function AppContent() {
     [handleSelectTab]
   );
 
+  const { slideClassName: tabSlideClassName, swipeHandlers: tabSwipeHandlers } =
+    useTabSwipe({
+      activeTab,
+      isTablet: isMdViewport,
+      enabled: !isXlViewport,
+      swipeEnabled: !isXlViewport && !userGuideOpen,
+      onSelectTab: handleSelectTab,
+    });
+
   if (authLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
@@ -455,7 +465,7 @@ function AppContent() {
   const userEmail = activeUserEmail;
 
   return (
-    <div className="min-h-dvh bg-slate-50 pb-28 md:pb-12 dark:bg-slate-950">
+    <div className="min-h-dvh overflow-x-clip bg-slate-50 pb-28 md:pb-12 dark:bg-slate-950">
       <Header
         userEmail={userEmail}
         isDemoMode={isDemoMode}
@@ -586,6 +596,11 @@ function AppContent() {
               expenseCount={filteredExpenses.length}
             />
 
+            <div
+              {...tabSwipeHandlers}
+              data-testid="tab-swipe-panel"
+              className={`space-y-5 ${tabSlideClassName}`}
+            >
             <div
               data-tour="summary-cards"
               className={
@@ -871,6 +886,7 @@ function AppContent() {
                 deletingBudgetId={settingsMutations.deletingBudgetId}
                 deletingIncomeId={incomeMutations.deletingIncomeId}
               />
+            </div>
             </div>
           </>
         )}
