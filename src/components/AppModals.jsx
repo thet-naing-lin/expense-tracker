@@ -42,6 +42,10 @@ const AccountDataModal = lazyNamed(
   () => import('./AccountDataModal.jsx'),
   'AccountDataModal'
 );
+const UsageAnalyticsModal = lazyNamed(
+  () => import('./UsageAnalyticsModal.jsx'),
+  'UsageAnalyticsModal'
+);
 
 /**
  * Renders all eager and lazy-loaded workspace modals with preserved Suspense
@@ -53,6 +57,8 @@ export function AppModals({
   derived,
   mutations,
   userEmail,
+  theme = 'light',
+  isAnalyticsAdmin = false,
   showToast,
 }) {
   const {
@@ -92,6 +98,8 @@ export function AppModals({
     exportModalTab,
     accountModalOpen,
     setAccountModalOpen,
+    analyticsModalOpen,
+    setAnalyticsModalOpen,
     incomeModalOpen,
     setIncomeModalOpen,
     editingIncome,
@@ -415,6 +423,14 @@ export function AppModals({
             changingPassword={changingPassword}
             clearing={clearingData}
             deleting={deletingAccount}
+          />
+        )}
+
+        {isAnalyticsAdmin && analyticsModalOpen && (
+          <UsageAnalyticsModal
+            isOpen={analyticsModalOpen}
+            isDark={theme === 'dark'}
+            onClose={() => setAnalyticsModalOpen(false)}
           />
         )}
       </Suspense>

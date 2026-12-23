@@ -1040,8 +1040,8 @@ create index if not exists usage_events_type_path_created_idx
 alter table public.usage_events enable row level security;
 
 -- Insert-only policy for both pre-login (/auth, Demo) and signed-in sessions.
--- No SELECT/UPDATE/DELETE policies are granted so only the Supabase Dashboard
--- (postgres / service role) can inspect usage events.
+-- No UPDATE/DELETE policies are granted; SELECT is restricted strictly to the
+-- app owner account below.
 drop policy if exists "usage_events_insert_anonymous" on public.usage_events;
 create policy "usage_events_insert_anonymous"
   on public.usage_events
@@ -1058,3 +1058,22 @@ create policy "usage_events_insert_anonymous"
     and (viewport_width is null or viewport_width between 0 and 16384)
     and (referrer_host is null or char_length(referrer_host) <= 120)
   );
+
+drop policy if exists "usage_events_select_admin" on public.usage_events;
+create policy "usage_events_select_admin"
+  on public.usage_events
+  for select
+  to authenticated
+  using ((select auth.uid()) = '2ccd6e04-1b7c-4138-bc0c-3ff9326ca09f'::uuid);
+
+create or replace function public.is_usage_analytics_admin()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select (select auth.uid()) = '2ccd6e04-1b7c-4138-bc0c-3ff9326ca09f'::uuid;
+$$;
+
+revoke all on function public.is_usage_analytics_admin() from public, anon;
+grant execute on function public.is_usage_analytics_admin() to authenticated;

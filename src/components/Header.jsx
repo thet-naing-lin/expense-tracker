@@ -38,6 +38,7 @@ export function Header({
   onOpenImport,
   onOpenUserGuide,
   onOpenAccount,
+  onOpenAnalytics,
   onOpenAddExpense,
   onRefresh,
   isRefreshing,
@@ -265,6 +266,7 @@ export function Header({
             isDemoMode={isDemoMode}
             onOpenUserGuide={onOpenUserGuide}
             onOpenAccount={onOpenAccount}
+            onOpenAnalytics={onOpenAnalytics}
             onSignOut={onSignOut}
           />
 
@@ -310,6 +312,7 @@ export function Header({
         onRefresh={onRefresh}
         onOpenUserGuide={onOpenUserGuide}
         onOpenAccount={onOpenAccount}
+        onOpenAnalytics={onOpenAnalytics}
         onSignOut={onSignOut}
       />
     </header>

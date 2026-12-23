@@ -49,6 +49,7 @@ import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
 import { trackEvent, trackPageview } from './lib/analytics.js';
+import { checkIsAnalyticsAdmin } from './lib/usageAnalytics.js';
 import {
   markUserGuideSeen,
   persistUserGuideSeenToServer,
@@ -101,6 +102,7 @@ function AppContent() {
     useAnalyticsViewportMatch();
   const [theme, setTheme] = useState(getInitialTheme);
   const [userGuideOpen, setUserGuideOpen] = useState(false);
+  const [isAnalyticsAdmin, setIsAnalyticsAdmin] = useState(false);
   const autoTriggeredGuideUserRef = useRef(null);
   const filters = useWorkspaceFilters();
   const {
@@ -251,6 +253,7 @@ function AppContent() {
     setExportModalOpen,
     setExportModalTab,
     setAccountModalOpen,
+    setAnalyticsModalOpen,
     setIncomeModalOpen,
     setEditingIncome,
     setGoldTxModalOpen,
@@ -440,6 +443,26 @@ function AppContent() {
     onSelectTab: handleSelectTab,
   });
 
+  // Ask Supabase whether the signed-in account is the analytics admin.
+  useEffect(() => {
+    if (!activeUserId || isDemoMode || !isOnline) {
+      setIsAnalyticsAdmin(false);
+      setAnalyticsModalOpen(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    checkIsAnalyticsAdmin().then((allowed) => {
+      if (!cancelled) {
+        setIsAnalyticsAdmin(allowed);
+        if (!allowed) setAnalyticsModalOpen(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeUserId, isDemoMode, isOnline, setAnalyticsModalOpen]);
+
   // Track SPA virtual pageviews (auth screen and active workspace tab).
   useEffect(() => {
     if (authLoading) return;
@@ -499,6 +522,8 @@ function AppContent() {
     >
       <Header
         userEmail={userEmail}
+        theme={theme}
+        isAnalyticsAdmin={isAnalyticsAdmin}
         isDemoMode={isDemoMode}
         isOnline={isOnline}
         pendingSyncCount={pendingSyncCount}
@@ -522,6 +547,9 @@ function AppContent() {
         }}
         onOpenUserGuide={handleOpenUserGuide}
         onOpenAccount={() => setAccountModalOpen(true)}
+        onOpenAnalytics={
+          isAnalyticsAdmin ? () => setAnalyticsModalOpen(true) : undefined
+        }
         onOpenAddExpense={() => handleOpenAddModal()}
         onRefresh={() => loadAccountData(activeUserId, { silent: true })}
         isRefreshing={isRefreshing}
@@ -942,6 +970,8 @@ function AppContent() {
           ...accountMutations,
         }}
         userEmail={userEmail}
+        theme={theme}
+        isAnalyticsAdmin={isAnalyticsAdmin}
         showToast={showToast}
       />
 

@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import {
+  BarChart3,
   BookOpen,
   ChevronRight,
   Download,
@@ -34,6 +35,7 @@ export function MobileNavDrawer({
   onRefresh,
   onOpenUserGuide,
   onOpenAccount,
+  onOpenAnalytics,
   onSignOut,
 }) {
   const { language, setLanguage, t } = useI18n();
@@ -232,6 +234,27 @@ export function MobileNavDrawer({
                   aria-hidden="true"
                 />
                 <span>{t('accountDataBtn')}</span>
+              </span>
+              <ChevronRight
+                className="h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
+            </button>
+          )}
+
+          {onOpenAnalytics && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => onRunAction(onOpenAnalytics)}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
+            >
+              <span className="flex items-center gap-2.5">
+                <BarChart3
+                  className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                <span>Usage Analytics</span>
               </span>
               <ChevronRight
                 className="h-4 w-4 text-slate-400"
