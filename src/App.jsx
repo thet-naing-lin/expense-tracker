@@ -48,6 +48,7 @@ import {
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
+import { trackEvent, trackPageview } from './lib/analytics.js';
 import {
   markUserGuideSeen,
   persistUserGuideSeenToServer,
@@ -154,7 +155,11 @@ function AppContent() {
   }, [theme]);
 
   const handleToggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      trackEvent(`theme/${next}`, `Theme: ${next}`);
+      return next;
+    });
   }, []);
 
   const workspace = useAuthAndSync({
@@ -405,6 +410,7 @@ function AppContent() {
   ]);
 
   const handleOpenUserGuide = useCallback(() => {
+    trackEvent('user-guide-opened', 'User Guide Opened');
     setUserGuideOpen(true);
   }, []);
 
@@ -433,6 +439,24 @@ function AppContent() {
     swipeEnabled: !isXlViewport && !userGuideOpen,
     onSelectTab: handleSelectTab,
   });
+
+  // Track SPA virtual pageviews (auth screen and active workspace tab).
+  useEffect(() => {
+    if (authLoading) return;
+    if ((!activeUserId && !isDemoMode) || passwordRecoveryMode) {
+      trackPageview(
+        passwordRecoveryMode ? '/auth/recovery' : '/auth',
+        passwordRecoveryMode ? 'Password Recovery' : 'Sign In'
+      );
+      return;
+    }
+    if (dataLoading) return;
+    const prefix = isDemoMode ? '/demo' : '';
+    trackPageview(
+      `${prefix}/tab/${activeTab}`,
+      `${isDemoMode ? 'Demo - ' : ''}Tab: ${activeTab}`
+    );
+  }, [authLoading, activeUserId, isDemoMode, passwordRecoveryMode, dataLoading, activeTab]);
 
   if (authLoading) {
     return (

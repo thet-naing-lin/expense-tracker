@@ -6,6 +6,7 @@ import {
   sumBudgetEntriesInPeriod,
 } from '../lib/expenses.js';
 import { generateUuid } from '../lib/offlineDb.js';
+import { trackEvent } from '../lib/analytics.js';
 import {
   computeUpdatedBudgetSettings,
   getBudgetEntriesForTopUp,
@@ -63,6 +64,7 @@ export function useSettingsAndBudgetMutations({
 
   async function handleChangeDisplayCurrency(nextCurrency) {
     setDisplayCurrency(nextCurrency);
+    trackEvent(`currency/${nextCurrency}`, `Currency: ${nextCurrency}`);
 
     if (isDemoMode) {
       showToast(t('toastCurrencySwitched', { currency: nextCurrency }));
@@ -100,6 +102,7 @@ export function useSettingsAndBudgetMutations({
       if (isDemoMode) {
         setExchangeRates(nextRates);
         setCurrencyModalOpen(false);
+        trackEvent('settings/exchange-rates-saved', 'Exchange Rates Saved');
         showToast(t('toastRatesUpdatedDemo'));
         return;
       }
@@ -109,6 +112,7 @@ export function useSettingsAndBudgetMutations({
         ['exchange_rates']
       );
       setCurrencyModalOpen(false);
+      trackEvent('settings/exchange-rates-saved', 'Exchange Rates Saved');
       notifyMutationOutcome({
         synced,
         conflicts,
@@ -132,6 +136,7 @@ export function useSettingsAndBudgetMutations({
         setMonthlySavingsGoal(monthly_savings_goal);
         setMonthlySavingsGoalCurrency(monthly_savings_goal_currency);
         setMonthlyGoalModalOpen(false);
+        trackEvent('settings/monthly-goal-saved', 'Monthly Goal Saved');
         showToast(
           monthly_savings_goal > 0
             ? t('toastMonthlyGoalUpdated')
@@ -148,6 +153,7 @@ export function useSettingsAndBudgetMutations({
         ['monthly_savings_goal', 'monthly_savings_goal_currency']
       );
       setMonthlyGoalModalOpen(false);
+      trackEvent('settings/monthly-goal-saved', 'Monthly Goal Saved');
       notifyMutationOutcome({
         synced,
         conflicts,
@@ -207,6 +213,7 @@ export function useSettingsAndBudgetMutations({
           setMonthlyBudgetWeekRange(null);
           setMonthlyBudgetInitialEntryId(null);
         }
+        trackEvent(`budget/${actionType}`, `Budget: ${actionType}`);
         showToast(t(toastKey));
         return;
       }
@@ -231,6 +238,7 @@ export function useSettingsAndBudgetMutations({
         setMonthlyBudgetWeekRange(null);
         setMonthlyBudgetInitialEntryId(null);
       }
+      trackEvent(`budget/${actionType}`, `Budget: ${actionType}`);
       notifyMutationOutcome({
         synced,
         conflicts,
@@ -453,6 +461,7 @@ export function useSettingsAndBudgetMutations({
             setSelectedCategory(newName);
           }
         }
+        trackEvent('settings/categories-saved', 'Custom Categories Saved');
         showToast(t('toastCategoriesUpdated'));
         return;
       }
@@ -494,6 +503,7 @@ export function useSettingsAndBudgetMutations({
           ],
           fromServerSettings: true,
         });
+        trackEvent('settings/categories-saved', 'Custom Categories Saved');
         notifyMutationOutcome({
           synced,
           conflicts,
@@ -509,6 +519,7 @@ export function useSettingsAndBudgetMutations({
         { custom_categories: nextCategories },
         ['custom_categories']
       );
+      trackEvent('settings/categories-saved', 'Custom Categories Saved');
       notifyMutationOutcome({
         synced,
         conflicts,

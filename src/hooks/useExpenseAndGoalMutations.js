@@ -9,6 +9,7 @@ import {
   resolveTargetBudgetCycleForDate,
 } from '../lib/expenses.js';
 import { generateUuid } from '../lib/offlineDb.js';
+import { trackEvent } from '../lib/analytics.js';
 import {
   computeUpdatedBudgetSettings,
   findLinkedBudgetEntryId,
@@ -74,6 +75,7 @@ export function useExpenseAndGoalMutations({
           setSavingsGoals((prev) =>
             prev.map((g) => (g.id === editingGoal.id ? { ...g, ...clean } : g))
           );
+          trackEvent('savings-goal/updated', 'Savings Goal Updated');
           showToast(t('toastGoalUpdated'));
         } else {
           const created = {
@@ -83,6 +85,7 @@ export function useExpenseAndGoalMutations({
             created_at: now,
           };
           setSavingsGoals((prev) => [...prev, created]);
+          trackEvent('savings-goal/created', 'Savings Goal Created');
           showToast(t('toastGoalCreated'));
         }
         setGoalModalOpen(false);
@@ -126,6 +129,10 @@ export function useExpenseAndGoalMutations({
 
       setGoalModalOpen(false);
       setEditingGoal(null);
+      trackEvent(
+        editingGoal ? 'savings-goal/updated' : 'savings-goal/created',
+        editingGoal ? 'Savings Goal Updated' : 'Savings Goal Created'
+      );
       notifyMutationOutcome({
         synced,
         conflicts,
@@ -164,6 +171,7 @@ export function useExpenseAndGoalMutations({
           )
         );
         showToast(t('toastGoalDeleted'));
+        trackEvent('savings-goal/deleted', 'Savings Goal Deleted');
         return;
       }
 
@@ -201,6 +209,7 @@ export function useExpenseAndGoalMutations({
         ],
       });
 
+      trackEvent('savings-goal/deleted', 'Savings Goal Deleted');
       notifyMutationOutcome({
         synced,
         successMessage: t('toastGoalDeletedPreserved'),
@@ -506,6 +515,7 @@ export function useExpenseAndGoalMutations({
           if (incomeChanged) {
             setIncomes(sortIncomesNewestFirst(nextIncomes));
           }
+          trackEvent('expense/updated', 'Expense Updated');
           showToast(t('toastEntryUpdated'));
         } else {
           const created = {
@@ -537,6 +547,18 @@ export function useExpenseAndGoalMutations({
               )
             );
           }
+          trackEvent(
+            clean.category === 'Savings'
+              ? clean.savings_type === 'withdrawal'
+                ? 'savings/withdrawal-created'
+                : 'savings/deposit-created'
+              : 'expense/created',
+            clean.category === 'Savings'
+              ? clean.savings_type === 'withdrawal'
+                ? 'Savings Withdrawal Created'
+                : 'Savings Deposit Created'
+              : 'Expense Created'
+          );
           showToast(
             clean.category === 'Savings'
               ? clean.savings_type === 'withdrawal'
@@ -686,6 +708,16 @@ export function useExpenseAndGoalMutations({
       setExpenseModalOpen(false);
       setEditingExpense(null);
       setPresetExpenseDraft(null);
+      trackEvent(
+        editingExpense
+          ? 'expense/updated'
+          : clean.category === 'Savings'
+            ? clean.savings_type === 'withdrawal'
+              ? 'savings/withdrawal-created'
+              : 'savings/deposit-created'
+            : 'expense/created',
+        editingExpense ? 'Expense Updated' : 'Expense Created'
+      );
 
       notifyMutationOutcome({
         synced,
@@ -749,6 +781,7 @@ export function useExpenseAndGoalMutations({
           );
         }
         showToast(t('toastEntryDeleted'));
+        trackEvent('expense/deleted', 'Expense Deleted');
         return;
       }
 
@@ -845,6 +878,7 @@ export function useExpenseAndGoalMutations({
         fromServerSettings: budgetUpdated,
       });
 
+      trackEvent('expense/deleted', 'Expense Deleted');
       notifyMutationOutcome({
         synced,
         successMessage: t('toastEntryDeleted'),

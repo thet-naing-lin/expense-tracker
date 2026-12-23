@@ -11,6 +11,7 @@ import {
   sortGoldTransactionsNewestFirst,
 } from '../lib/gold.js';
 import { generateUuid } from '../lib/offlineDb.js';
+import { trackEvent } from '../lib/analytics.js';
 import {
   sortExpensesNewestFirst,
   sortIncomesNewestFirst,
@@ -292,6 +293,10 @@ export function useGoldMutations({
         setGoldTransactions(nextGoldTransactions);
         setGoldTxModalOpen(false);
         setEditingGoldTx(null);
+        trackEvent(
+          editingGoldTx ? 'gold/updated' : `gold/${clean.tx_type}-created`,
+          editingGoldTx ? 'Gold Transaction Updated' : `Gold ${clean.tx_type}`
+        );
         showToast(
           editingGoldTx ? t('toastGoldUpdated') : t('toastGoldCreated')
         );
@@ -323,6 +328,10 @@ export function useGoldMutations({
 
       setGoldTxModalOpen(false);
       setEditingGoldTx(null);
+      trackEvent(
+        editingGoldTx ? 'gold/updated' : `gold/${clean.tx_type}-created`,
+        editingGoldTx ? 'Gold Transaction Updated' : `Gold ${clean.tx_type}`
+      );
       notifyMutationOutcome({
         synced,
         conflicts,
@@ -361,6 +370,7 @@ export function useGoldMutations({
             );
           }
           showToast(t('toastGoldDeleted'));
+          trackEvent('gold/deleted', 'Gold Transaction Deleted');
           return;
         }
 
@@ -416,6 +426,7 @@ export function useGoldMutations({
           ops: queuedOps,
         });
 
+        trackEvent('gold/deleted', 'Gold Transaction Deleted');
         notifyMutationOutcome({
           synced,
           successMessage: t('toastGoldDeleted'),
@@ -438,6 +449,7 @@ export function useGoldMutations({
       if (isDemoMode) {
         setGoldSettings(normalized);
         setGoldSettingsModalOpen(false);
+        trackEvent('gold/settings-saved', 'Gold Settings Saved');
         showToast(t('toastGoldSettingsSaved'));
         return;
       }
@@ -447,6 +459,7 @@ export function useGoldMutations({
         ['gold_settings']
       );
       setGoldSettingsModalOpen(false);
+      trackEvent('gold/settings-saved', 'Gold Settings Saved');
       notifyMutationOutcome({
         synced,
         conflicts,

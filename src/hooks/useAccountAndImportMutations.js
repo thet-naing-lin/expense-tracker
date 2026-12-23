@@ -39,6 +39,7 @@ import {
 } from '../lib/workspaceUtils.js';
 import { buildImportExecutionPlan } from './importExecutor.js';
 import { notifyMutationOutcome } from './mutationHelpers.js';
+import { trackEvent } from '../lib/analytics.js';
 
 export function useAccountAndImportMutations({
   workspace,
@@ -205,6 +206,7 @@ export function useAccountAndImportMutations({
           }
         }
         setExportModalOpen(false);
+        trackEvent('data/imported', 'Data Imported');
         showToast(t('toastImportedRecords', { count: toastCount }));
         return;
       }
@@ -246,6 +248,7 @@ export function useAccountAndImportMutations({
       });
 
       setExportModalOpen(false);
+      trackEvent('data/imported', 'Data Imported');
       notifyMutationOutcome({
         synced,
         successMessage: t('toastImportedRecords', { count: toastCount }),
@@ -280,6 +283,7 @@ export function useAccountAndImportMutations({
         }
         onResetFilters?.();
         setAccountModalOpen(false);
+        trackEvent('data/cleared', 'Data Cleared');
         showToast(t('toastDataCleared'));
         return;
       }
@@ -326,6 +330,7 @@ export function useAccountAndImportMutations({
       await saveCachedSnapshot(activeUserId, nextSnapshot);
       onResetFilters?.();
       setAccountModalOpen(false);
+      trackEvent('data/cleared', 'Data Cleared');
       showToast(t('toastDataCleared'));
     } finally {
       setClearingData(false);
@@ -358,6 +363,7 @@ export function useAccountAndImportMutations({
     setSpendingBudgetEntries(demoSettings.spending_budget_entries || []);
     onResetFilters?.(getCurrentYearMonth());
     setAccountModalOpen(false);
+    trackEvent('demo/restored', 'Demo Data Restored');
     showToast(t('toastDemoRestored'));
   }
 
@@ -404,6 +410,7 @@ export function useAccountAndImportMutations({
       setSession(null);
       resetAccountState();
       onResetFilters?.();
+      trackEvent('account/deleted', 'Account Deleted');
       showToast(t('toastAccountDeleted'));
     } finally {
       setDeletingAccount(false);

@@ -11,6 +11,7 @@ import {
   createInitialDemoSettings,
 } from '../lib/demoData.js';
 import { DEFAULT_BUDGET_CONFIG } from '../lib/expenseService.js';
+import { trackEvent } from '../lib/analytics.js';
 import { getCurrentYearMonth } from '../lib/expenses.js';
 import {
   DEFAULT_GOLD_SETTINGS,
@@ -350,17 +351,20 @@ export function useAuthAndSync({
     setSpendingBudgetEntries(demoSettings.spending_budget_entries || []);
     onEnterDemoReset?.(getCurrentYearMonth());
     setSchemaNeedsUpdate(false);
+    trackEvent('demo-entered', 'Entered Demo Mode');
     showToast(t('toastDemoActive'));
   }
 
   async function handleSignOut() {
     if (isDemoMode) {
+      trackEvent('demo-exited', 'Exited Demo Mode');
       setIsDemoMode(false);
       resetAccountState();
       onSignOutReset?.(getCurrentYearMonth());
       return;
     }
 
+    trackEvent('sign-out', 'Signed Out');
     setOfflineSession(null);
     await clearOfflineSession();
     if (supabase && isNavigatorOnline()) {
