@@ -18,7 +18,7 @@ import {
   checkIsAnalyticsAdmin,
   getRangeStartDate,
   summarizeUsageEvents,
-} from '../lib/usageAnalytics.js';
+} from '../lib/usageStats.js';
 
 describe('usageAnalytics helper', () => {
   it('checks admin access safely via Supabase RPC', async () => {

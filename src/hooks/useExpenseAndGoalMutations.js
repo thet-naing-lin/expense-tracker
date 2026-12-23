@@ -9,7 +9,7 @@ import {
   resolveTargetBudgetCycleForDate,
 } from '../lib/expenses.js';
 import { generateUuid } from '../lib/offlineDb.js';
-import { trackEvent } from '../lib/analytics.js';
+import { trackEvent } from '../lib/usageTracker.js';
 import {
   computeUpdatedBudgetSettings,
   findLinkedBudgetEntryId,

@@ -43,7 +43,7 @@ const AccountDataModal = lazyNamed(
   'AccountDataModal'
 );
 const UsageAnalyticsModal = lazyNamed(
-  () => import('./UsageAnalyticsModal.jsx'),
+  () => import('./UsageStatsModal.jsx'),
   'UsageAnalyticsModal'
 );
 

@@ -48,8 +48,8 @@ import {
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
-import { trackEvent, trackPageview } from './lib/analytics.js';
-import { checkIsAnalyticsAdmin } from './lib/usageAnalytics.js';
+import { trackEvent, trackPageview } from './lib/usageTracker.js';
+import { checkIsAnalyticsAdmin } from './lib/usageStats.js';
 import {
   markUserGuideSeen,
   persistUserGuideSeenToServer,

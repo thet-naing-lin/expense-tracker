@@ -11,7 +11,7 @@ import {
   createInitialDemoSettings,
 } from '../lib/demoData.js';
 import { DEFAULT_BUDGET_CONFIG } from '../lib/expenseService.js';
-import { trackEvent } from '../lib/analytics.js';
+import { trackEvent } from '../lib/usageTracker.js';
 import { getCurrentYearMonth } from '../lib/expenses.js';
 import {
   DEFAULT_GOLD_SETTINGS,

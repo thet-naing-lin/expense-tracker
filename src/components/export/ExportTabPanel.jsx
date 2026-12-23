@@ -6,7 +6,7 @@ import {
   getTodayLocalDate,
   triggerFileDownload,
 } from '../../lib/expenses.js';
-import { trackEvent } from '../../lib/analytics.js';
+import { trackEvent } from '../../lib/usageTracker.js';
 import { useI18n } from '../../lib/I18nContext.jsx';
 
 /**

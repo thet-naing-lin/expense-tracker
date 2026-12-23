@@ -15,7 +15,7 @@ import {
   TRANSLATIONS,
   VALID_LANGUAGE_CODES,
 } from './i18n.js';
-import { trackEvent } from './analytics.js';
+import { trackEvent } from './usageTracker.js';
 
 function createTranslator(language) {
   const dict = TRANSLATIONS[language] || TRANSLATIONS.en;

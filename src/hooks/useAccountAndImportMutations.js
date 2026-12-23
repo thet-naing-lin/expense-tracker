@@ -39,7 +39,7 @@ import {
 } from '../lib/workspaceUtils.js';
 import { buildImportExecutionPlan } from './importExecutor.js';
 import { notifyMutationOutcome } from './mutationHelpers.js';
-import { trackEvent } from '../lib/analytics.js';
+import { trackEvent } from '../lib/usageTracker.js';
 
 export function useAccountAndImportMutations({
   workspace,

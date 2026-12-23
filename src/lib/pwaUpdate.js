@@ -1,4 +1,4 @@
-import { trackEvent } from './analytics.js';
+import { trackEvent } from './usageTracker.js';
 
 const listeners = new Set();
 let state = { needRefresh: false, applyUpdate: null };

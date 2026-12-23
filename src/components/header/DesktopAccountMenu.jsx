@@ -135,7 +135,7 @@ export function DesktopAccountMenu({
               >
                 <span className="flex items-center gap-2.5">
                   <BarChart3
-                    className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                    className="h-4 w-4 text-slate-400"
                     aria-hidden="true"
                   />
                   <span>Usage Analytics</span>

@@ -5,7 +5,7 @@ import './index.css';
 import App from './App.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { notifyPwaUpdateAvailable } from './lib/pwaUpdate.js';
-import { initAnalytics } from './lib/analytics.js';
+import { initAnalytics } from './lib/usageTracker.js';
 
 initAnalytics();
 

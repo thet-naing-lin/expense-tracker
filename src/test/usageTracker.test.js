@@ -21,7 +21,7 @@ import {
   isTrackingDisabled,
   trackEvent,
   trackPageview,
-} from '../lib/analytics.js';
+} from '../lib/usageTracker.js';
 
 describe('analytics (Supabase usage_events)', () => {
   const originalLocation = window.location;
