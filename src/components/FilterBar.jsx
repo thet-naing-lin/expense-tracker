@@ -215,11 +215,11 @@ export function FilterBar({
                           type="button"
                           onClick={() => onSelectSavingsSource(opt.value)}
                           aria-pressed={active}
-                          className={`rounded-md px-2 py-0.5 text-xs font-semibold transition ${
+                          className={`rounded-[4px] px-2 py-0.5 text-xs font-semibold transition ${
                             active
                               ? opt.value === 'extra'
-                                ? 'bg-violet-600 text-white shadow-xs'
-                                : 'bg-white text-cyan-900 shadow-xs dark:bg-slate-900 dark:text-cyan-200'
+                                ? 'bg-violet-600 text-white dark:bg-violet-500'
+                                : 'bg-cyan-700 text-white dark:bg-cyan-500 dark:text-slate-950'
                               : 'text-cyan-800/80 hover:text-cyan-950 dark:text-cyan-300/80 dark:hover:text-cyan-100'
                           }`}
                         >
@@ -237,7 +237,7 @@ export function FilterBar({
                     type="button"
                     onClick={onClearDate}
                     aria-label={t('clearDayFilterLabel')}
-                    className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 ring-1 ring-orange-200 transition hover:bg-orange-100 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800/60 dark:hover:bg-orange-950"
+                    className="inline-flex items-center gap-1 rounded-[4px] border border-slate-300 bg-slate-100 px-2 py-0.5 font-semibold text-slate-800 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <span>
                       {t('dayFilterChip', {

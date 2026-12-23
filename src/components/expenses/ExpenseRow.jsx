@@ -383,6 +383,7 @@ function ExpenseActionButtons({
 
 /**
  * Mobile card representation of an expense, budget top-up, savings entry, or income split row.
+ * Styled to match the flat 4px paper-ledger aesthetic while avoiding horizontal overflow on phones.
  */
 export function ExpenseMobileCard({
   expense,
@@ -405,9 +406,9 @@ export function ExpenseMobileCard({
   } = deriveRowDisplay(expense, displayCurrency, exchangeRates);
 
   return (
-    <article className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+    <article className="rounded-[4px] border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <CategoryIconBox
             category={expense.category}
             customCategories={customCategories}
@@ -420,7 +421,7 @@ export function ExpenseMobileCard({
             </p>
             <time
               dateTime={expense.expense_date}
-              className="block text-xs font-medium text-slate-500 dark:text-slate-400"
+              className="block font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400"
             >
               {formatExpenseDate(expense.expense_date, locale)}
             </time>
@@ -428,11 +429,11 @@ export function ExpenseMobileCard({
         </div>
 
         <div className="shrink-0 text-right">
-          <p className={`tabular-nums text-base font-bold ${amountColorClass}`}>
+          <p className={`tabular-nums text-sm font-semibold sm:text-base ${amountColorClass}`}>
             {primaryAmountText}
           </p>
           {isConverted && (
-            <p className="tabular-nums mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <p className="tabular-nums mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {t('origPrefix')} {originalAmountText}
             </p>
           )}
@@ -447,7 +448,7 @@ export function ExpenseMobileCard({
             linkedIncome={linkedIncome}
             t={t}
           />
-          <p className="break-words text-sm text-slate-600 dark:text-slate-300">
+          <p className="break-words text-xs text-slate-700 sm:text-sm dark:text-slate-300">
             {expense.note || (
               <span className="italic text-slate-400 dark:text-slate-500">
                 {t('noNote')}
@@ -457,13 +458,13 @@ export function ExpenseMobileCard({
         </div>
       )}
       {!isBudget && !isIncomeSplit && !isSavings && !expense.note && (
-        <p className="mt-2 text-sm italic text-slate-400 dark:text-slate-500">
+        <p className="mt-2 text-xs italic text-slate-400 sm:text-sm dark:text-slate-500">
           {t('noNote')}
         </p>
       )}
 
-      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
-        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+        <span className="rounded-[4px] border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
           {t('savedInCurrency', { currency: expense.currency })}
         </span>
         <ExpenseActionButtons expense={expense} {...actionProps} />
@@ -494,11 +495,11 @@ export function ExpenseDesktopRow({
   } = deriveRowDisplay(expense, displayCurrency, exchangeRates);
 
   return (
-    <tr className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
-      <td className="whitespace-nowrap px-3.5 py-3.5 font-medium text-slate-700 lg:px-5 dark:text-slate-300">
+    <tr className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
+      <td className="whitespace-nowrap px-3.5 py-3 font-mono text-xs font-medium text-slate-700 lg:px-5 dark:text-slate-300">
         {formatExpenseDate(expense.expense_date, locale)}
       </td>
-      <td className="min-w-[140px] max-w-[240px] px-3 py-3.5 lg:px-4">
+      <td className="min-w-[140px] max-w-[240px] px-3 py-3 lg:px-4">
         <CategoryBadge
           category={expense.category}
           customCategories={customCategories}
@@ -512,7 +513,7 @@ export function ExpenseDesktopRow({
           t={t}
         />
       </td>
-      <td className="max-w-xs px-3 py-3.5 text-slate-600 lg:px-4 dark:text-slate-300">
+      <td className="max-w-xs px-3 py-3 text-slate-700 lg:px-4 dark:text-slate-300">
         <span className="line-clamp-2 break-words">
           {expense.note || (
             <span className="italic text-slate-400 dark:text-slate-500">
@@ -521,15 +522,15 @@ export function ExpenseDesktopRow({
           )}
         </span>
       </td>
-      <td className="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-medium text-slate-600 lg:px-4 dark:text-slate-400">
+      <td className="tabular-nums whitespace-nowrap px-3 py-3 text-right text-xs font-medium text-slate-500 lg:px-4 dark:text-slate-400">
         {originalAmountText}
       </td>
       <td
-        className={`tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-bold lg:px-4 ${amountColorClass}`}
+        className={`tabular-nums whitespace-nowrap px-3 py-3 text-right font-semibold lg:px-4 ${amountColorClass}`}
       >
         {primaryAmountText}
       </td>
-      <td className="whitespace-nowrap px-3.5 py-3.5 text-right lg:px-5">
+      <td className="whitespace-nowrap px-3.5 py-3 text-right lg:px-5">
         <ExpenseActionButtons expense={expense} {...actionProps} />
       </td>
     </tr>

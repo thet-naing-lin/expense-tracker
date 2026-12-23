@@ -61,23 +61,23 @@ export const INCOME_SOURCE_TRANSLATION_KEYS = {
 };
 
 export const SAVINGS_GOAL_COLORS = [
-  '#06b6d4',
-  '#10b981',
-  '#3b82f6',
-  '#8b5cf6',
-  '#f59e0b',
-  '#ec4899',
+  '#26656a',
+  '#2f6f4e',
+  '#365f8a',
+  '#6e4b7a',
+  '#9a6b1a',
+  '#b45a28',
 ];
 
 export const CUSTOM_CATEGORY_COLORS = [
-  '#ec4899',
-  '#8b5cf6',
-  '#14b8a6',
-  '#eab308',
-  '#6366f1',
-  '#84cc16',
-  '#f43f5e',
-  '#0ea5e9',
+  '#b45a28',
+  '#6e4b7a',
+  '#26656a',
+  '#9a6b1a',
+  '#4b5882',
+  '#2f6f4e',
+  '#b3412f',
+  '#365f8a',
 ];
 
 export const CUSTOM_CATEGORY_ICONS = [
@@ -161,7 +161,7 @@ export function getKnownCategoryNames(customCategories = [], expenses = []) {
 export const CATEGORY_META = {
   Food: {
     label: 'Food',
-    color: '#f97316',
+    color: '#b45a28',
     bgClass: 'bg-orange-50 dark:bg-orange-950/50',
     textClass: 'text-orange-700 dark:text-orange-300',
     borderClass: 'border-orange-200 dark:border-orange-800/60',
@@ -169,7 +169,7 @@ export const CATEGORY_META = {
   },
   Transport: {
     label: 'Transport',
-    color: '#3b82f6',
+    color: '#365f8a',
     bgClass: 'bg-blue-50 dark:bg-blue-950/50',
     textClass: 'text-blue-700 dark:text-blue-300',
     borderClass: 'border-blue-200 dark:border-blue-800/60',
@@ -177,7 +177,7 @@ export const CATEGORY_META = {
   },
   Bills: {
     label: 'Bills',
-    color: '#ef4444',
+    color: '#b3412f',
     bgClass: 'bg-rose-50 dark:bg-rose-950/50',
     textClass: 'text-rose-700 dark:text-rose-300',
     borderClass: 'border-rose-200 dark:border-rose-800/60',
@@ -185,7 +185,7 @@ export const CATEGORY_META = {
   },
   Shopping: {
     label: 'Shopping',
-    color: '#a855f7',
+    color: '#6e4b7a',
     bgClass: 'bg-purple-50 dark:bg-purple-950/50',
     textClass: 'text-purple-700 dark:text-purple-300',
     borderClass: 'border-purple-200 dark:border-purple-800/60',
@@ -193,7 +193,7 @@ export const CATEGORY_META = {
   },
   Health: {
     label: 'Health',
-    color: '#10b981',
+    color: '#2f6f4e',
     bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
     textClass: 'text-emerald-700 dark:text-emerald-300',
     borderClass: 'border-emerald-200 dark:border-emerald-800/60',
@@ -201,7 +201,7 @@ export const CATEGORY_META = {
   },
   Savings: {
     label: 'Savings',
-    color: '#06b6d4',
+    color: '#26656a',
     bgClass: 'bg-cyan-50 dark:bg-cyan-950/50',
     textClass: 'text-cyan-700 dark:text-cyan-300',
     borderClass: 'border-cyan-200 dark:border-cyan-800/60',
@@ -209,7 +209,7 @@ export const CATEGORY_META = {
   },
   Other: {
     label: 'Other',
-    color: '#64748b',
+    color: '#66625a',
     bgClass: 'bg-slate-100 dark:bg-slate-800',
     textClass: 'text-slate-700 dark:text-slate-300',
     borderClass: 'border-slate-200 dark:border-slate-700',

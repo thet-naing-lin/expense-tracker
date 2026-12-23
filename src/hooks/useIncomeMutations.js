@@ -5,6 +5,7 @@ import {
 } from '../lib/expenseService.js';
 import { resolveTargetBudgetCycleForDate } from '../lib/expenses.js';
 import { generateUuid } from '../lib/offlineDb.js';
+import { trackEvent } from '../lib/analytics.js';
 import {
   computeUpdatedBudgetSettings,
   getBudgetEntriesForTopUp,
@@ -278,6 +279,14 @@ export function useIncomeMutations({
         }
         const hasSplit =
           cleanIncome.saved_amount > 0 || cleanIncome.spending_amount > 0;
+        trackEvent(
+          editingIncome
+            ? 'income/updated'
+            : hasSplit
+              ? 'income/created-split'
+              : 'income/created',
+          editingIncome ? 'Income Updated' : 'Income Created'
+        );
         showToast(
           editingIncome
             ? t('toastIncomeUpdated')
@@ -348,6 +357,14 @@ export function useIncomeMutations({
 
       const hasSplit =
         cleanIncome.saved_amount > 0 || cleanIncome.spending_amount > 0;
+      trackEvent(
+        editingIncome
+          ? 'income/updated'
+          : hasSplit
+            ? 'income/created-split'
+            : 'income/created',
+        editingIncome ? 'Income Updated' : 'Income Created'
+      );
       notifyMutationOutcome({
         synced,
         conflicts,
@@ -402,6 +419,7 @@ export function useIncomeMutations({
             budgetOverrides.monthly_spending_budget_currency
           );
         }
+        trackEvent('income/deleted', 'Income Deleted');
         showToast(t('toastIncomeDeleted'));
         return;
       }
@@ -481,6 +499,7 @@ export function useIncomeMutations({
         fromServerSettings: budgetUpdated,
       });
 
+      trackEvent('income/deleted', 'Income Deleted');
       notifyMutationOutcome({
         synced,
         successMessage: t('toastIncomeDeleted'),

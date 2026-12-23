@@ -6,6 +6,7 @@ import {
   getTodayLocalDate,
   triggerFileDownload,
 } from '../../lib/expenses.js';
+import { trackEvent } from '../../lib/analytics.js';
 import { useI18n } from '../../lib/I18nContext.jsx';
 
 /**
@@ -73,6 +74,7 @@ export function ExportTabPanel({
         `expenses-${scope}-${dateStamp}.csv`,
         'text/csv;charset=utf-8;'
       );
+      trackEvent(`export/csv-${scope}`, `Export CSV (${scope})`);
       onExported(t('toastExportedCsv', { count: exportedRowCount }));
     } else {
       if (!canExportJson) return;
@@ -96,6 +98,7 @@ export function ExportTabPanel({
         `expenses-${scope}-${dateStamp}.json`,
         'application/json;charset=utf-8;'
       );
+      trackEvent(`export/json-${scope}`, `Export JSON (${scope})`);
       onExported(t('toastExportedJson', { count: targetExpenses.length }));
     }
     onClose();

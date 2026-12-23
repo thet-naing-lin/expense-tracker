@@ -1,3 +1,5 @@
+import { trackEvent } from './analytics.js';
+
 const listeners = new Set();
 let state = { needRefresh: false, applyUpdate: null };
 
@@ -31,6 +33,7 @@ export function dismissPwaUpdate() {
  * Trigger the waiting service worker to skip waiting and reload the page.
  */
 export function applyPwaUpdate() {
+  trackEvent('pwa-update-applied', 'PWA Update Applied');
   const fn = state.applyUpdate;
   state = { ...state, needRefresh: false };
   emit();

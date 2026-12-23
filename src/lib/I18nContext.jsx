@@ -15,6 +15,7 @@ import {
   TRANSLATIONS,
   VALID_LANGUAGE_CODES,
 } from './i18n.js';
+import { trackEvent } from './analytics.js';
 
 function createTranslator(language) {
   const dict = TRANSLATIONS[language] || TRANSLATIONS.en;
@@ -65,7 +66,12 @@ export function I18nProvider({ children }) {
 
   const setLanguage = useCallback((nextLang) => {
     if (VALID_LANGUAGE_CODES.has(nextLang)) {
-      setLanguageState(nextLang);
+      setLanguageState((prev) => {
+        if (prev !== nextLang) {
+          trackEvent(`lang/${nextLang}`, `Language: ${nextLang}`);
+        }
+        return nextLang;
+      });
     }
   }, []);
 

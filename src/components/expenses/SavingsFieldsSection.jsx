@@ -109,7 +109,7 @@ export function SavingsFieldsSection({
               onClick={() => onSelectSavingsType('withdrawal')}
               className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
                 savingsType === 'withdrawal'
-                  ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
+                  ? 'border-amber-600 bg-amber-600 text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
@@ -137,7 +137,7 @@ export function SavingsFieldsSection({
               onClick={() => onChangeSavingsSource('monthly')}
               className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
                 savingsSource === 'monthly'
-                  ? 'border-cyan-700 bg-cyan-700 text-white shadow-xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
+                  ? 'border-cyan-700 bg-cyan-700 text-white dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
@@ -152,7 +152,7 @@ export function SavingsFieldsSection({
               onClick={() => onChangeSavingsSource('extra')}
               className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition ${
                 savingsSource === 'extra'
-                  ? 'border-violet-600 bg-violet-600 text-white shadow-xs dark:border-violet-500 dark:bg-violet-500 dark:text-white'
+                  ? 'border-violet-600 bg-violet-600 text-white dark:border-violet-500 dark:bg-violet-500 dark:text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >

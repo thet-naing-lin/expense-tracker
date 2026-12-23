@@ -38,18 +38,18 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
   return (
     <nav
       aria-label={t('tabletViewSectionsAria')}
-      className="hidden items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs md:flex xl:hidden dark:border-slate-800 dark:bg-slate-900"
+      className="hidden items-center justify-between gap-2 rounded-[4px] border border-slate-200 bg-white p-1 md:flex xl:hidden dark:border-slate-800 dark:bg-slate-900"
     >
-      <div className="relative grid w-full grid-cols-5 gap-1.5">
+      <div className="relative grid w-full grid-cols-5 gap-1">
         <span
           aria-hidden="true"
           data-testid="tablet-tab-indicator"
           data-active-index={activeIndex}
-          className="tablet-tab-indicator pointer-events-none absolute top-0 bottom-0 left-0 z-0 rounded-xl bg-slate-900 shadow-xs dark:bg-emerald-500/20 dark:ring-1 dark:ring-emerald-500/40"
+          className="tablet-tab-indicator pointer-events-none absolute top-0 bottom-0 left-0 z-0 rounded-[4px] bg-emerald-600 dark:bg-emerald-500/20 dark:ring-1 dark:ring-emerald-500/40"
           style={{
-            width: 'calc((100% - 1.5rem) / 5)',
+            width: 'calc((100% - 1rem) / 5)',
             transform:
-              'translate3d(calc((var(--tab-active-index) + var(--tab-drag-progress, 0)) * (100% + 0.375rem)), 0, 0)',
+              'translate3d(calc((var(--tab-active-index) + var(--tab-drag-progress, 0)) * (100% + 0.25rem)), 0, 0)',
             '--tab-active-index': activeIndex,
           }}
         />
@@ -62,17 +62,17 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
               type="button"
               onClick={() => onSelectTab(tab.id)}
               aria-pressed={isActive}
-              className={`relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-xs font-semibold transition-colors lg:gap-2 lg:px-3 lg:text-sm ${
+              className={`relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 py-2 text-xs font-semibold transition-colors lg:gap-2 lg:px-3 lg:text-sm ${
                 isActive
                   ? 'text-white dark:text-emerald-300'
-                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{tab.label}</span>
               {typeof tab.badge === 'number' && (
                 <span
-                  className={`tabular-nums rounded-full px-1.5 py-0.5 text-[11px] font-bold transition-colors ${
+                  className={`tabular-nums rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold transition-colors ${
                     isActive
                       ? 'bg-white/20 text-white dark:bg-emerald-500/30 dark:text-emerald-200'
                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
@@ -111,7 +111,7 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
   return (
     <nav
       aria-label={t('mobileNavigationAria')}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/90 bg-white/95 px-1.5 pt-1.5 backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-slate-900/95"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white px-2 pt-1.5 md:hidden dark:border-slate-800 dark:bg-slate-900"
       style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >
       <div className="relative mx-auto grid max-w-md grid-cols-5 items-center gap-0.5">
@@ -127,7 +127,7 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
             '--mobile-active-col': activeCol,
           }}
         >
-          <span className="h-7 w-9 rounded-full bg-slate-900/10 dark:bg-emerald-500/20" />
+          <span className="h-7 w-9 rounded-[4px] bg-emerald-50 ring-1 ring-emerald-600/20 dark:bg-emerald-500/20 dark:ring-emerald-500/30" />
         </span>
         {items.map((item) => {
           if (item.type === 'add') {
@@ -139,10 +139,10 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
                     data-tour="add-expense-mobile"
                     onClick={onOpenAdd}
                     aria-label={t('addExpense')}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-md shadow-slate-900/20 transition active:scale-95 hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:shadow-emerald-950/40 dark:hover:bg-emerald-400"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] bg-emerald-600 text-white transition active:scale-95 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
                   >
                     <Plus
-                      className="h-5 w-5 text-emerald-400 dark:text-slate-950"
+                      className="h-5 w-5"
                       aria-hidden="true"
                     />
                   </button>
@@ -159,16 +159,16 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
               type="button"
               onClick={() => onSelectTab(item.id)}
               aria-pressed={isActive}
-              className={`relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors active:scale-95 sm:text-[11px] ${
+              className={`relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-[4px] py-1.5 text-[10px] font-semibold transition-colors active:scale-95 sm:text-[11px] ${
                 isActive
-                  ? 'text-slate-900 dark:text-emerald-400'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <span
-                className={`flex h-7 w-9 items-center justify-center rounded-full transition-colors ${
+                className={`flex h-7 w-9 items-center justify-center rounded-[4px] transition-colors ${
                   isActive
-                    ? 'text-slate-900 dark:text-emerald-300'
+                    ? 'text-emerald-700 dark:text-emerald-300'
                     : ''
                 }`}
               >

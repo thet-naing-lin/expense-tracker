@@ -131,7 +131,7 @@ export function AuthView({
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 via-white to-slate-100 px-4 py-8 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 py-8 dark:bg-slate-950">
       <div className="absolute top-4 right-4 flex items-center gap-2 sm:top-6 sm:right-6">
         <LanguageSelect variant="pill" />
         {onToggleTheme && <ThemeToggle theme={theme} onToggle={onToggleTheme} />}
@@ -139,8 +139,8 @@ export function AuthView({
 
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md shadow-slate-900/15 dark:bg-slate-800 dark:ring-1 dark:ring-slate-700">
-            <Wallet className="h-7 w-7 text-emerald-400" aria-hidden="true" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] border border-emerald-600/25 bg-emerald-50 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <Wallet className="h-6 w-6" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t('appName')}
@@ -390,7 +390,7 @@ export function AuthView({
             <button
               type="submit"
               disabled={loading || !isSupabaseConfigured}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+              className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               {loading && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
