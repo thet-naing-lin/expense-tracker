@@ -1005,3 +1005,56 @@ create policy "gold_transactions_delete_own"
   for delete
   to authenticated
   using ((select auth.uid()) = user_id);
+
+-- ============================================================================
+-- Anonymous Usage Analytics (insert-only, no PII / financial data)
+-- ============================================================================
+create table if not exists public.usage_events (
+  id uuid primary key default gen_random_uuid(),
+  event_type text not null check (event_type in ('pageview', 'event')),
+  path text not null check (
+    char_length(path) between 1 and 120
+    and path ~ '^/?[a-zA-Z0-9/_:-]+$'
+  ),
+  title text check (title is null or char_length(title) <= 120),
+  session_id text not null check (
+    char_length(session_id) between 8 and 64
+    and session_id ~ '^[a-zA-Z0-9-]+$'
+  ),
+  is_demo boolean not null default false,
+  locale text check (locale is null or char_length(locale) <= 16),
+  viewport_width integer check (
+    viewport_width is null
+    or (viewport_width between 0 and 16384)
+  ),
+  referrer_host text check (referrer_host is null or char_length(referrer_host) <= 120),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists usage_events_created_at_idx
+  on public.usage_events (created_at desc);
+
+create index if not exists usage_events_type_path_created_idx
+  on public.usage_events (event_type, path, created_at desc);
+
+alter table public.usage_events enable row level security;
+
+-- Insert-only policy for both pre-login (/auth, Demo) and signed-in sessions.
+-- No SELECT/UPDATE/DELETE policies are granted so only the Supabase Dashboard
+-- (postgres / service role) can inspect usage events.
+drop policy if exists "usage_events_insert_anonymous" on public.usage_events;
+create policy "usage_events_insert_anonymous"
+  on public.usage_events
+  for insert
+  to anon, authenticated
+  with check (
+    event_type in ('pageview', 'event')
+    and char_length(path) between 1 and 120
+    and path ~ '^/?[a-zA-Z0-9/_:-]+$'
+    and (title is null or char_length(title) <= 120)
+    and char_length(session_id) between 8 and 64
+    and session_id ~ '^[a-zA-Z0-9-]+$'
+    and (locale is null or char_length(locale) <= 16)
+    and (viewport_width is null or viewport_width between 0 and 16384)
+    and (referrer_host is null or char_length(referrer_host) <= 120)
+  );

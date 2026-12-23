@@ -1,20 +1,19 @@
+import { isSupabaseConfigured, supabase } from './supabaseClient.js';
+
 const SKIP_STORAGE_KEY = 'skipgc';
 const SKIP_VALUE = 't';
-const SCRIPT_ID = 'goatcounter-script';
-const SCRIPT_SRC = 'https://gc.zgo.at/count.js';
-const MAX_QUEUE_SIZE = 30;
-const VALID_CODE_RE = /^[a-z0-9-]+$/i;
+const SESSION_STORAGE_KEY = 'ledgerflow-analytics-sid';
+const TABLE_NAME = 'usage_events';
+const MAX_PATH_LEN = 120;
+const MAX_TITLE_LEN = 120;
+const MAX_LOCALE_LEN = 16;
+const MAX_REFERRER_LEN = 120;
+const MAX_VIEWPORT_WIDTH = 16384;
 
 let initialized = false;
-let scriptFailed = false;
+let tableMissing = false;
 let lastTrackedPath = null;
-let pendingQueue = [];
-let activeCode = '';
-
-function getEnvCode() {
-  const raw = import.meta.env?.VITE_GOATCOUNTER_CODE;
-  return typeof raw === 'string' ? raw.trim() : '';
-}
+let cachedSessionId = null;
 
 function readSkipFlag() {
   try {
@@ -54,68 +53,130 @@ function isLocalHostname(hostname) {
   );
 }
 
+function generateSessionId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `sid-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function getSessionId() {
+  if (cachedSessionId) return cachedSessionId;
+  try {
+    const existing = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (existing && /^[a-zA-Z0-9-]{8,64}$/.test(existing)) {
+      cachedSessionId = existing;
+      return cachedSessionId;
+    }
+    const created = generateSessionId();
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, created);
+    cachedSessionId = created;
+    return cachedSessionId;
+  } catch {
+    cachedSessionId = generateSessionId();
+    return cachedSessionId;
+  }
+}
+
+function getReferrerHost() {
+  try {
+    const raw = document.referrer;
+    if (!raw) return null;
+    const refUrl = new URL(raw);
+    if (refUrl.hostname === window.location.hostname) return null;
+    return refUrl.hostname.slice(0, MAX_REFERRER_LEN) || null;
+  } catch {
+    return null;
+  }
+}
+
+function getLocale() {
+  try {
+    const raw = document.documentElement?.lang || navigator.language || '';
+    const cleaned = raw.trim().slice(0, MAX_LOCALE_LEN);
+    return cleaned || null;
+  } catch {
+    return null;
+  }
+}
+
+function getViewportWidth() {
+  try {
+    const width = Math.round(Number(window.innerWidth));
+    if (!Number.isFinite(width) || width < 0) return null;
+    return Math.min(width, MAX_VIEWPORT_WIDTH);
+  } catch {
+    return null;
+  }
+}
+
+function sanitizePath(raw, { leadingSlash = true } = {}) {
+  const cleaned = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9/_:-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/\/{2,}/g, '/');
+  if (!cleaned) return '';
+  const withPrefix = leadingSlash && !cleaned.startsWith('/') ? `/${cleaned}` : cleaned;
+  return withPrefix.slice(0, MAX_PATH_LEN);
+}
+
+function sanitizeTitle(raw, fallback) {
+  const value = typeof raw === 'string' && raw.trim() ? raw.trim() : fallback;
+  return value ? value.slice(0, MAX_TITLE_LEN) : null;
+}
+
 /**
- * Returns true when analytics should not run (missing code, opt-out flag,
+ * Returns true when analytics should not run (Supabase unconfigured, opt-out flag,
  * local development host, or non-browser environment).
  */
 export function isTrackingDisabled() {
   if (typeof window === 'undefined') return true;
-  if (!activeCode && !VALID_CODE_RE.test(getEnvCode())) return true;
+  if (!isSupabaseConfigured || !supabase) return true;
   if (import.meta.env?.DEV) return true;
   if (isLocalHostname(window.location?.hostname)) return true;
   if (readSkipFlag()) return true;
   return false;
 }
 
-function sendPayload(payload) {
-  try {
-    if (typeof window !== 'undefined' && typeof window.goatcounter?.count === 'function') {
-      window.goatcounter.count(payload);
-      return true;
-    }
-  } catch {
-    // Never let analytics errors affect the app.
-  }
-  return false;
+function isMissingTableError(error) {
+  const code = error?.code;
+  return code === '42P01' || code === 'PGRST205';
 }
 
-function flushQueue() {
-  if (pendingQueue.length === 0) return;
-  const batch = pendingQueue;
-  pendingQueue = [];
-  for (const payload of batch) {
-    sendPayload(payload);
-  }
-}
-
-function dispatch(payload) {
-  if (!initialized || scriptFailed || isTrackingDisabled()) return;
+function sendRow(row) {
+  if (!initialized || tableMissing || isTrackingDisabled()) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-  if (sendPayload(payload)) return;
-
-  if (pendingQueue.length < MAX_QUEUE_SIZE) {
-    pendingQueue.push(payload);
+  try {
+    const promise = supabase.from(TABLE_NAME).insert(row);
+    if (promise && typeof promise.then === 'function') {
+      promise
+        .then((result) => {
+          if (result?.error && isMissingTableError(result.error)) {
+            tableMissing = true;
+          }
+        })
+        .catch(() => {
+          // Never let analytics errors disrupt the app.
+        });
+    }
+  } catch {
+    // Never let analytics errors disrupt the app.
   }
 }
 
 /**
- * Initialize GoatCounter analytics once on app startup.
- * Safe to call offline, in tests, when blocked by ad blockers, or without a code configured.
+ * Initialize first-party Supabase usage analytics once on app startup.
+ * Safe to call offline, in tests, or before the usage_events table exists.
  */
-export function initAnalytics(options = {}) {
+export function initAnalytics() {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return false;
   }
 
   applyUrlOptOutToggle();
-
-  const code = (options.code ?? getEnvCode()).trim();
-  if (!VALID_CODE_RE.test(code)) {
-    return false;
-  }
-
-  activeCode = code;
 
   if (isTrackingDisabled()) {
     return false;
@@ -126,30 +187,7 @@ export function initAnalytics(options = {}) {
   }
 
   initialized = true;
-  scriptFailed = false;
-
-  // Disable automatic initial pageview so our SPA controls virtual paths cleanly.
-  window.goatcounter = {
-    ...(window.goatcounter || {}),
-    no_onload: true,
-    allow_local: false,
-  };
-
-  if (!document.getElementById(SCRIPT_ID)) {
-    const script = document.createElement('script');
-    script.id = SCRIPT_ID;
-    script.async = true;
-    script.src = SCRIPT_SRC;
-    script.setAttribute('data-goatcounter', `https://${code}.goatcounter.com/count`);
-    script.onload = () => {
-      flushQueue();
-    };
-    script.onerror = () => {
-      scriptFailed = true;
-      pendingQueue = [];
-    };
-    document.head.appendChild(script);
-  }
+  tableMissing = false;
 
   window.addEventListener('appinstalled', () => {
     trackEvent('pwa-installed', 'PWA Installed');
@@ -163,15 +201,21 @@ export function initAnalytics(options = {}) {
  */
 export function trackPageview(path, title) {
   if (!path || typeof path !== 'string') return;
-  if (!initialized || scriptFailed || isTrackingDisabled()) return;
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  if (normalizedPath === lastTrackedPath) return;
+  if (!initialized || tableMissing || isTrackingDisabled()) return;
+
+  const normalizedPath = sanitizePath(path, { leadingSlash: true });
+  if (!normalizedPath || normalizedPath === lastTrackedPath) return;
   lastTrackedPath = normalizedPath;
 
-  dispatch({
+  sendRow({
+    event_type: 'pageview',
     path: normalizedPath,
-    title: title || normalizedPath,
-    event: false,
+    title: sanitizeTitle(title, normalizedPath),
+    session_id: getSessionId(),
+    is_demo: normalizedPath.startsWith('/demo/'),
+    locale: getLocale(),
+    viewport_width: getViewportWidth(),
+    referrer_host: getReferrerHost(),
   });
 }
 
@@ -180,13 +224,21 @@ export function trackPageview(path, title) {
  */
 export function trackEvent(name, title) {
   if (!name || typeof name !== 'string') return;
-  const safeName = name.trim().toLowerCase().replace(/[^a-z0-9:/_-]+/g, '-');
-  if (!safeName) return;
+  if (!initialized || tableMissing || isTrackingDisabled()) return;
 
-  dispatch({
-    path: `event/${safeName}`,
-    title: title || safeName,
-    event: true,
+  const safeName = sanitizePath(name, { leadingSlash: false }).replace(/^\/+/, '');
+  if (!safeName) return;
+  const eventPath = `event/${safeName}`.slice(0, MAX_PATH_LEN);
+
+  sendRow({
+    event_type: 'event',
+    path: eventPath,
+    title: sanitizeTitle(title, safeName),
+    session_id: getSessionId(),
+    is_demo: Boolean(lastTrackedPath?.startsWith('/demo/')),
+    locale: getLocale(),
+    viewport_width: getViewportWidth(),
+    referrer_host: getReferrerHost(),
   });
 }
 
@@ -195,8 +247,7 @@ export function trackEvent(name, title) {
  */
 export function __resetAnalyticsForTests() {
   initialized = false;
-  scriptFailed = false;
+  tableMissing = false;
   lastTrackedPath = null;
-  pendingQueue = [];
-  activeCode = '';
+  cachedSessionId = null;
 }
