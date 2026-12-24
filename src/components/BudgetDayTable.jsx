@@ -200,6 +200,13 @@ function BudgetDayRow({
                 })}
               </span>
             )}
+            {day.addedBudget < 0 && (
+              <span className="tabular-nums whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                {t('budgetDecreasedBadge', {
+                  amount: formatMoney(Math.abs(day.addedBudget), displayCurrency),
+                })}
+              </span>
+            )}
           </div>
         </td>
         <td className="tabular-nums order-3 col-span-1 min-w-0 text-[11px] font-medium text-slate-700 sm:order-none sm:table-cell sm:px-3 sm:py-2 sm:text-right sm:text-xs sm:whitespace-nowrap dark:text-slate-300">

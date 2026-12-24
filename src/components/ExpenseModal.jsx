@@ -24,6 +24,8 @@ export function ExpenseModal({
   presetDraft,
   savingsGoals = [],
   goalsSummary = null,
+  budgetBreakdown = null,
+  budgetEntries = [],
   incomes = [],
   expenses = [],
   customCategories = [],
@@ -51,6 +53,7 @@ export function ExpenseModal({
   const [depositIncomeSource, setDepositIncomeSource] = useState('Pocket Money');
   const [depositIncomeTotal, setDepositIncomeTotal] = useState('');
   const [depositLinkedIncomeId, setDepositLinkedIncomeId] = useState('');
+  const [alsoDeductFromBudget, setAlsoDeductFromBudget] = useState(false);
   const [savingsSourceTouched, setSavingsSourceTouched] = useState(false);
   const [expenseDate, setExpenseDate] = useState(getTodayLocalDate());
   const [note, setNote] = useState('');
@@ -76,6 +79,7 @@ export function ExpenseModal({
     setDepositIncomeSource('Pocket Money');
     setDepositIncomeTotal('');
     setDepositLinkedIncomeId('');
+    setAlsoDeductFromBudget(false);
     setSavingsSourceTouched(false);
     if (editingExpense) {
       setAmount(String(editingExpense.amount));
@@ -143,6 +147,16 @@ export function ExpenseModal({
     ? incomes.find((inc) => inc.linked_savings_expense_id === editingExpense.id) ||
       null
     : null;
+  const hasLinkedBudgetDeduction = Boolean(
+    editingExpense &&
+      editingExpense.category === 'Savings' &&
+      editingExpense.savings_type !== 'withdrawal' &&
+      budgetEntries.some(
+        (entry) =>
+          entry.id === `budget-sav-${editingExpense.id}` &&
+          Number(entry.amount) < 0
+      )
+  );
   const selectedExistingIncome =
     eligibleIncomes.find((inc) => inc.id === depositLinkedIncomeId) || null;
   const spendingCategories = selectableCategories.filter(
@@ -198,6 +212,9 @@ export function ExpenseModal({
 
   function handleChangeDepositIncomeMode(nextMode) {
     setDepositIncomeMode(nextMode);
+    if (nextMode !== 'none') {
+      setAlsoDeductFromBudget(false);
+    }
     setError('');
     if (nextMode === 'existing_income' && eligibleIncomes.length > 0) {
       const currentValid = eligibleIncomes.some(
@@ -265,6 +282,26 @@ export function ExpenseModal({
     withdrawAmountInDisplay > 0 &&
     selectedPotBalance !== null &&
     withdrawAmountInDisplay > selectedPotBalance + 0.01;
+  const activeBudgetTotal = budgetBreakdown?.hasBudget
+    ? Number(budgetBreakdown.totalBudget || 0)
+    : 0;
+  const activeBudgetRemaining = budgetBreakdown?.hasBudget
+    ? Number(budgetBreakdown.remaining || 0)
+    : 0;
+  const deductAmountInDisplay =
+    isNewSavingsDeposit &&
+    depositIncomeMode === 'none' &&
+    alsoDeductFromBudget &&
+    Number.isFinite(numericAmount) &&
+    numericAmount > 0
+      ? convertAmount(numericAmount, currency, displayCurrency, exchangeRates)
+      : 0;
+  const exceedsTotalBudget =
+    isNewSavingsDeposit &&
+    depositIncomeMode === 'none' &&
+    alsoDeductFromBudget &&
+    deductAmountInDisplay > 0 &&
+    deductAmountInDisplay > activeBudgetTotal + 0.01;
 
   async function handleFormSubmit(e) {
     e.preventDefault();
@@ -341,6 +378,20 @@ export function ExpenseModal({
       }
     }
 
+    if (
+      isNewSavingsDeposit &&
+      depositIncomeMode === 'none' &&
+      alsoDeductFromBudget &&
+      exceedsTotalBudget
+    ) {
+      setError(
+        t('deductExceedsTotalBudgetError', {
+          available: formatMoney(Math.max(0, activeBudgetTotal), displayCurrency),
+        })
+      );
+      return;
+    }
+
     const parsedIncomeTotal =
       isNewSavingsDeposit &&
       depositIncomeMode === 'new_income' &&
@@ -368,6 +419,11 @@ export function ExpenseModal({
                   ? selectedExistingIncome?.id || null
                   : null,
             }
+          : {}),
+        ...(isNewSavingsDeposit &&
+        depositIncomeMode === 'none' &&
+        alsoDeductFromBudget
+          ? { alsoDeductFromBudget: true }
           : {}),
         ...(isNewSavingsWithdrawal
           ? {
@@ -633,6 +689,17 @@ export function ExpenseModal({
               depositNumericAmount={numericAmount}
               depositCurrency={currency}
               linkedIncome={linkedIncome}
+              hasLinkedBudgetDeduction={hasLinkedBudgetDeduction}
+              alsoDeductFromBudget={alsoDeductFromBudget}
+              onChangeAlsoDeductFromBudget={(checked) => {
+                setAlsoDeductFromBudget(checked);
+                setError('');
+              }}
+              budgetTotal={activeBudgetTotal}
+              budgetRemaining={activeBudgetRemaining}
+              hasActiveBudget={Boolean(budgetBreakdown?.hasBudget)}
+              deductAmountInDisplay={deductAmountInDisplay}
+              exceedsTotalBudget={exceedsTotalBudget}
               isNewSavingsWithdrawal={isNewSavingsWithdrawal}
               alsoRecordExpense={alsoRecordExpense}
               onChangeAlsoRecordExpense={setAlsoRecordExpense}

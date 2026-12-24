@@ -223,12 +223,14 @@ export const my = {
   withdrawalBadge: 'ငွေထုတ်',
   extraSavingBadge: 'အခြားစုငွေ',
   budgetTopUpBadge: 'ထပ်တိုး',
+  budgetDeductedBadge: 'နုတ်ယူ',
   fromIncomeBadge: 'ဝင်ငွေမှ',
   fromSavingsBadge: 'စုငွေမှ',
   incomeSplitBadge: 'ခွဲဝေ',
   splitSavedBadge: ({ amount }) => `စုငွေ: +${amount}`,
   splitBudgetBadge: ({ amount }) => `ဘတ်ဂျက်: +${amount}`,
   fundedBudgetBadge: ({ amount }) => `ဘတ်ဂျက်: +${amount}`,
+  deductedBudgetBadge: ({ amount }) => `ဘတ်ဂျက်: -${amount}`,
 
   editExpenseTitle: 'မှတ်တမ်း ပြင်ဆင်ရန်',
   addSavingsDepositTitle: 'စုငွေ ထည့်သွင်းရန်',
@@ -266,6 +268,21 @@ export const my = {
   withdrawSpendCategoryLabel: 'အသုံးစရိတ် အမျိုးအစား',
   fromSavingsWithdrawalNote: 'စုငွေထုတ်ယူမှုမှ',
   fromSavingsGoalNote: ({ goal }) => `${goal} စုငွေမှ`,
+  toSavingsDepositNote: 'စုငွေထဲ ပြောင်းထည့်မှု',
+  toSavingsGoalNote: ({ goal }) => `${goal} စုငွေထဲသို့`,
+  deductFromBudgetLabel: 'သုံးစွဲမည့် ဘတ်ဂျက်ထဲမှလည်း နုတ်ယူမယ်',
+  deductFromBudgetHint:
+    'အသုံးစရိတ်အဖြစ် မတွက်ဘဲ လက်ရှိ သုံးစွဲဘတ်ဂျက်ထဲမှ ဤစုငွေပမာဏကို လျှော့ပေးပါမယ်။',
+  deductFromBudgetNoBudgetHint:
+    'ဘတ်ဂျက်ထဲမှ နုတ်ယူရန် သုံးစွဲဘတ်ဂျက်ကို အရင်သတ်မှတ်ပါ။',
+  deductFromBudgetPreview: ({ before, after }) =>
+    `ဘတ်ဂျက်: ${before} → ${after}`,
+  deductExceedsRemainingWarning: ({ remaining, over }) =>
+    `လက်ကျန်ဘတ်ဂျက် (${remaining}) ထက် ကျော်လွန်နေပါသည် — ဘတ်ဂျက် ${over} ကျော်သွားပါမယ်။`,
+  deductExceedsTotalBudgetError: ({ available }) =>
+    `စုစုပေါင်း ဘတ်ဂျက် (${available}) ထက် ပို၍ နုတ်ယူ၍ မရပါ။`,
+  depositLinkedBudgetInfo:
+    'ဘတ်ဂျက် နုတ်ယူမှုနှင့် ချိတ်ဆက်ထားပါသည်။ ပမာဏ၊ ရက်စွဲ သို့မဟုတ် ပန်းတိုင် ပြင်ပါက အလိုအလျောက် Sync လုပ်ပေးပါမယ်။',
   depositIncomeLinkLabel: 'ဝင်ငွေနှင့် ချိတ်ဆက်ရန်',
   depositLinkNone: 'သီးသန့် / လက်ရှိငွေ',
   depositLinkNewIncome: 'ဝင်ငွေအသစ်',
@@ -390,6 +407,7 @@ export const my = {
   weekNumberLabel: ({ num }) => `အပတ် ${num}`,
   currentWeekBadge: 'လက်ရှိ',
   budgetIncreasedBadge: ({ amount }) => `+${amount} တိုးပြီး`,
+  budgetDecreasedBadge: ({ amount }) => `-${amount} ဖယ်စု`,
   availableBudgetCol: 'သုံးနိုင်ငွေ',
   spentCol: 'သုံးငွေ',
   remainingCol: 'ကျန်',
@@ -526,6 +544,10 @@ export const my = {
   toastEntryUpdated: 'မှတ်တမ်း ပြင်ဆင်ပြီးပါပြီ။',
   toastDepositAdded: 'စုငွေသွင်းခြင်း ထည့်ပြီးပါပြီ။',
   toastDepositAndIncomeAdded: 'စုငွေသွင်းခြင်းနှင့် ဝင်ငွေမှတ်တမ်း ထည့်ပြီးပါပြီ။',
+  toastDepositAndBudgetDeducted:
+    'စုငွေသွင်းပြီး ဘတ်ဂျက်ထဲမှ နုတ်ယူလိုက်ပါပြီ။',
+  toastDepositAndBudgetDeductedSaved:
+    'စုငွေသိမ်းပြီး ဘတ်ဂျက်ထဲမှ နုတ်ယူလိုက်ပါပြီ။',
   toastDepositLinkedIncomeAdded: 'စုငွေသွင်းခြင်းကို ဝင်ငွေနှင့် ချိတ်ဆက်ထည့်ပြီးပါပြီ။',
   toastWithdrawalAdded: 'စုငွေထုတ်ခြင်း မှတ်တမ်းတင်ပြီးပါပြီ။',
   toastWithdrawalAndExpenseAdded:

@@ -118,7 +118,9 @@ begin
       return false;
     end if;
     if jsonb_typeof(item -> 'amount') <> 'number'
-       or (item ->> 'amount')::numeric <= 0 then
+       or (item ->> 'amount')::numeric = 0
+       or ((item ->> 'amount')::numeric < 0
+           and trim(item ->> 'id') not like 'budget-sav-%') then
       return false;
     end if;
     if jsonb_typeof(item -> 'currency') <> 'string'
@@ -240,7 +242,9 @@ begin
       return false;
     end if;
     if jsonb_typeof(item -> 'amount') <> 'number'
-       or (item ->> 'amount')::numeric <= 0 then
+       or (item ->> 'amount')::numeric = 0
+       or ((item ->> 'amount')::numeric < 0
+           and trim(item ->> 'id') not like 'budget-sav-%') then
       return false;
     end if;
     if jsonb_typeof(item -> 'currency') <> 'string'

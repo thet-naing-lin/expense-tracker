@@ -130,8 +130,10 @@ export function normalizeBudgetEntries(raw) {
 
   for (const item of raw) {
     if (result.length >= 200) break;
+    const rawId = String(item?.id ?? '').trim();
     const amount = Number(item?.amount);
-    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const isSavingsDeduction = rawId.startsWith('budget-sav-') && amount < 0;
+    if (!Number.isFinite(amount) || (amount <= 0 && !isSavingsDeduction)) continue;
     const currency = CURRENCY_CODES.includes(item?.currency)
       ? item.currency
       : DEFAULT_DISPLAY_CURRENCY;
@@ -142,7 +144,6 @@ export function normalizeBudgetEntries(raw) {
         : null;
     if (!entryDate) continue;
 
-    const rawId = String(item?.id ?? '').trim();
     const id = rawId && !seenIds.has(rawId) ? rawId : `budget-${result.length + 1}`;
     seenIds.add(id);
 

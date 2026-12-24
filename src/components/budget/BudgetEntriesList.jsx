@@ -47,8 +47,15 @@ export function BudgetEntriesList({
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <span className="tabular-nums mr-1 font-bold text-emerald-700 dark:text-emerald-400">
-                  +{formatMoney(entry.amount, entry.currency, {
+                <span
+                  className={`tabular-nums mr-1 font-bold ${
+                    Number(entry.amount) < 0
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-emerald-700 dark:text-emerald-400'
+                  }`}
+                >
+                  {Number(entry.amount) < 0 ? '-' : '+'}
+                  {formatMoney(Math.abs(Number(entry.amount)), entry.currency, {
                     preserveDecimals: true,
                   })}
                 </span>

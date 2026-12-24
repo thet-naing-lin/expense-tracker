@@ -285,11 +285,17 @@ export function buildSubmitBudgetPayload({
   });
 
   if (mode === 'add') {
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    const isEditing = Boolean(editingEntryId);
+    const isEditingSavingsDeduction =
+      isEditing &&
+      String(editingEntryId).startsWith('budget-sav-') &&
+      numericAmount < 0;
+    if (
+      !Number.isFinite(numericAmount) ||
+      (numericAmount <= 0 && !isEditingSavingsDeduction)
+    ) {
       return { errorKey: 'topUpAmountError' };
     }
-
-    const isEditing = Boolean(editingEntryId);
     const baseEntries = materializeBudgetEntries(budgetEntries, budgetBreakdown);
     const updatedEntry = {
       id: editingEntryId || generateUuid(),

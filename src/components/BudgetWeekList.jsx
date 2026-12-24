@@ -61,6 +61,16 @@ export function BudgetWeekList({
                     })}
                   </span>
                 )}
+                {week.addedBudget < 0 && (
+                  <span className="tabular-nums rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                    {t('budgetDecreasedBadge', {
+                      amount: formatMoney(
+                        Math.abs(week.addedBudget),
+                        displayCurrency
+                      ),
+                    })}
+                  </span>
+                )}
               </div>
 
               <div className="flex shrink-0 items-center gap-2.5">

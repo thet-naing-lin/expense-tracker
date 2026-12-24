@@ -27,10 +27,16 @@ export function buildBudgetListItems(budgetEntries = []) {
   const items = [];
   for (const entry of budgetEntries) {
     const amount = Number(entry?.amount);
-    if (!entry?.id || !entry?.entry_date || !Number.isFinite(amount) || amount <= 0) {
+    const idStr = String(entry?.id || '');
+    const isSavingsDeduction = idStr.startsWith('budget-sav-') && amount < 0;
+    if (
+      !entry?.id ||
+      !entry?.entry_date ||
+      !Number.isFinite(amount) ||
+      (amount <= 0 && !isSavingsDeduction)
+    ) {
       continue;
     }
-    const idStr = String(entry.id);
     const budgetSource = idStr.startsWith('budget-inc-')
       ? 'income'
       : idStr.startsWith('budget-sav-')
@@ -140,7 +146,6 @@ export function mergeExpenseAndBudgetListItems(
       .filter(
         (exp) =>
           exp?.category === 'Savings' &&
-          exp?.savings_type === 'withdrawal' &&
           budgetById.has(`budget-sav-${exp.id}`)
       )
       .map((exp) => exp.id)
@@ -150,19 +155,27 @@ export function mergeExpenseAndBudgetListItems(
     if (
       !exp ||
       combinedItemsByExpenseId.has(exp.id) ||
-      exp.category !== 'Savings' ||
-      exp.savings_type !== 'withdrawal'
+      exp.category !== 'Savings'
     ) {
       continue;
     }
 
+    const isWithdrawal = exp.savings_type === 'withdrawal';
     let matchedBudget = budgetById.get(`budget-sav-${exp.id}`) || null;
-    if (!matchedBudget) {
+    if (matchedBudget) {
+      const matchesSign = isWithdrawal
+        ? matchedBudget.amount > 0
+        : matchedBudget.amount < 0;
+      if (!matchesSign) {
+        matchedBudget = null;
+      }
+    } else if (isWithdrawal) {
       matchedBudget =
         budgetItems.find(
           (b) =>
             !consumedBudgetIds.has(b.budget_entry_id) &&
             b.budget_entry_id?.startsWith('budget-sav-') &&
+            b.amount > 0 &&
             !claimedSavExpenseIds.has(
               b.budget_entry_id.slice('budget-sav-'.length)
             ) &&
@@ -184,12 +197,21 @@ export function mergeExpenseAndBudgetListItems(
       result.push(combinedItemsByExpenseId.get(exp.id));
     } else if (foldedBudgetByExpenseId.has(exp.id)) {
       const folded = foldedBudgetByExpenseId.get(exp.id);
-      result.push({
-        ...exp,
-        funded_budget_amount: Number(folded.amount || 0),
-        funded_budget_currency: folded.currency || exp.currency,
-        linked_budget_entry_id: folded.budget_entry_id,
-      });
+      if (folded.amount < 0) {
+        result.push({
+          ...exp,
+          deducted_budget_amount: Math.abs(Number(folded.amount || 0)),
+          deducted_budget_currency: folded.currency || exp.currency,
+          linked_budget_entry_id: folded.budget_entry_id,
+        });
+      } else {
+        result.push({
+          ...exp,
+          funded_budget_amount: Number(folded.amount || 0),
+          funded_budget_currency: folded.currency || exp.currency,
+          linked_budget_entry_id: folded.budget_entry_id,
+        });
+      }
     } else {
       result.push(exp);
     }
@@ -714,6 +736,15 @@ export function groupExpensesByDate(expenses, displayCurrency, exchangeRates) {
         group.budgetAddedTotal += convertAmount(
           exp.funded_budget_amount,
           exp.funded_budget_currency || exp.currency,
+          displayCurrency,
+          exchangeRates
+        );
+      }
+      if (Number(exp.deducted_budget_amount) > 0) {
+        group.budgetCount += 1;
+        group.budgetAddedTotal -= convertAmount(
+          exp.deducted_budget_amount,
+          exp.deducted_budget_currency || exp.currency,
           displayCurrency,
           exchangeRates
         );

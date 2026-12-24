@@ -373,7 +373,13 @@ export function MonthlyBudgetModal({
               type="number"
               inputMode="decimal"
               step="any"
-              min="0"
+              min={
+                mode === 'add' &&
+                editingEntryId &&
+                String(editingEntryId).startsWith('budget-sav-')
+                  ? undefined
+                  : '0'
+              }
               autoFocus
               value={amount}
               onChange={(e) => {

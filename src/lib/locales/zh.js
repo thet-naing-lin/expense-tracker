@@ -212,12 +212,14 @@ export const zh = {
   withdrawalBadge: '取出',
   extraSavingBadge: '额外',
   budgetTopUpBadge: '追加',
+  budgetDeductedBadge: '转出',
   fromIncomeBadge: '来自收入',
   fromSavingsBadge: '来自储蓄',
   incomeSplitBadge: '分配',
   splitSavedBadge: ({ amount }) => `储蓄: +${amount}`,
   splitBudgetBadge: ({ amount }) => `预算: +${amount}`,
   fundedBudgetBadge: ({ amount }) => `预算: +${amount}`,
+  deductedBudgetBadge: ({ amount }) => `预算: -${amount}`,
 
   editExpenseTitle: '编辑记录',
   addSavingsDepositTitle: '添加储蓄存入',
@@ -251,6 +253,21 @@ export const zh = {
   withdrawSpendCategoryLabel: '支出分类',
   fromSavingsWithdrawalNote: '来自储蓄取出',
   fromSavingsGoalNote: ({ goal }) => `来自「${goal}」储蓄`,
+  toSavingsDepositNote: '转入储蓄',
+  toSavingsGoalNote: ({ goal }) => `转入「${goal}」储蓄`,
+  deductFromBudgetLabel: '同时从支出预算中扣除',
+  deductFromBudgetHint:
+    '按此次存入金额减少当前支出预算，不会计入日常支出。',
+  deductFromBudgetNoBudgetHint:
+    '请先设置支出预算后再从此扣除。',
+  deductFromBudgetPreview: ({ before, after }) =>
+    `预算: ${before} → ${after}`,
+  deductExceedsRemainingWarning: ({ remaining, over }) =>
+    `超过剩余预算（剩余 ${remaining}）— 预算将超支 ${over}。`,
+  deductExceedsTotalBudgetError: ({ available }) =>
+    `扣除金额不能超过当前支出预算总额（${available}）。`,
+  depositLinkedBudgetInfo:
+    '已关联支出预算扣除记录。修改金额、日期或目标时会自动同步。',
   depositIncomeLinkLabel: '关联收入',
   depositLinkNone: '独立存入 / 现有现金',
   depositLinkNewIncome: '新收入',
@@ -366,6 +383,7 @@ export const zh = {
   weekNumberLabel: ({ num }) => `第 ${num} 周`,
   currentWeekBadge: '本周',
   budgetIncreasedBadge: ({ amount }) => `+${amount} 追加`,
+  budgetDecreasedBadge: ({ amount }) => `-${amount} 转出`,
   availableBudgetCol: '可用',
   spentCol: '支出',
   remainingCol: '剩余',
@@ -493,6 +511,8 @@ export const zh = {
   toastEntryUpdated: '记录已更新。',
   toastDepositAdded: '储蓄存入已添加。',
   toastDepositAndIncomeAdded: '已添加储蓄存入并关联记录收入。',
+  toastDepositAndBudgetDeducted: '已添加储蓄存入并从支出预算中扣除。',
+  toastDepositAndBudgetDeductedSaved: '已保存储蓄存入并从支出预算中扣除。',
   toastDepositLinkedIncomeAdded: '已添加储蓄存入并关联至已有收入。',
   toastWithdrawalAdded: '储蓄取出已记录。',
   toastWithdrawalAndExpenseAdded: '储蓄取出与支出已同时记录。',

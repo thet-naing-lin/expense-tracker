@@ -61,8 +61,8 @@ export function BudgetInlineDayEditor({
                         : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                     }`}
                   >
-                    +
-                    {formatMoney(entry.amount, entry.currency, {
+                    {Number(entry.amount) < 0 ? '-' : '+'}
+                    {formatMoney(Math.abs(Number(entry.amount)), entry.currency, {
                       preserveDecimals: true,
                     })}
                     {entry.note ? ` (${entry.note})` : ''}
@@ -123,7 +123,11 @@ export function BudgetInlineDayEditor({
                 type="number"
                 inputMode="decimal"
                 step="any"
-                min="0"
+                min={
+                  editingEntryId && String(editingEntryId).startsWith('budget-sav-')
+                    ? undefined
+                    : '0'
+                }
                 autoFocus
                 value={draftAmount}
                 onChange={(e) => onChangeAmount(e.target.value)}

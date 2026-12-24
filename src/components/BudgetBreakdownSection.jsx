@@ -86,7 +86,7 @@ export function BudgetBreakdownSection({
 
   const compactDays =
     days.length > 14 && !showAllDays
-      ? days.filter((d) => !d.isFuture || d.addedBudget > 0 || d.spent > 0)
+      ? days.filter((d) => !d.isFuture || d.addedBudget !== 0 || d.spent > 0)
       : days;
   const baseVisibleDays = compactDays.length > 0 ? compactDays : days.slice(0, 7);
   const visibleDays = [...baseVisibleDays].reverse();
@@ -165,7 +165,14 @@ export function BudgetBreakdownSection({
     e.preventDefault();
     setInlineError('');
     const numericAmount = Number(draftAmount);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    const isEditingSavingsDeduction =
+      Boolean(editingEntryId) &&
+      String(editingEntryId).startsWith('budget-sav-') &&
+      numericAmount < 0;
+    if (
+      !Number.isFinite(numericAmount) ||
+      (numericAmount <= 0 && !isEditingSavingsDeduction)
+    ) {
       setInlineError(t('topUpAmountError'));
       return;
     }

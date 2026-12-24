@@ -42,6 +42,14 @@ export function SavingsFieldsSection({
   depositNumericAmount = 0,
   depositCurrency = displayCurrency,
   linkedIncome = null,
+  hasLinkedBudgetDeduction = false,
+  alsoDeductFromBudget = false,
+  onChangeAlsoDeductFromBudget,
+  budgetTotal = 0,
+  budgetRemaining = 0,
+  hasActiveBudget = false,
+  deductAmountInDisplay = 0,
+  exceedsTotalBudget = false,
   isNewSavingsWithdrawal,
   alsoRecordExpense,
   onChangeAlsoRecordExpense,
@@ -231,6 +239,13 @@ export function SavingsFieldsSection({
         </div>
       )}
 
+      {!isNewSavingsDeposit && hasLinkedBudgetDeduction && savingsType === 'deposit' && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-200">
+          <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{t('depositLinkedBudgetInfo')}</span>
+        </div>
+      )}
+
       {isNewSavingsDeposit && (
         <div className="space-y-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
           <div className="flex items-center gap-1.5">
@@ -293,6 +308,83 @@ export function SavingsFieldsSection({
                 ? t('depositLinkExistingIncomeHint')
                 : t('depositLinkNoneHint')}
           </p>
+
+          {depositIncomeMode === 'none' && (
+            <div className="border-t border-emerald-200/70 pt-2.5 dark:border-emerald-800/60">
+              <div className="rounded-lg p-1 transition hover:bg-emerald-100/50 dark:hover:bg-emerald-900/20">
+                <label
+                  htmlFor="deposit-deduct-budget"
+                  className={`flex items-start gap-2.5 ${
+                    hasActiveBudget ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+                  }`}
+                >
+                  <input
+                    id="deposit-deduct-budget"
+                    type="checkbox"
+                    aria-describedby="deposit-deduct-budget-hint"
+                    disabled={!hasActiveBudget}
+                    checked={Boolean(hasActiveBudget && alsoDeductFromBudget)}
+                    onChange={(e) => onChangeAlsoDeductFromBudget?.(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-50 dark:border-emerald-700 dark:bg-slate-800"
+                  />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    {t('deductFromBudgetLabel')}
+                  </span>
+                </label>
+                <p
+                  id="deposit-deduct-budget-hint"
+                  className="pl-6.5 text-[11px] text-slate-600 dark:text-slate-400"
+                >
+                  {hasActiveBudget
+                    ? t('deductFromBudgetHint')
+                    : t('deductFromBudgetNoBudgetHint')}
+                </p>
+              </div>
+
+              {hasActiveBudget &&
+                alsoDeductFromBudget &&
+                deductAmountInDisplay > 0 && (
+                  <div className="mt-1.5 space-y-1 pl-6.5">
+                    {!exceedsTotalBudget ? (
+                      <>
+                        <p className="tabular-nums text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
+                          {t('deductFromBudgetPreview', {
+                            before: formatMoney(budgetTotal, displayCurrency),
+                            after: formatMoney(
+                              Math.max(0, budgetTotal - deductAmountInDisplay),
+                              displayCurrency
+                            ),
+                          })}
+                        </p>
+                        {deductAmountInDisplay > budgetRemaining + 0.01 && (
+                          <p className="tabular-nums text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                            {t('deductExceedsRemainingWarning', {
+                              remaining: formatMoney(
+                                Math.max(0, budgetRemaining),
+                                displayCurrency
+                              ),
+                              over: formatMoney(
+                                deductAmountInDisplay - budgetRemaining,
+                                displayCurrency
+                              ),
+                            })}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="tabular-nums text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                        {t('deductExceedsTotalBudgetError', {
+                          available: formatMoney(
+                            Math.max(0, budgetTotal),
+                            displayCurrency
+                          ),
+                        })}
+                      </p>
+                    )}
+                  </div>
+                )}
+            </div>
+          )}
 
           {depositIncomeMode === 'new_income' && (
             <div className="space-y-2.5 border-t border-emerald-200/70 pt-2.5 dark:border-emerald-800/60">

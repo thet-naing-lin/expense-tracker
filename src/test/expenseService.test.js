@@ -346,6 +346,7 @@ describe('expenseService Supabase layer', () => {
     expect(
       normalizeBudgetEntries([
         { id: 'b2', amount: -5, currency: 'MMK', entry_date: '2026-12-01' },
+        { id: 'budget-sav-exp-1', amount: '-10000', currency: 'MMK', entry_date: '2026-12-02', note: 'To savings' },
         { id: 'b1', amount: '300000', currency: 'MMK', entry_date: '2026-12-01', note: ' Start ' },
       ])
     ).toEqual([
@@ -355,6 +356,14 @@ describe('expenseService Supabase layer', () => {
         currency: 'MMK',
         entry_date: '2026-12-01',
         note: 'Start',
+        created_at: null,
+      },
+      {
+        id: 'budget-sav-exp-1',
+        amount: -10000,
+        currency: 'MMK',
+        entry_date: '2026-12-02',
+        note: 'To savings',
         created_at: null,
       },
     ]);

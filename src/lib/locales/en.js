@@ -234,12 +234,14 @@ export const en = {
   withdrawalBadge: 'Withdrawal',
   extraSavingBadge: 'Extra',
   budgetTopUpBadge: 'Top-Up',
+  budgetDeductedBadge: 'Deducted',
   fromIncomeBadge: 'From Income',
   fromSavingsBadge: 'From Savings',
   incomeSplitBadge: 'Split',
   splitSavedBadge: ({ amount }) => `Saved: +${amount}`,
   splitBudgetBadge: ({ amount }) => `Budget: +${amount}`,
   fundedBudgetBadge: ({ amount }) => `Budget: +${amount}`,
+  deductedBudgetBadge: ({ amount }) => `Budget: -${amount}`,
 
   // Expense Modal
   editExpenseTitle: 'Edit Expense',
@@ -277,6 +279,21 @@ export const en = {
   withdrawSpendCategoryLabel: 'Spending Category',
   fromSavingsWithdrawalNote: 'From savings withdrawal',
   fromSavingsGoalNote: ({ goal }) => `From ${goal} savings`,
+  toSavingsDepositNote: 'To savings deposit',
+  toSavingsGoalNote: ({ goal }) => `To ${goal} savings`,
+  deductFromBudgetLabel: 'Also deduct from Spending Budget',
+  deductFromBudgetHint:
+    'Reduces your active spending budget by this deposit amount without counting it as spending.',
+  deductFromBudgetNoBudgetHint:
+    'Set a spending budget first to deduct from it.',
+  deductFromBudgetPreview: ({ before, after }) =>
+    `Budget: ${before} → ${after}`,
+  deductExceedsRemainingWarning: ({ remaining, over }) =>
+    `Exceeds remaining budget (${remaining} left) — budget will be over by ${over}.`,
+  deductExceedsTotalBudgetError: ({ available }) =>
+    `Cannot deduct more than your spending budget (${available} total).`,
+  depositLinkedBudgetInfo:
+    'Linked to a Spending Budget deduction. Editing amount, date, or goal syncs automatically.',
   depositIncomeLinkLabel: 'Connect to Income',
   depositLinkNone: 'Standalone / Cash',
   depositLinkNewIncome: 'New Income',
@@ -408,6 +425,7 @@ export const en = {
   weekNumberLabel: ({ num }) => `Week ${num}`,
   currentWeekBadge: 'Current',
   budgetIncreasedBadge: ({ amount }) => `+${amount} added`,
+  budgetDecreasedBadge: ({ amount }) => `-${amount} moved`,
   availableBudgetCol: 'Available',
   spentCol: 'Spent',
   remainingCol: 'Left',
@@ -553,6 +571,10 @@ export const en = {
   toastEntryUpdated: 'Entry updated.',
   toastDepositAdded: 'Savings deposit added.',
   toastDepositAndIncomeAdded: 'Savings deposit and linked income added.',
+  toastDepositAndBudgetDeducted:
+    'Savings deposit added and deducted from spending budget.',
+  toastDepositAndBudgetDeductedSaved:
+    'Savings deposit saved and deducted from spending budget.',
   toastDepositLinkedIncomeAdded: 'Savings deposit added and linked to income.',
   toastWithdrawalAdded: 'Savings withdrawal recorded.',
   toastWithdrawalAndExpenseAdded: 'Withdrawal & spending expense recorded.',

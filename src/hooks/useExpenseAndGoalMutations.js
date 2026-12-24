@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { convertAmount, formatMoney } from '../lib/currency.js';
 import {
   sanitizeExpensePayload,
   sanitizeIncomePayload,
@@ -6,7 +7,9 @@ import {
 } from '../lib/expenseService.js';
 import {
   getIncomeUnallocatedAmount,
+  resolveActiveBudgetPeriod,
   resolveTargetBudgetCycleForDate,
+  sumBudgetEntriesInPeriod,
 } from '../lib/expenses.js';
 import { generateUuid } from '../lib/offlineDb.js';
 import { trackEvent } from '../lib/usageTracker.js';
@@ -230,6 +233,7 @@ export function useExpenseAndGoalMutations({
         alsoRecordExpense = false,
         withdrawalExpenseCategory = null,
         alsoAddToBudget = false,
+        alsoDeductFromBudget = false,
         depositIncomeMode = 'none',
         depositIncomeSource = '',
         depositIncomeTotalAmount = null,
@@ -259,6 +263,11 @@ export function useExpenseAndGoalMutations({
         Boolean(withdrawalExpenseCategory) &&
         withdrawalExpenseCategory !== 'Savings';
       const shouldAddToBudget = isNewWithdrawal && Boolean(alsoAddToBudget);
+      const shouldDeductFromBudget =
+        isNewDeposit &&
+        depositIncomeMode === 'none' &&
+        Boolean(alsoDeductFromBudget);
+      const shouldAdjustBudget = shouldAddToBudget || shouldDeductFromBudget;
 
       const goalName = clean.savings_goal_id
         ? savingsGoals.find((g) => g.id === clean.savings_goal_id)?.name || null
@@ -266,6 +275,9 @@ export function useExpenseAndGoalMutations({
       const defaultWithdrawalRefNote = goalName
         ? t('fromSavingsGoalNote', { goal: goalName })
         : t('fromSavingsWithdrawalNote');
+      const defaultDepositRefNote = goalName
+        ? t('toSavingsGoalNote', { goal: goalName })
+        : t('toSavingsDepositNote');
       const linkedSpendNote = (clean.note || defaultWithdrawalRefNote).slice(
         0,
         500
@@ -274,6 +286,11 @@ export function useExpenseAndGoalMutations({
         clean.note
           ? `${defaultWithdrawalRefNote}: ${clean.note}`
           : defaultWithdrawalRefNote
+      ).slice(0, 200);
+      const linkedDepositBudgetNote = (
+        clean.note
+          ? `${defaultDepositRefNote}: ${clean.note}`
+          : defaultDepositRefNote
       ).slice(0, 200);
 
       const linkedSpendPayload = shouldRecordLinkedSpend
@@ -295,7 +312,7 @@ export function useExpenseAndGoalMutations({
         monthlySpendingBudgetCurrency,
         displayCurrency,
         todayDate,
-        shouldMaterializeLegacy: shouldAddToBudget,
+        shouldMaterializeLegacy: shouldAdjustBudget,
       });
       let budgetSettingsOverrides = null;
 
@@ -324,6 +341,80 @@ export function useExpenseAndGoalMutations({
           displayCurrency,
           exchangeRates,
         });
+      } else if (shouldDeductFromBudget) {
+        const targetCycle = resolveTargetBudgetCycleForDate(
+          spendingBudgetConfig,
+          clean.expense_date,
+          todayDate
+        );
+        const activePeriod = resolveActiveBudgetPeriod(
+          spendingBudgetConfig,
+          todayDate,
+          existingBudgetEntries
+            .filter(
+              (item) =>
+                !item?.cycle_id ||
+                (spendingBudgetConfig?.cycle_id &&
+                  item.cycle_id === spendingBudgetConfig.cycle_id)
+            )
+            .map((item) => item.entry_date)
+        );
+        const archivedCycle = targetCycle.isArchived
+          ? (spendingBudgetConfig?.history || []).find(
+              (c) => c.id === targetCycle.cycleId
+            )
+          : null;
+        const cycleStart = archivedCycle?.start_date || activePeriod.startDate;
+        const cycleEnd = archivedCycle?.end_date || activePeriod.endDate;
+        const currentBudgetTotal = sumBudgetEntriesInPeriod(
+          existingBudgetEntries,
+          cycleStart,
+          cycleEnd,
+          displayCurrency,
+          exchangeRates,
+          {
+            cycleId: targetCycle.cycleId,
+            startedAt: archivedCycle
+              ? archivedCycle.started_at || null
+              : spendingBudgetConfig?.started_at || null,
+            closedAt: archivedCycle ? archivedCycle.closed_at || null : null,
+          }
+        );
+        const deductInDisplay = convertAmount(
+          clean.amount,
+          clean.currency,
+          displayCurrency,
+          exchangeRates
+        );
+        if (deductInDisplay > currentBudgetTotal + 0.01) {
+          throw new Error(
+            t('deductExceedsTotalBudgetError', {
+              available: formatMoney(
+                Math.max(0, currentBudgetTotal),
+                displayCurrency
+              ),
+            })
+          );
+        }
+        const nextBudgetEntries = [
+          ...existingBudgetEntries,
+          {
+            id: `budget-sav-${expenseId}`,
+            amount: Number((-clean.amount).toFixed(4)),
+            currency: clean.currency,
+            entry_date: clean.expense_date,
+            note: linkedDepositBudgetNote,
+            created_at: targetCycle.closedAt || now,
+            ...(targetCycle.cycleId ? { cycle_id: targetCycle.cycleId } : {}),
+          },
+        ];
+        budgetSettingsOverrides = computeUpdatedBudgetSettings({
+          nextEntries: nextBudgetEntries,
+          spendingBudgetConfig,
+          todayDate,
+          displayCurrency,
+          exchangeRates,
+        });
       } else if (editingExpense) {
         const allExpensesList = isDemoMode
           ? expenses
@@ -334,16 +425,22 @@ export function useExpenseAndGoalMutations({
           allExpensesList
         );
         if (linkedBudgetId) {
-          const keepsWithdrawal =
-            clean.category === 'Savings' && clean.savings_type === 'withdrawal';
-          const targetCycle = keepsWithdrawal
+          const existingLinkedEntry = existingBudgetEntries.find(
+            (entry) => entry.id === linkedBudgetId
+          );
+          const isLinkedDeduction = Number(existingLinkedEntry?.amount || 0) < 0;
+          const keepsLink = isLinkedDeduction
+            ? clean.category === 'Savings' && clean.savings_type === 'deposit'
+            : clean.category === 'Savings' &&
+              clean.savings_type === 'withdrawal';
+          const targetCycle = keepsLink
             ? resolveTargetBudgetCycleForDate(
                 spendingBudgetConfig,
                 clean.expense_date,
                 todayDate
               )
             : null;
-          const nextBudgetEntries = keepsWithdrawal
+          const nextBudgetEntries = keepsLink
             ? existingBudgetEntries.map((entry) => {
                 if (entry.id !== linkedBudgetId) return entry;
                 const { cycle_id: _prevCycleId, ...rest } = entry;
@@ -351,10 +448,14 @@ export function useExpenseAndGoalMutations({
                   (entry.cycle_id || null) !== (targetCycle.cycleId || null);
                 return {
                   ...rest,
-                  amount: clean.amount,
+                  amount: isLinkedDeduction
+                    ? Number((-clean.amount).toFixed(4))
+                    : clean.amount,
                   currency: clean.currency,
                   entry_date: clean.expense_date,
-                  note: linkedBudgetNote,
+                  note: isLinkedDeduction
+                    ? linkedDepositBudgetNote
+                    : linkedBudgetNote,
                   ...(targetCycle.cycleId
                     ? { cycle_id: targetCycle.cycleId }
                     : {}),
@@ -481,9 +582,13 @@ export function useExpenseAndGoalMutations({
             ? isDemoMode
               ? 'toastDepositLinkedIncomeAdded'
               : 'toastDepositLinkedIncomeSaved'
-            : isDemoMode
-              ? 'toastDepositAdded'
-              : 'toastDepositSaved';
+            : shouldDeductFromBudget
+              ? isDemoMode
+                ? 'toastDepositAndBudgetDeducted'
+                : 'toastDepositAndBudgetDeductedSaved'
+              : isDemoMode
+                ? 'toastDepositAdded'
+                : 'toastDepositSaved';
 
       const withdrawalToastKey =
         shouldRecordLinkedSpend && shouldAddToBudget

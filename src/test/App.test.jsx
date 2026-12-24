@@ -2295,4 +2295,119 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(incomeSection).getByText(/Unallocated \$600\.00/i)
     ).toBeInTheDocument();
   });
+
+  it('deducts a standalone savings deposit from the spending budget, syncs edits, and restores on delete', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /preview local demo/i })
+    );
+
+    // Switch currency to MMK
+    const currencySelect = screen.getByRole('combobox', {
+      name: /display currency/i,
+    });
+    await selectDropdownOption(user, currencySelect, /MMK/);
+
+    // Set active spending budget to 100,000 MMK
+    const budgetSection = document.querySelector('[data-tour="budget-section"]');
+    await user.click(
+      screen.getByRole('button', { name: /edit monthly budget/i })
+    );
+    const budgetModal = await screen.findByRole('dialog', {
+      name: /spending budget/i,
+    });
+    const budgetAmountInput = within(budgetModal).getByLabelText(
+      /planned budget/i
+    );
+    await user.clear(budgetAmountInput);
+    await user.type(budgetAmountInput, '100000');
+    await selectDropdownOption(
+      user,
+      within(budgetModal).getByRole('combobox', { name: /currency/i }),
+      /^MMK\b/i
+    );
+    await user.click(
+      within(budgetModal).getByRole('button', { name: /save budget/i })
+    );
+    expect(within(budgetSection).getAllByText(/100,000 MMK/).length).toBeGreaterThan(0);
+
+    // Open Add Expense -> Savings -> Deposit -> Standalone / Cash -> check Deduct from Spending Budget
+    const addButtons = screen.getAllByRole('button', { name: /add expense/i });
+    await user.click(addButtons[0]);
+    const dialog = await screen.findByRole('dialog');
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Savings' }));
+    await user.type(within(dialog).getByLabelText(/^amount$/i), '10000');
+    await user.type(
+      within(dialog).getByLabelText(/note/i),
+      'Move budget to savings'
+    );
+
+    const deductCheckbox = within(dialog).getByRole('checkbox', {
+      name: /also deduct from spending budget/i,
+    });
+    await user.click(deductCheckbox);
+    expect(
+      within(dialog).getByText(/Budget: 100,000 MMK → 90,000 MMK/)
+    ).toBeInTheDocument();
+
+    // Prevent deducting more than total budget
+    const amountInput = within(dialog).getByLabelText(/^amount$/i);
+    await user.clear(amountInput);
+    await user.type(amountInput, '120000');
+    await user.click(within(dialog).getByRole('button', { name: /save expense/i }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      /cannot deduct more than your spending budget/i
+    );
+
+    await user.clear(amountInput);
+    await user.type(amountInput, '10000');
+    await user.click(within(dialog).getByRole('button', { name: /save expense/i }));
+
+    // Budget drops from 100,000 MMK to 90,000 MMK
+    expect(within(budgetSection).getAllByText(/90,000 MMK/).length).toBeGreaterThan(0);
+    expect(within(budgetSection).getAllByText(/-10,000 MMK moved/).length).toBeGreaterThan(0);
+
+    // Expense list folds deduction badge onto the savings deposit row
+    const expenseSection = screen.getByRole('region', {
+      name: /expense transactions/i,
+    });
+    await user.type(screen.getByLabelText(/search notes/i), 'Move budget to savings');
+    expect(
+      within(expenseSection).getAllByText(/Budget: -10,000 MMK/).length
+    ).toBeGreaterThan(0);
+
+    // Editing the deposit updates the budget deduction (100,000 - 25,000 = 75,000)
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /edit savings expense/i,
+      })[0]
+    );
+    const editDialog = await screen.findByRole('dialog');
+    expect(
+      within(editDialog).getByText(/linked to a spending budget deduction/i)
+    ).toBeInTheDocument();
+    const editAmountInput = within(editDialog).getByLabelText(/^amount$/i);
+    await user.clear(editAmountInput);
+    await user.type(editAmountInput, '25000');
+    await user.click(
+      within(editDialog).getByRole('button', { name: /save changes/i })
+    );
+    expect(within(budgetSection).getAllByText(/75,000 MMK/).length).toBeGreaterThan(0);
+
+    // Deleting the deposit restores the budget back to 100,000 MMK
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /delete savings expense/i,
+      })[0]
+    );
+    await user.click(
+      within(expenseSection).getAllByRole('button', {
+        name: /confirm delete expense/i,
+      })[0]
+    );
+    expect(within(budgetSection).getAllByText(/100,000 MMK/).length).toBeGreaterThan(0);
+  });
 });

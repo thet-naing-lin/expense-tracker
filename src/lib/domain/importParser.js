@@ -469,8 +469,11 @@ function normalizeImportedBudgetEntryCandidate(raw, { defaultCurrency }) {
   if (!entry_date) {
     return { error: 'Invalid or missing budget entry date.' };
   }
+  const rawId = raw?.id ? String(raw.id) : null;
   const amount = parseImportedAmount(raw?.original_amount ?? raw?.amount);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const isSavingsDeduction =
+    Boolean(rawId && rawId.startsWith('budget-sav-')) && amount < 0;
+  if (!Number.isFinite(amount) || (amount <= 0 && !isSavingsDeduction)) {
     return { error: 'Budget amount must be positive.' };
   }
   const currency = normalizeImportedCurrency(
@@ -479,7 +482,7 @@ function normalizeImportedBudgetEntryCandidate(raw, { defaultCurrency }) {
   );
   return {
     record: {
-      id: raw?.id ? String(raw.id) : null,
+      id: rawId,
       amount: Number(amount.toFixed(4)),
       currency,
       entry_date,

@@ -179,6 +179,8 @@ export function AppModals({
           presetDraft={presetExpenseDraft}
           savingsGoals={savingsGoals}
           goalsSummary={goalsSummary}
+          budgetBreakdown={budgetBreakdown}
+          budgetEntries={reconciledBudgetEntries}
           incomes={reconciledIncomes}
           expenses={expenses}
           customCategories={customCategories}

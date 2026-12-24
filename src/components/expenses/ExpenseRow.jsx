@@ -16,7 +16,15 @@ function formatDisplayAmount(
   currency,
   { preserveDecimals = false } = {}
 ) {
-  const formatted = formatMoney(value, currency, { preserveDecimals });
+  const isNegativeBudget = isBudgetEntry(expense) && Number(value) < 0;
+  const formatted = formatMoney(
+    isNegativeBudget ? Math.abs(Number(value)) : value,
+    currency,
+    { preserveDecimals }
+  );
+  if (isNegativeBudget) {
+    return `-${formatted}`;
+  }
   if (isBudgetEntry(expense) || isIncomeSplitEntry(expense)) {
     return `+${formatted}`;
   }
@@ -71,8 +79,13 @@ function deriveRowDisplay(expense, displayCurrency, exchangeRates) {
   const isSavings = !isBudget && !isIncomeSplit && isSavingsEntry(expense);
   const isWithdrawal = isSavings && expense.savings_type === 'withdrawal';
 
-  const amountColorClass =
-    isBudget || isIncomeSplit
+  const isNegativeBudget = isBudget && Number(expense.amount) < 0;
+
+  const amountColorClass = isBudget
+    ? isNegativeBudget
+      ? 'text-amber-700 dark:text-amber-400'
+      : 'text-emerald-700 dark:text-emerald-400'
+    : isIncomeSplit
       ? 'text-emerald-700 dark:text-emerald-400'
       : isSavings
         ? isWithdrawal
@@ -106,6 +119,7 @@ function deriveRowDisplay(expense, displayCurrency, exchangeRates) {
 
 function BudgetMeta({ expense, t }) {
   if (!isBudgetEntry(expense)) return null;
+  const isDeduction = Number(expense.amount) < 0;
   const sourceBadge =
     expense.budget_source === 'income'
       ? {
@@ -114,15 +128,21 @@ function BudgetMeta({ expense, t }) {
         }
       : expense.budget_source === 'savings'
         ? {
-            label: t('fromSavingsBadge'),
+            label: isDeduction ? t('tabSavings') : t('fromSavingsBadge'),
             cls: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/70 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60',
           }
         : null;
 
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
-        {t('budgetTopUpBadge')}
+      <span
+        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+          isDeduction
+            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+        }`}
+      >
+        {isDeduction ? t('budgetDeductedBadge') : t('budgetTopUpBadge')}
       </span>
       {sourceBadge && (
         <span
@@ -222,6 +242,17 @@ function SavingsMeta({ expense, goalNamesById, linkedIncome, t }) {
             amount: formatMoney(
               expense.funded_budget_amount,
               expense.funded_budget_currency || expense.currency,
+              { preserveDecimals: true }
+            ),
+          })}
+        </span>
+      )}
+      {Number(expense.deducted_budget_amount) > 0 && (
+        <span className="tabular-nums inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200/70 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60">
+          {t('deductedBudgetBadge', {
+            amount: formatMoney(
+              expense.deducted_budget_amount,
+              expense.deducted_budget_currency || expense.currency,
               { preserveDecimals: true }
             ),
           })}

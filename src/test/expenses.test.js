@@ -1132,6 +1132,68 @@ describe('expense & savings utilities', () => {
     expect(groups[1].budgetAddedTotal).toBe(26000);
   });
 
+  it('folds negative budget-sav deduction entries onto savings deposits and reduces budget without affecting spending', () => {
+    const budgetEntries = [
+      {
+        id: 'b-start',
+        amount: 100000,
+        currency: 'MMK',
+        entry_date: '2026-12-01',
+        note: 'Start budget',
+        created_at: '2026-12-01T08:00:00.000Z',
+      },
+      {
+        id: 'budget-sav-dep-1',
+        amount: -10000,
+        currency: 'MMK',
+        entry_date: '2026-12-05',
+        note: 'To savings deposit',
+        created_at: '2026-12-05T10:00:00.000Z',
+      },
+    ];
+    const allExpenses = [
+      {
+        id: 'dep-1',
+        amount: 10000,
+        currency: 'MMK',
+        category: 'Savings',
+        savings_type: 'deposit',
+        savings_source: 'monthly',
+        expense_date: '2026-12-05',
+        note: 'Moved from budget',
+        created_at: '2026-12-05T10:00:00.000Z',
+      },
+    ];
+
+    const breakdown = calculatePeriodBudgetBreakdown({
+      allExpenses,
+      budgetConfig: { period_type: 'monthly', start_date: null, end_date: null },
+      budgetEntries,
+      displayCurrency: 'MMK',
+      exchangeRates: sampleRates,
+      today: '2026-12-10',
+    });
+    expect(breakdown.totalBudget).toBe(90000);
+    expect(breakdown.totalSpent).toBe(0);
+    expect(breakdown.remaining).toBe(90000);
+    const dec5 = breakdown.days.find((d) => d.date === '2026-12-05');
+    expect(dec5.addedBudget).toBe(-10000);
+    expect(dec5.availableBudget).toBe(90000);
+
+    const budgetItems = buildBudgetListItems(budgetEntries);
+    expect(budgetItems).toHaveLength(2);
+    const merged = mergeExpenseAndBudgetListItems(allExpenses, budgetItems, []);
+    expect(merged).toHaveLength(2);
+    const foldedDeposit = merged.find((item) => item.id === 'dep-1');
+    expect(foldedDeposit.deducted_budget_amount).toBe(10000);
+
+    const groups = groupExpensesByDate(merged, 'MMK', sampleRates);
+    const dec5Group = groups.find((g) => g.date === '2026-12-05');
+    expect(dec5Group.netSaved).toBe(10000);
+    expect(dec5Group.spentTotal).toBe(0);
+    expect(dec5Group.budgetAddedTotal).toBe(-10000);
+  });
+
   it('reconciles out-of-sync income savings goal, source, and saved amount with linked deposit', () => {
     const incomes = [
       {
