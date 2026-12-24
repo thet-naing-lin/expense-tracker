@@ -65,8 +65,8 @@ automatically and the app keeps working when you are offline.
 
 1. **Create an account** (or sign in) with your email and password.
 2. **Pick your display currency** from the pill in the header.
-3. **Check the exchange rates** under **Currency Settings** (menu, or **Rates** on a
-   wide screen).
+3. **Check the exchange rates** under **Currency Settings** (menu, or **Rates** in the
+   sidebar).
 4. **Add your first expense** with the **+** button.
 5. **Set a monthly budget** and a **monthly savings goal** so the app can show
    progress.
@@ -103,7 +103,7 @@ account. Use the same account on every device.
   2. Enter your account email and select **Send Reset Link**.
   3. Open the reset link in your email inbox to return to the app and set a new password.
 - **Change password (while signed in):**
-  1. Open **Account & Data** (from the **Account menu** on wide PC screens, or inside the **Menu / Tools** popover on phones, tablets, and laptops).
+  1. Open **Account & Data** (from the **Account menu** at the bottom of the sidebar on laptops/desktops, or inside the **Menu (☰)** on phones and tablets).
   2. Under **Change Password**, enter and confirm your new password (at least 6 characters), then select **Update Password**.
 
 ### First-time setup (recommended)
@@ -111,7 +111,7 @@ account. Use the same account on every device.
 | Task | Where to find it |
 | --- | --- |
 | Choose the currency you think in | Currency pill in the header |
-| Set your exchange rates | **Menu → Currency Settings** (or **Rates** on a wide screen) |
+| Set your exchange rates | **Menu → Currency Settings** (or **Rates** in the sidebar) |
 | Set a spending budget | The **Monthly Budget** card on the Expenses tab, or the **Budget** tab |
 | Set a monthly savings goal | **Savings** tab → **Set Monthly Goal** |
 | Add your own categories | **Categories** (menu or header) |
@@ -128,38 +128,46 @@ It then opens like a normal app, without the browser bar.
 
 ## 2. Find your way around
 
-### The header
+### The header & desktop sidebar
 
-The header is your control center and adapts cleanly to every screen size:
-- **Phone:** shows the app name, display currency pill, theme toggle, and **Menu (☰)** (with **+** in the bottom bar for adding expenses).
-- **Tablet:** shows the same top controls plus **Add Expense**, with section tabs right below the header.
-- **Laptop:** shows display currency, theme toggle, **Refresh**, **Add Expense**, and a **Tools** menu button.
-- **Wide PC screen:** shows **Categories**, **Rates**, and **Import / Export** directly in the bar, alongside display currency, language selector, theme toggle, **Refresh**, **Add Expense**, and the **Account menu (👤)** for **Account & Data** and **Sign out**.
+Navigation adapts cleanly to every screen size:
+- **Phone:** top header shows the app name, display currency pill, theme toggle, and **Menu (☰)**, with a bottom bar (and **+**) for switching views. You can also swipe left or right to switch tabs.
+- **Tablet:** top header adds **Add Expense**, with section tabs right below the header (swipe navigation also works here).
+- **Laptop & desktop (`lg+`):** a collapsible left **Sidebar** holds **Add Expense**, all **Views**, **Manage** tools (**Categories**, **Rates**, **Import / Export**), and the **Account menu (👤)** at the bottom. Use the collapse/expand icon at the top of the sidebar to switch between full labels and icon-only mode (remembered on this device). The top bar shows the current view title alongside display currency, language selector, theme toggle, and **Refresh**.
 
 | Control | What it does |
 | --- | --- |
 | **Currency pill** (e.g. `USD`) | Changes the currency used for all totals and charts |
-| **Refresh** (circular arrow) | Fetches the latest data from your account |
+| **Refresh** (circular arrow) | Fetches the latest data from your account (and flushes pending offline changes) |
 | **Sun / moon** | Switches between light (paper) and dark theme |
-| **Menu / Tools** (phones, tablets & laptops) | Language, Categories, Currency Settings, Import Data, Export Backup, Sync Now, Account & Data, Sign out |
-| **Account menu** (👤, wide PC screens) | Shows signed-in email, **Account & Data**, and **Sign out** |
+| **Menu (☰)** (phones & tablets) | Language, Categories, Currency Settings, Import Data, Export Backup, User Guide, Sync Now, Account & Data, Sign out |
+| **Sidebar → Manage** (laptops & desktops) | **Categories**, **Rates**, and **Import / Export** |
+| **Account menu (👤)** (bottom of sidebar on laptops & desktops) | Shows signed-in email, **User Guide**, **Account & Data**, and **Sign out** |
 | **+** (bottom bar, phone) | Adds a new expense |
-| **Add Expense** (tablet/laptop/PC) | Adds a new expense |
+| **Add Expense** (tablet / sidebar) | Adds a new expense |
 
-### The main tabs
+### The main views
 
-On a phone, use the bottom bar. On a tablet, use the tabs at the top. On a wide
-computer screen, every section is shown on one page.
+On a phone, use the bottom bar. On a tablet, use the tabs at the top. On a laptop
+or desktop, use the collapsible left sidebar. Switching views updates the URL hash
+(e.g. `#/expenses`, `#/income`, `#/budget`, `#/gold`, `#/all`) so refreshing the
+page keeps you on the same view.
 
-| Tab | What is there |
-| --- | --- |
-| **Expenses** | Summary cards, search and filters, and your expense list |
-| **Budget** | Income and splits, spending budget, and the week/day breakdown |
-| **Analytics** | Category chart, savings-vs-spending chart, and day-by-day spending |
-| **Savings** | Monthly savings goal, progress history, and savings pots |
-| **All** | Everything in one long page (tablet) |
+| View | What is there | Where to find it |
+| --- | --- | --- |
+| **Expenses** | Summary cards, search and filters, and your expense list | All screens |
+| **Income & Splits** | Income list, **Record Income**, and automatic splits | Dedicated sidebar item on laptop/desktop; inside **Budget** on phone/tablet |
+| **Budget** | Spending budget and the week/day breakdown | All screens (includes **Income & Splits** on phone/tablet) |
+| **Analytics** | Category chart, savings-vs-spending chart, and day-by-day spending | All screens |
+| **Savings** | Monthly savings goal, progress history, and savings pots | All screens (includes **Gold Vault** on phone/tablet) |
+| **Gold Vault** | Gold holdings, buy/sell history, market prices, and profit/loss | Dedicated sidebar item on laptop/desktop; inside **Savings** on phone/tablet |
+| **All** | Everything stacked on one long page | Sidebar on laptop/desktop; top tabs on tablet |
 
 The **+** button in the middle of the bottom bar is always available on a phone.
+
+> **Need a guided tour?** New accounts see a quick interactive walkthrough once.
+> You can replay it anytime from **Account menu → User Guide** (laptop/desktop)
+> or **Menu (☰) → User Guide** (phone/tablet).
 
 ---
 
@@ -338,7 +346,7 @@ much is available to spend.
 
 ### Record income
 
-1. Open the **Budget** tab.
+1. Open **Income & Splits** in the sidebar on laptop/desktop (or the **Budget** tab on phone/tablet).
 2. Tap **Record Income**.
 3. Enter the **amount**, **date**, and **currency**.
 4. Choose or type a **source** — for example, Pocket Money, Salary, Allowance,
@@ -361,8 +369,8 @@ The **Unallocated** line shows any part of the income you have not assigned.
 - Both appear in their sections automatically, so you do not need to enter them
   again.
 
-You can edit or delete an income record later; the list is on the same **Budget**
-tab.
+You can edit or delete an income record later from the same **Income & Splits**
+list.
 
 ---
 
@@ -429,12 +437,13 @@ Money that is not assigned to a pot appears as **General savings**.
 
 ### Gold Vault (buying & saving gold)
 
-The **Gold Vault** card sits inside the **Savings** tab so your cash savings and
-gold savings live in one place.
+On laptop/desktop, **Gold Vault** has its own item in the left sidebar. On phone
+and tablet, it sits inside the **Savings** tab so your cash savings and gold
+savings stay together.
 
 #### Buy gold
 
-1. Open the **Savings** tab and tap **Buy Gold** in **Gold Vault**.
+1. Open **Gold Vault** (sidebar, or inside **Savings** on phone/tablet) and tap **Buy Gold**.
 2. Enter the weight in **Kyat / Pae / Yway** (`1 Kyat = 16 Pae`, `1 Pae = 8 Yway`),
    or tap **Enter in Grams** to input grams (`1 Kyat = 16.606 g`).
 3. Pick the **Purity / Quality** (`16ပဲရည် (24K)`, `15ပဲရည်`, `14ပဲရည် (18K)`,
@@ -507,8 +516,8 @@ Original entry amounts never change.
 
 ### Edit exchange rates
 
-1. Open **Currency Settings** (in the menu, or the **Rates** button on wider
-   screens).
+1. Open **Currency Settings** (in **Menu (☰)** on phone/tablet, or **Rates** in the
+   sidebar on laptop/desktop).
 2. Rates are shown as **1 USD = X**. Update any currency you use.
 3. Check the **Quick Cross-Rate Preview** to see the result in your display
    currency.
@@ -529,7 +538,7 @@ Health, Savings, and Other**.
 
 ### Add a custom category
 
-1. Open **Categories** (in the menu, or the header button on wider screens).
+1. Open **Categories** (in **Menu (☰)** on phone/tablet, or the sidebar **Manage** group on laptop/desktop).
 2. Under **Add New Category**, enter a name.
 3. Pick a color and an icon.
 4. Tap **Add Category**.
@@ -549,7 +558,7 @@ Custom categories appear in the expense form immediately and sync across devices
 
 ### Export a backup
 
-1. Open **Import / Export** (in the wide-screen header, or **Menu / Tools → Export Backup**).
+1. Open **Import / Export** (in the sidebar **Manage** group on laptop/desktop, or **Menu (☰) → Export Backup** on phone/tablet).
 2. On the **Export** tab, choose **All Records** (recommended for full backups) or
    **Filtered View** (only entries matching your current filters).
 3. Choose a format:
@@ -564,7 +573,7 @@ Custom categories appear in the expense form immediately and sync across devices
 
 ### Import data or migrate an account
 
-1. Open **Import / Export** (header button, **Menu / Tools → Import Data**, or **Import CSV / JSON** on an empty account).
+1. Open **Import / Export** (sidebar **Manage** group, **Menu (☰) → Import Data**, or **Import CSV / JSON** on an empty account).
 2. Switch to the **Import** tab and drop or choose a `.json` backup or `.csv` spreadsheet.
 3. Review the detected records (expenses/savings, incomes, savings goals, gold transactions, budget entries, and workspace settings).
 4. Choose **Skip duplicates** (recommended when adding to existing data) or **Import all**, and optionally uncheck **Restore workspace settings & categories** if you only want records.
@@ -584,8 +593,8 @@ Custom categories appear in the expense form immediately and sync across devices
 ### When you come back online
 
 - Pending changes sync automatically. A message tells you how many were synced.
-- You can also force a sync with **Sync Now** (in the menu, or the refresh button
-  on a wide screen).
+- You can also force a sync with **Sync Now** (in **Menu (☰)** on phone/tablet, or the refresh button
+  in the header on laptop/desktop).
 - If your session expired while offline, the app asks you to **Sign In to Sync**.
   Sign in again and your pending changes are sent.
 
@@ -605,8 +614,8 @@ Custom categories appear in the expense form immediately and sync across devices
 
 - **Theme:** tap the sun/moon button in the header. The choice is remembered on
   this device.
-- **Language:** open **Menu** and choose **English**, **မြန်မာ** (Burmese), or
-  **中文** (Chinese). On a wide screen the language selector is in the header.
+- **Language:** open **Menu (☰)** and choose **English**, **မြန်မာ** (Burmese), or
+  **中文** (Chinese). On laptop/desktop, the language selector is in the header.
   The choice is remembered on this device.
 
 Changing language or theme does not change your data.
@@ -622,7 +631,7 @@ Changing language or theme does not change your data.
 | Totals look wrong | Check the display currency and the exchange rates. A rate of `1 USD = 4500 MMK`, for example, strongly affects converted totals. |
 | The budget says I overspent | Check the budget cycle and any top-ups. A weekly or custom cycle can reset on a different date than you expect. |
 | I cannot withdraw from a pot | The amount is larger than the pot's available balance. Withdraw less or choose another pot. |
-| Changes are not syncing | Look for the offline banner or a pending count. Reconnect, then use **Sync Now** (in the menu, or the refresh button on a wide screen). If asked, sign in again to sync. |
+| Changes are not syncing | Look for the offline banner or a pending count. Reconnect, then use **Sync Now** (in **Menu (☰)**, or the refresh button in the header on laptop/desktop). If asked, sign in again to sync. |
 | A category disappeared | Removing a custom category hides it from the picker. Old entries keep the label; add the category again if you need it. |
 | A banner says the database needs an upgrade | This is a setup task for the person who runs the app, not something you can fix from your account. Ask them to run the latest `schema.sql` in Supabase. |
 | I forgot my password | Select **Forgot password?** on the **Sign In** screen, enter your email, and follow the reset link sent to your inbox. |
@@ -635,10 +644,8 @@ Changing language or theme does not change your data.
   users cannot read or change them.
 - Your email and password are handled by the app's authentication service; the
   password is never shown back to you.
-- **Sign out** when using a shared device (**Account menu → Sign out** on wide PC
-  screens, or **Menu / Tools → Sign out** on phones, tablets, and laptops).
-- **Clear data or delete your account** under **Account & Data** (in the PC **Account
-  menu** or **Menu / Tools**):
+- **Sign out** when using a shared device (**Account menu → Sign out** at the bottom of the sidebar on laptop/desktop, or **Menu (☰) → Sign out** on phone/tablet).
+- **Clear data or delete your account** under **Account & Data** (in the sidebar **Account menu** on laptop/desktop, or **Menu (☰)** on phone/tablet):
   - **Download JSON Backup** is available right inside the modal so you can save a copy first.
   - **Clear Workspace Data** (requires typing `CLEAR` while online) lets you choose **Records only** (keeps custom categories and exchange rates) or **Full reset** (resets settings too), while keeping your login active.
   - **Delete Account** (requires typing `DELETE` while online) permanently removes your login and all synced data across every device.
@@ -662,7 +669,7 @@ Changing language or theme does not change your data.
 | **Extra saving** | A deposit that adds to savings but not to this month's goal. |
 | **Split** | Dividing received income between savings and spending budget. |
 | **Unallocated** | Income you have not assigned to savings or spending. |
-| **Gold Vault** | Gold savings tracker inside the **Savings** tab for weight, market value, and profit/loss. |
+| **Gold Vault** | Gold savings tracker (own sidebar view on laptop/desktop, inside **Savings** on phone/tablet) for weight, market value, and profit/loss. |
 | **Kyat / Pae / Yway** | Myanmar gold weight units (`1 Kyat = 16 Pae = 128 Yway`, `1 Pae = 8 Yway`, `1 Kyat = 16.606 g`). |
 
 ---
@@ -679,16 +686,17 @@ Changing language or theme does not change your data.
 | End a budget cycle & start fresh | **Budget** tab → **End Cycle** (or inside **Spending Budget**) |
 | Review past budget cycles | **Budget** tab → **Week & Day Budget Breakdown → History** |
 | Jump to a day's expenses from a budget | **Budget** tab → **Day by Day** → tap any date |
-| Record salary or pocket money | **Budget** tab → **Record Income** |
+| Record salary or pocket money | **Income & Splits** (sidebar) or **Budget** tab (phone/tablet) → **Record Income** |
 | Set a monthly savings target | **Savings** tab → **Set Monthly Goal** |
 | Create a savings pot | **Savings** tab → **New Savings Goal** |
-| Buy or sell gold | **Savings** tab → **Gold Vault → Buy Gold / Sell Gold** |
-| Set gold market prices or target | **Savings** tab → **Gold Vault → Prices & Target** |
+| Buy or sell gold | **Gold Vault** (sidebar, or inside **Savings** on phone/tablet) → **Buy Gold / Sell Gold** |
+| Set gold market prices or target | **Gold Vault** → **Prices & Target** |
 | See where my money goes | **Analytics** tab |
-| Add a custom category | **Categories** (menu or header) |
-| Back up or import my data | **Import / Export** (header) or **Menu / Tools → Import Data / Export Backup** |
+| Add a custom category | **Categories** (sidebar **Manage**, or **Menu (☰)** on phone/tablet) |
+| Back up or import my data | **Import / Export** (sidebar **Manage**, or **Menu (☰) → Import Data / Export Backup**) |
+| Replay the guided tour | **Account menu (👤) → User Guide** (sidebar) or **Menu (☰) → User Guide** |
 | Reset a forgotten password | **Sign In** screen → **Forgot password?** |
-| Change password, clear data, or delete account | **Account menu (👤) → Account & Data** (PC) or **Menu / Tools → Account & Data** |
-| Switch language | **Menu / Tools** → English / မြန်မာ / 中文, or the header selector on a wide screen |
+| Change password, clear data, or delete account | **Account menu (👤) → Account & Data** (sidebar) or **Menu (☰) → Account & Data** |
+| Switch language | **Menu (☰)** → English / မြန်မာ / 中文, or the header selector on laptop/desktop |
 | Switch light/dark | Sun/moon button |
-| Sign out | **Account menu (👤) → Sign out** (PC) or **Menu / Tools → Sign out** |
+| Sign out | **Account menu (👤) → Sign out** (sidebar) or **Menu (☰) → Sign out** |

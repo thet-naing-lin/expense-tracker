@@ -19,7 +19,8 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
   - **Savings Hub & Gold Vault**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow, and track gold savings in **Myanmar Kyat / Pae / Yway** (or grams) with preset/custom purities, buy/sell cashflow options, market prices, and profit/loss.
   - **Offline-First PWA & Multi-Device Sync**: Installable Progressive Web App with IndexedDB caching, queued offline mutations, automatic reconnect sync, and 3-way `user_settings` conflict merging.
   - **Import & Export / Account Migration**: Export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel, optionally including Income, Budget & Gold rows) or **JSON** (`backup_version: 2` full workspace backup), and import CSV spreadsheets or JSON backups with duplicate detection and UUID link remapping.
-- **Mobile-First UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA and stacked transaction cards on mobile, warm old-book paper light theme / dark mode toggle, and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
+- **Mobile-First & Desktop Sidebar UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA, swipe navigation, and stacked transaction cards on mobile; collapsible left sidebar on desktop (`lg+`) with dedicated **Expenses**, **Income & Splits**, **Budget**, **Analytics**, **Savings**, **Gold Vault**, and **All** views synced to `#/<tab>` URL hashes; interactive **User Guide** tour; **Paper Ledger** light theme / dark mode toggle; and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
+- **Usage Analytics (Admin-Only)**: Privacy-safe pageview and key-action tracking stored in Supabase (`public.usage_events`) with no financial amounts or PII, plus an admin-only **Usage Analytics** dashboard modal gated by `public.is_usage_analytics_admin()`.
 
 ---
 
@@ -58,7 +59,7 @@ npm run build
 
 1. Go to [supabase.com](https://supabase.com/) and create a new project.
 2. Open **SQL Editor** → **New Query**, paste the entire contents of [`schema.sql`](./schema.sql), and click **Run**.
-   - This creates (or safely upgrades) `public.savings_goals`, `public.expenses`, `public.incomes`, `public.gold_transactions`, and `public.user_settings`, sets up automatic `updated_at` triggers, auto-provisions default settings on sign-up, and enables strict **Row Level Security (RLS)** policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE` scoped to `auth.uid() = user_id`).
+   - This creates (or safely upgrades) `public.savings_goals`, `public.expenses`, `public.incomes`, `public.gold_transactions`, `public.user_settings`, and `public.usage_events`, sets up automatic `updated_at` triggers, auto-provisions default settings on sign-up, adds the `public.is_usage_analytics_admin()` check, and enables strict **Row Level Security (RLS)** policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE` scoped to `auth.uid() = user_id`, with insert-only tracking and admin-only reads on `usage_events`).
 3. Open **Project Settings** → **API** (or **Data API** / **API Keys**):
    - Copy your **Project URL** into `VITE_SUPABASE_URL`.
    - Copy your **anon public** key into `VITE_SUPABASE_ANON_KEY`.
@@ -113,12 +114,15 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 │   │   ├── services/           # Sanitizers, CRUD helpers, & domain repositories
 │   │   ├── offlineDb.js        # IndexedDB snapshots & offline outbox
 │   │   ├── syncEngine.js       # Multi-device sync barrel re-export
-│   │   ├── sync/               # Conflict merging & outbox flush orchestration
+│   │   ├── sync/               # Conflict merging & topological outbox flush orchestration
+│   │   ├── usageTracker.js     # Privacy-safe Supabase usage event tracker
+│   │   ├── usageStats.js       # Admin usage analytics aggregation helpers
+│   │   ├── userGuide.js        # Interactive first-time user guide steps & state
 │   │   ├── workspaceUtils.js   # Sorting, income-link sync, & budget helpers
 │   │   ├── i18n.js             # EN / MY / ZH translation entry point
 │   │   ├── locales/            # Split locale dictionaries (en, my, zh)
 │   │   └── supabaseClient.js   # Supabase browser client initialization
-│   └── components/             # Mobile-first UI components & lazy-loaded modals
+│   └── components/             # Mobile-first UI, DesktopSidebar & lazy-loaded modals
 │       ├── budget/             # Budget modal form helpers, cycle selector & entry list
 │       ├── expenses/           # Expense row cards/rows & modal savings sub-form
 │       ├── export/             # Backup Export & Import tab panels

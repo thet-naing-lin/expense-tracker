@@ -891,7 +891,7 @@ export const zh = {
   guideToolsDesc:
     '随时切换显示币种、自定义汇率与消费分类、导入或导出 CSV / JSON 备份，并支持多设备自动同步。',
   guideToolsTip:
-    '以后想再看一遍？打开菜单（或右上角账户菜单）点击“使用指南”即可。',
+    '以后想再看一遍？打开菜单（或账户菜单）点击“使用指南”即可。',
 
   // Hover Tooltips
   tipSavingsDeposit: '向此储蓄罐存入资金并增加总储蓄额。',
