@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  enqueueOutboxOp,
   resetOfflineDbForTests,
   saveCachedSnapshot,
   saveOfflineSession,
@@ -18,6 +19,7 @@ const mockState = {
   serverGoals: [],
   serverGoldTransactions: [],
   serverSettings: null,
+  insertErrorByTable: {},
   insertedPayloads: [],
   upsertedSettingsPayloads: [],
   deletedGoldIds: [],
@@ -132,6 +134,9 @@ function makeChain(table) {
     }
     if (table === 'incomes') {
       if (ctx.op === 'insert') {
+        if (mockState.insertErrorByTable.incomes) {
+          return { data: null, error: mockState.insertErrorByTable.incomes };
+        }
         const row = {
           ...ctx.payload[0],
           created_at: '2026-12-07T10:00:00.000Z',
@@ -241,6 +246,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     mockState.serverGoals = [];
     mockState.serverGoldTransactions = [];
     mockState.serverSettings = null;
+    mockState.insertErrorByTable = {};
     mockState.insertedPayloads = [];
     mockState.upsertedSettingsPayloads = [];
     mockState.deletedGoldIds = [];
@@ -881,5 +887,51 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     expect(expInsertIdx).toBeGreaterThanOrEqual(0);
     expect(incInsertIdx).toBeGreaterThan(expInsertIdx);
     expect(screen.queryByTestId('pending-sync-badge')).not.toBeInTheDocument();
+  });
+
+  it('shows the server error toast instead of silently swallowing partial sync failures', async () => {
+    mockState.insertErrorByTable.incomes = {
+      code: '42501',
+      message: 'new row violates row-level security policy for table "incomes"',
+    };
+
+    await enqueueOutboxOp('hybrid-user-1', {
+      entity: 'income',
+      action: 'create',
+      recordId: 'inc-rls-fail',
+      payload: {
+        amount: 60000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-24',
+        note: 'Blocked op',
+        saved_amount: 0,
+        spending_amount: 0,
+        savings_source: 'extra',
+        savings_goal_id: null,
+        linked_savings_expense_id: null,
+        linked_budget_entry_id: null,
+      },
+      clientUpdatedAt: '2026-12-24T09:23:40.000Z',
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Initial load surfaces the partial sync error toast
+    expect(
+      await screen.findByText(
+        /new row violates row-level security policy for table "incomes"/i
+      )
+    ).toBeInTheDocument();
+
+    const pendingBadge = await screen.findByTestId('pending-sync-badge');
+    await user.click(pendingBadge);
+
+    expect(
+      await screen.findByText(
+        /new row violates row-level security policy for table "incomes"/i
+      )
+    ).toBeInTheDocument();
   });
 });

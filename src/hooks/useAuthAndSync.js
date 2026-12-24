@@ -257,6 +257,8 @@ export function useAuthAndSync({
                 t('toastOfflineChangesSynced', { count: pendingBefore.length })
               );
             }
+          } else if (!silent) {
+            showToast(result.error?.message || t('errSyncExpenses'), 'error');
           }
         } else if (result.status === 'error' && !silent) {
           showToast(

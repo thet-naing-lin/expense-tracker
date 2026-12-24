@@ -49,7 +49,7 @@ export function MobileNavDrawer({
           <div
             ref={backdropRef}
             data-testid="mobile-menu-backdrop"
-            className="fixed inset-0 top-14 z-20 touch-none overscroll-none bg-slate-950/30 sm:top-16 xl:hidden dark:bg-slate-950/60"
+            className="fixed inset-0 top-14 z-20 touch-none overscroll-none bg-slate-950/30 sm:top-16 lg:hidden dark:bg-slate-950/60"
             aria-hidden="true"
             onClick={onClose}
           />,
@@ -60,7 +60,7 @@ export function MobileNavDrawer({
         role="menu"
         aria-label={t('toolsSection')}
         onKeyDown={onMenuKeyDown}
-        className="absolute top-full right-3 left-3 z-40 mt-1.5 rounded-[4px] border border-slate-200 bg-white p-3 sm:right-6 sm:left-auto sm:w-80 xl:hidden dark:border-slate-800 dark:bg-slate-900"
+        className="absolute top-full right-3 left-3 z-40 mt-1.5 rounded-[4px] border border-slate-200 bg-white p-3 sm:right-6 sm:left-auto sm:w-80 lg:hidden dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="border-b border-slate-100 px-2 pb-2.5 dark:border-slate-800">
           <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">

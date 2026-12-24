@@ -156,11 +156,17 @@ export function useHybridWrite({
         pushResult.error &&
         isNonRetryableSchemaOrValidationError(pushResult.error)
       ) {
-        for (const id of enqueuedIds) {
-          await removeOutboxOp(id);
+        if (
+          !pushResult.failedOpId ||
+          enqueuedIds.includes(pushResult.failedOpId)
+        ) {
+          for (const id of enqueuedIds) {
+            await removeOutboxOp(id);
+          }
+          await loadAccountData(currentUserId, { silent: true });
+          throw pushResult.error;
         }
-        await loadAccountData(currentUserId, { silent: true });
-        throw pushResult.error;
+        return { synced: false, conflicts: [] };
       }
 
       return { synced: false, conflicts: [] };

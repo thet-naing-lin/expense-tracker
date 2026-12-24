@@ -70,10 +70,17 @@ export const zh = {
   closeMenuLabel: '关闭菜单',
   toolsSection: '工具与设置',
   tabExpenses: '支出',
+  tabIncome: '收入与分配',
   tabBudget: '预算',
   tabAnalytics: '统计',
   tabSavings: '储蓄',
+  tabGold: '黄金金库',
   tabAll: '全部',
+  sidebarNavAria: '工作区导航',
+  sidebarViewsLabel: '视图',
+  sidebarManageLabel: '管理',
+  collapseSidebarLabel: '收起侧边栏',
+  expandSidebarLabel: '展开侧边栏',
   addShort: '记一笔',
 
   totalSpent: '总支出',
@@ -884,7 +891,7 @@ export const zh = {
   guideToolsDesc:
     '随时切换显示币种、自定义汇率与消费分类、导入或导出 CSV / JSON 备份，并支持多设备自动同步。',
   guideToolsTip:
-    '以后想再看一遍？打开菜单（或右上角账户菜单）点击“使用指南”即可。',
+    '以后想再看一遍？打开菜单（或账户菜单）点击“使用指南”即可。',
 
   // Hover Tooltips
   tipSavingsDeposit: '向此储蓄罐存入资金并增加总储蓄额。',

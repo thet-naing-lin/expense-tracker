@@ -6,6 +6,7 @@ import { CustomDatePicker } from '../components/CustomDatePicker.jsx';
 import { CustomSelect } from '../components/CustomSelect.jsx';
 import { GoldSettingsModal } from '../components/GoldSettingsModal.jsx';
 import { GoldTransactionModal } from '../components/GoldTransactionModal.jsx';
+import { DesktopAccountMenu } from '../components/header/DesktopAccountMenu.jsx';
 import { Header } from '../components/Header.jsx';
 import { I18nProvider } from '../lib/I18nContext.jsx';
 
@@ -201,6 +202,13 @@ describe('Task 3 keyboard and ARIA accessibility controls', () => {
 
     render(
       <I18nProvider>
+        <DesktopAccountMenu
+          userEmail="user@example.com"
+          isDemoMode
+          variant="sidebar"
+          onOpenAccount={vi.fn()}
+          onSignOut={vi.fn()}
+        />
         <Header
           userEmail="user@example.com"
           isDemoMode

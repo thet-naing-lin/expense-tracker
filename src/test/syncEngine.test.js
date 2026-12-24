@@ -12,6 +12,7 @@ import {
   overlayPendingOpsOnSnapshot,
   syncAccount,
 } from '../lib/syncEngine.js';
+import { sortOutboxOpsForFlush } from '../lib/sync/outboxProcessor.js';
 
 function createQueryChain(handlers = {}) {
   const state = {
@@ -1304,5 +1305,219 @@ describe('Offline outbox & multi-device conflict resolution', () => {
     expect(res.updatedSettings.display_currency).toBe('MMK');
     expect(remoteSettings.display_currency).toBe('MMK');
     expect(await getOutboxOps('u1')).toHaveLength(0);
+  });
+
+  it('orders parent creates before child creates when an offline income is edited to link a new expense', async () => {
+    // 1. User creates an income offline WITHOUT a savings split (gets earlier seq)
+    await enqueueOutboxOp('u1', {
+      entity: 'income',
+      action: 'create',
+      recordId: 'inc-offline-link',
+      payload: {
+        amount: 60000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-24',
+        note: 'Initial offline income',
+        saved_amount: 0,
+        spending_amount: 0,
+        savings_source: 'extra',
+        savings_goal_id: null,
+        linked_savings_expense_id: null,
+        linked_budget_entry_id: null,
+      },
+      clientUpdatedAt: '2026-12-24T09:23:40.000Z',
+    });
+
+    // 2. Later offline, user edits that income to add a 60k savings split:
+    //    new expense create gets a LATER seq, then income update coalesces into the OLD income create
+    await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'create',
+      recordId: 'exp-linked-sav',
+      payload: {
+        amount: 60000,
+        currency: 'MMK',
+        category: 'Savings',
+        expense_date: '2026-12-24',
+        note: 'Pocket Money: Initial offline income',
+        savings_type: 'deposit',
+        savings_source: 'extra',
+        savings_goal_id: null,
+      },
+      clientUpdatedAt: '2026-12-24T09:26:24.000Z',
+    });
+    await enqueueOutboxOp('u1', {
+      entity: 'income',
+      action: 'update',
+      recordId: 'inc-offline-link',
+      payload: {
+        amount: 60000,
+        currency: 'MMK',
+        source: 'Pocket Money',
+        income_date: '2026-12-24',
+        note: 'Initial offline income',
+        saved_amount: 60000,
+        spending_amount: 0,
+        savings_source: 'extra',
+        savings_goal_id: null,
+        linked_savings_expense_id: 'exp-linked-sav',
+        linked_budget_entry_id: null,
+      },
+      clientUpdatedAt: '2026-12-24T09:29:11.000Z',
+    });
+
+    // Raw seq order still has income before expense (the exact deadlock condition)
+    const rawOps = await getOutboxOps('u1');
+    expect(rawOps.map((o) => o.entity)).toEqual(['income', 'expense']);
+
+    const serverExpenses = new Set();
+    const insertOrder = [];
+    const mockRlsClient = {
+      from: vi.fn((table) =>
+        createQueryChain({
+          execute: (state) => {
+            if (table === 'expenses' && state.op === 'insert') {
+              const row = state.payload[0];
+              insertOrder.push(`expense:${row.id}`);
+              serverExpenses.add(row.id);
+              return {
+                data: {
+                  ...row,
+                  created_at: '2026-12-24T09:26:24.000Z',
+                  updated_at: '2026-12-24T09:26:24.000Z',
+                },
+                error: null,
+              };
+            }
+            if (table === 'incomes' && state.op === 'insert') {
+              const row = state.payload[0];
+              if (
+                row.linked_savings_expense_id &&
+                !serverExpenses.has(row.linked_savings_expense_id)
+              ) {
+                return {
+                  data: null,
+                  error: {
+                    code: '42501',
+                    message:
+                      'new row violates row-level security policy for table "incomes"',
+                  },
+                };
+              }
+              insertOrder.push(`income:${row.id}`);
+              return {
+                data: {
+                  ...row,
+                  created_at: '2026-12-24T09:29:11.000Z',
+                  updated_at: '2026-12-24T09:29:11.000Z',
+                },
+                error: null,
+              };
+            }
+            return { data: null, error: null };
+          },
+        })
+      ),
+    };
+
+    const res = await flushOutbox('u1', mockRlsClient);
+    expect(res.status).toBe('synced');
+    expect(res.flushedCount).toBe(2);
+    expect(res.remainingCount).toBe(0);
+    expect(insertOrder).toEqual([
+      'expense:exp-linked-sav',
+      'income:inc-offline-link',
+    ]);
+    expect(await getOutboxOps('u1')).toHaveLength(0);
+  });
+
+  it('sorts multi-level FK chains parent-first and reports failedOpId on error', async () => {
+    const ordered = sortOutboxOpsForFlush([
+      {
+        opId: 'op-gold',
+        entity: 'gold_transaction',
+        action: 'create',
+        recordId: 'g1',
+        seq: 1,
+        payload: {
+          savings_goal_id: 'goal-1',
+          linked_expense_id: 'exp-1',
+          linked_income_id: 'inc-1',
+        },
+      },
+      {
+        opId: 'op-inc',
+        entity: 'income',
+        action: 'create',
+        recordId: 'inc-1',
+        seq: 2,
+        payload: { savings_goal_id: 'goal-1', linked_savings_expense_id: 'exp-1' },
+      },
+      {
+        opId: 'op-exp',
+        entity: 'expense',
+        action: 'create',
+        recordId: 'exp-1',
+        seq: 3,
+        payload: { savings_goal_id: 'goal-1' },
+      },
+      {
+        opId: 'op-goal',
+        entity: 'savings_goal',
+        action: 'create',
+        recordId: 'goal-1',
+        seq: 4,
+        payload: { name: 'MacBook' },
+      },
+      {
+        opId: 'op-other',
+        entity: 'expense',
+        action: 'create',
+        recordId: 'exp-other',
+        seq: 5,
+        payload: { savings_goal_id: null },
+      },
+    ]);
+
+    expect(ordered.map((o) => o.opId)).toEqual([
+      'op-goal',
+      'op-exp',
+      'op-inc',
+      'op-gold',
+      'op-other',
+    ]);
+
+    const failingOp = await enqueueOutboxOp('u1', {
+      entity: 'expense',
+      action: 'create',
+      recordId: 'exp-fail-id',
+      payload: {
+        amount: 10,
+        currency: 'USD',
+        category: 'Food',
+        expense_date: '2026-12-24',
+        note: 'Boom',
+      },
+      clientUpdatedAt: '2026-12-24T10:00:00.000Z',
+    });
+
+    const mockErrClient = {
+      from: vi.fn(() =>
+        createQueryChain({
+          execute: () => ({
+            data: null,
+            error: {
+              code: '42501',
+              message: 'new row violates row-level security policy for table "expenses"',
+            },
+          }),
+        })
+      ),
+    };
+
+    const failRes = await flushOutbox('u1', mockErrClient);
+    expect(failRes.status).toBe('error');
+    expect(failRes.failedOpId).toBe(failingOp.opId);
   });
 });

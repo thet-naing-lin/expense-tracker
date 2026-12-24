@@ -90,7 +90,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     });
     await user.click(demoButton);
 
-    expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
+    expect(screen.getAllByText('Expense Tracker').length).toBeGreaterThan(0);
     const summarySection = screen.getByRole('region', {
       name: /spending and savings summary/i,
     });
@@ -188,9 +188,11 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     );
     expect(screen.getAllByText(/\$400\.00/).length).toBeGreaterThan(0);
 
-    // Switch chart to Savings vs. Spending comparison view
+    // Switch to Analytics tab and toggle Savings vs. Spending comparison view
+    const sidebar = screen.getByTestId('desktop-sidebar');
+    await user.click(within(sidebar).getByRole('button', { name: /^analytics$/i }));
     await user.click(
-      screen.getByRole('button', { name: /savings vs spending chart/i })
+      await screen.findByRole('button', { name: /savings vs spending chart/i })
     );
     expect(
       screen.getByRole('heading', { name: /savings vs\. spending/i })
@@ -209,7 +211,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     const addButtons = screen.getAllByRole('button', { name: /add expense/i });
     await user.click(addButtons[0]);
 
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/amount/i), '100');
     await user.click(within(dialog).getByRole('radio', { name: 'USD' }));
     await user.click(within(dialog).getByRole('radio', { name: 'Health' }));
@@ -383,14 +385,14 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       await screen.findByRole('button', { name: /preview local demo/i })
     );
 
-    const brandTitle = screen.getByText('Expense Tracker');
+    const brandTitle = screen.getAllByText('Expense Tracker')[0];
     expect(brandTitle).toHaveClass('truncate');
     expect(screen.getByLabelText(/language/i).closest('.hidden')).toHaveClass(
-      'xl:flex'
+      'lg:flex'
     );
 
     const openMenuBtn = screen.getByRole('button', { name: /open menu/i });
-    expect(openMenuBtn).toHaveClass('xl:hidden');
+    expect(openMenuBtn).toHaveClass('lg:hidden');
     expect(openMenuBtn).toHaveAttribute('aria-expanded', 'false');
     await user.click(openMenuBtn);
 
@@ -450,7 +452,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       await screen.findByRole('button', { name: /preview local demo/i })
     );
 
-    const dailySection = screen.getByRole('region', {
+    const sidebar = screen.getByTestId('desktop-sidebar');
+    await user.click(within(sidebar).getByRole('button', { name: /^analytics$/i }));
+    const dailySection = await screen.findByRole('region', {
       name: /day-by-day expenses/i,
     });
     expect(dailySection).toBeInTheDocument();
@@ -1068,8 +1072,10 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     ).toBeInTheDocument();
 
     // Comparison chart shows Monthly Saved & Extra Saved stacked legend
+    const sidebar = screen.getByTestId('desktop-sidebar');
+    await user.click(within(sidebar).getByRole('button', { name: /^analytics$/i }));
     await user.click(
-      screen.getByRole('button', { name: /savings vs spending chart/i })
+      await screen.findByRole('button', { name: /savings vs spending chart/i })
     );
     const chartSection = screen.getByRole('region', {
       name: /spending breakdown and savings comparison/i,
@@ -1139,11 +1145,12 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(incomeDialog).getByRole('button', { name: /save income/i })
     );
 
-    // Income & Splits lives in the Budget tab on mobile/tablet (hidden xl:block on Expenses, block on Budget, hidden md:block on All)
+    // Income & Splits lives in the Budget tab (hidden on Expenses, block on Budget, hidden md:block on All)
     const incomeSection = screen.getByRole('region', {
       name: /income & splits/i,
     });
-    expect(incomeSection.parentElement).toHaveClass('hidden', 'xl:block');
+    expect(incomeSection.parentElement).toHaveClass('hidden');
+    expect(incomeSection.parentElement).not.toHaveClass('xl:block');
 
     const mobileNav = screen.getByRole('navigation', {
       name: /mobile navigation/i,
@@ -1254,7 +1261,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(emergencyCard).getByRole('button', { name: /withdraw/i })
     );
 
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/^amount$/i), '50');
     await user.click(within(dialog).getByRole('radio', { name: 'USD' }));
 
@@ -1320,7 +1327,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     const addButtons = screen.getAllByRole('button', { name: /add expense/i });
     await user.click(addButtons[0]);
 
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/^amount$/i), '50');
     await user.click(within(dialog).getByRole('radio', { name: 'USD' }));
     await user.click(within(dialog).getByRole('radio', { name: 'Savings' }));
@@ -1921,7 +1928,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(menu).getByRole('menuitem', { name: /import data/i })
     );
 
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByRole('tab', { name: /^import$/i })
     ).toHaveAttribute('aria-selected', 'true');
@@ -1980,7 +1987,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await user.click(
       screen.getByRole('button', { name: /import or export expenses/i })
     );
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('tab', { name: /^import$/i }));
 
     const migrationPayload = {

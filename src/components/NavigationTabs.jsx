@@ -30,15 +30,21 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
     { id: 'all', label: t('tabAll') },
   ];
 
+  const effectiveTab =
+    activeTab === 'gold'
+      ? 'savings'
+      : activeTab === 'income'
+        ? 'budget'
+        : activeTab;
   const activeIndex = Math.max(
     0,
-    tabs.findIndex((tab) => tab.id === activeTab)
+    tabs.findIndex((tab) => tab.id === effectiveTab)
   );
 
   return (
     <nav
       aria-label={t('tabletViewSectionsAria')}
-      className="hidden items-center justify-between gap-2 rounded-[4px] border border-slate-200 bg-white p-1 md:flex xl:hidden dark:border-slate-800 dark:bg-slate-900"
+      className="hidden items-center justify-between gap-2 rounded-[4px] border border-slate-200 bg-white p-1 md:flex lg:hidden dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="relative grid w-full grid-cols-5 gap-1">
         <span
@@ -55,7 +61,7 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
         />
         {tabs.map((tab) => {
           const Icon = TAB_ICONS[tab.id];
-          const isActive = activeTab === tab.id;
+          const isActive = effectiveTab === tab.id;
           return (
             <button
               key={tab.id}
@@ -94,7 +100,14 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
  */
 export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
   const { t } = useI18n();
-  const effectiveTab = activeTab === 'all' ? 'expenses' : activeTab;
+  const effectiveTab =
+    activeTab === 'all'
+      ? 'expenses'
+      : activeTab === 'gold'
+        ? 'savings'
+        : activeTab === 'income'
+          ? 'budget'
+          : activeTab;
   const items = [
     { type: 'tab', id: 'expenses', label: t('tabExpenses') },
     { type: 'tab', id: 'budget', label: t('tabBudget') },
