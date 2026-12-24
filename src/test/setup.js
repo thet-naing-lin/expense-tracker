@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { afterEach } from 'vitest';
 
 class ResizeObserverMock {
   observe() {}
@@ -17,3 +18,17 @@ if (typeof globalThis.URL.createObjectURL === 'undefined') {
 if (typeof globalThis.URL.revokeObjectURL === 'undefined') {
   globalThis.URL.revokeObjectURL = () => {};
 }
+
+afterEach(() => {
+  if (
+    typeof window !== 'undefined' &&
+    window.location.hash &&
+    window.history?.replaceState
+  ) {
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${window.location.search}`
+    );
+  }
+});

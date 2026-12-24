@@ -260,6 +260,7 @@ export const USER_GUIDE_STEPS = [
   {
     id: 'gold',
     tab: 'savings',
+    desktopTab: 'gold',
     targetSelectors: ['[data-tour="gold-section"]'],
     iconName: 'coins',
     titleKey: 'guideGoldTitle',

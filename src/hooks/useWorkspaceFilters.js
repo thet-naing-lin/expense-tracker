@@ -1,9 +1,52 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getCurrentYearMonth } from '../lib/expenses.js';
 
+export const VALID_WORKSPACE_TABS = [
+  'expenses',
+  'budget',
+  'analytics',
+  'savings',
+  'gold',
+  'all',
+];
+
+const TAB_HASH_PATTERN = /^#\/(expenses|budget|analytics|savings|gold|all)\/?$/i;
+
 /**
- * Manages workspace filter state, mobile/tablet active tab state, and scroll
- * restoration across tabs and budget-day navigation.
+ * Parses a workspace tab name strictly from a `#/<tab>` hash. Returns `null`
+ * for empty, unknown, or OAuth/recovery hashes so Supabase tokens are ignored.
+ */
+export function parseTabFromHash(hash) {
+  if (typeof hash !== 'string') return null;
+  const match = hash.match(TAB_HASH_PATTERN);
+  return match ? match[1].toLowerCase() : null;
+}
+
+export function buildTabHash(tab) {
+  const safeTab = VALID_WORKSPACE_TABS.includes(tab) ? tab : 'expenses';
+  return `#/${safeTab}`;
+}
+
+function getInitialTab() {
+  if (typeof window === 'undefined') return 'expenses';
+  return parseTabFromHash(window.location.hash) || 'expenses';
+}
+
+function pushTabHash(tab) {
+  if (typeof window === 'undefined' || !window.history?.pushState) return;
+  const nextHash = buildTabHash(tab);
+  if (window.location.hash === nextHash) return;
+  // Never clobber an active Supabase OAuth or recovery token fragment.
+  const currentHash = window.location.hash;
+  if (currentHash && currentHash !== '#' && !parseTabFromHash(currentHash)) {
+    return;
+  }
+  window.history.pushState(null, '', nextHash);
+}
+
+/**
+ * Manages workspace filter state, active tab state synced to `#/<tab>` URL
+ * hashes, and scroll restoration across tabs and budget-day navigation.
  */
 export function useWorkspaceFilters() {
   const [selectedMonth, setSelectedMonth] = useState('ALL');
@@ -13,13 +56,34 @@ export function useWorkspaceFilters() {
   const [selectedSavingsSource, setSelectedSavingsSource] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showBudgetInList, setShowBudgetInList] = useState(true);
-  const [activeTab, setActiveTab] = useState('expenses');
+  const [activeTab, setActiveTab] = useState(getInitialTab);
   const [expenseScrollRequest, setExpenseScrollRequest] = useState(0);
 
   const tabScrollPositionsRef = useRef({});
   const pendingTabScrollRef = useRef(null);
   const expenseSectionRef = useRef(null);
   const availableMonthsRef = useRef([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleHashChange = () => {
+      const nextTab = parseTabFromHash(window.location.hash);
+      if (!nextTab) return;
+      setActiveTab((prev) => {
+        if (prev === nextTab) return prev;
+        tabScrollPositionsRef.current[prev] = window.scrollY;
+        pendingTabScrollRef.current =
+          tabScrollPositionsRef.current[nextTab] ?? 0;
+        return nextTab;
+      });
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handleHashChange);
+    };
+  }, []);
 
   const resetFilters = useCallback((nextDailyMonth = null) => {
     setSelectedMonth('ALL');
@@ -78,12 +142,14 @@ export function useWorkspaceFilters() {
 
       if (skipScrollRestore) {
         pendingTabScrollRef.current = null;
+        pushTabHash(nextTab);
         setActiveTab(nextTab);
         return;
       }
 
       tabScrollPositionsRef.current[activeTab] = window.scrollY;
       pendingTabScrollRef.current = tabScrollPositionsRef.current[nextTab] ?? 0;
+      pushTabHash(nextTab);
       setActiveTab(nextTab);
     },
     [activeTab]
@@ -111,6 +177,7 @@ export function useWorkspaceFilters() {
           tabScrollPositionsRef.current[activeTab] = window.scrollY;
         }
         pendingTabScrollRef.current = null;
+        pushTabHash('expenses');
         setActiveTab('expenses');
       }
       setExpenseScrollRequest((prev) => prev + 1);

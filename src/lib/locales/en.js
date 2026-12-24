@@ -79,7 +79,13 @@ export const en = {
   tabBudget: 'Budget',
   tabAnalytics: 'Analytics',
   tabSavings: 'Savings',
+  tabGold: 'Gold Vault',
   tabAll: 'All',
+  sidebarNavAria: 'Workspace navigation',
+  sidebarViewsLabel: 'Views',
+  sidebarManageLabel: 'Manage',
+  collapseSidebarLabel: 'Collapse sidebar',
+  expandSidebarLabel: 'Expand sidebar',
   addShort: 'Add',
 
   // Summary cards

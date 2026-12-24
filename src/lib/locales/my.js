@@ -78,7 +78,13 @@ export const my = {
   tabBudget: 'ဘတ်ဂျက်',
   tabAnalytics: 'စာရင်းအင်း',
   tabSavings: 'စုငွေ',
+  tabGold: 'ရွှေစုဘူး',
   tabAll: 'အားလုံး',
+  sidebarNavAria: 'စာမျက်နှာ လမ်းညွှန်',
+  sidebarViewsLabel: 'ကြည့်ရှုရန်',
+  sidebarManageLabel: 'စီမံရန်',
+  collapseSidebarLabel: 'ဘေးဘား ကျုံ့ရန်',
+  expandSidebarLabel: 'ဘေးဘား ချဲ့ရန်',
   addShort: 'ထည့်ရန်',
 
   totalSpent: 'စုစုပေါင်း အသုံးစရိတ်',

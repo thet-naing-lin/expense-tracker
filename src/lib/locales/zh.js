@@ -73,7 +73,13 @@ export const zh = {
   tabBudget: '预算',
   tabAnalytics: '统计',
   tabSavings: '储蓄',
+  tabGold: '黄金金库',
   tabAll: '全部',
+  sidebarNavAria: '工作区导航',
+  sidebarViewsLabel: '视图',
+  sidebarManageLabel: '管理',
+  collapseSidebarLabel: '收起侧边栏',
+  expandSidebarLabel: '展开侧边栏',
   addShort: '记一笔',
 
   totalSpent: '总支出',

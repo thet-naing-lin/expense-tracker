@@ -16,6 +16,11 @@ import { AuthView } from './components/AuthView.jsx';
 import { BudgetBreakdownSection } from './components/BudgetBreakdownSection.jsx';
 import { CategoryChart } from './components/CategoryChart.jsx';
 import { DailyExpensesSection } from './components/DailyExpensesSection.jsx';
+import {
+  DesktopSidebar,
+  getInitialSidebarCollapsed,
+  persistSidebarCollapsed,
+} from './components/DesktopSidebar.jsx';
 import { ExpenseList } from './components/ExpenseList.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
 import { GoldVaultSection } from './components/GoldVaultSection.jsx';
@@ -66,7 +71,7 @@ function useAnalyticsViewportMatch() {
     }
     return {
       isMd: window.matchMedia('(min-width: 768px)').matches,
-      isXl: window.matchMedia('(min-width: 1280px)').matches,
+      isLg: window.matchMedia('(min-width: 1024px)').matches,
     };
   };
 
@@ -80,15 +85,15 @@ function useAnalyticsViewportMatch() {
       return undefined;
     }
     const mdQuery = window.matchMedia('(min-width: 768px)');
-    const xlQuery = window.matchMedia('(min-width: 1280px)');
+    const lgQuery = window.matchMedia('(min-width: 1024px)');
     const update = () =>
-      setFlags({ isMd: mdQuery.matches, isXl: xlQuery.matches });
+      setFlags({ isMd: mdQuery.matches, isLg: lgQuery.matches });
     update();
     mdQuery.addEventListener?.('change', update);
-    xlQuery.addEventListener?.('change', update);
+    lgQuery.addEventListener?.('change', update);
     return () => {
       mdQuery.removeEventListener?.('change', update);
-      xlQuery.removeEventListener?.('change', update);
+      lgQuery.removeEventListener?.('change', update);
     };
   }, []);
 
@@ -98,12 +103,23 @@ function useAnalyticsViewportMatch() {
 function AppContent() {
   const { t, locale } = useI18n();
   const showToast = useToast();
-  const { isMd: isMdViewport, isXl: isXlViewport } =
+  const { isMd: isMdViewport, isLg: isLgViewport } =
     useAnalyticsViewportMatch();
   const [theme, setTheme] = useState(getInitialTheme);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    getInitialSidebarCollapsed
+  );
   const [userGuideOpen, setUserGuideOpen] = useState(false);
   const [isAnalyticsAdmin, setIsAnalyticsAdmin] = useState(false);
   const autoTriggeredGuideUserRef = useRef(null);
+
+  const handleToggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      persistSidebarCollapsed(next);
+      return next;
+    });
+  }, []);
   const filters = useWorkspaceFilters();
   const {
     selectedMonth,
@@ -272,7 +288,6 @@ function AppContent() {
 
   const shouldMountCharts =
     activeTab === 'analytics' ||
-    isXlViewport ||
     (activeTab === 'all' && isMdViewport);
 
   const settingsMutations = useSettingsAndBudgetMutations({
@@ -438,8 +453,8 @@ function AppContent() {
   } = useTabSwipe({
     activeTab,
     isTablet: isMdViewport,
-    enabled: !isXlViewport,
-    swipeEnabled: !isXlViewport && !userGuideOpen,
+    enabled: !isLgViewport,
+    swipeEnabled: !isLgViewport && !userGuideOpen,
     onSelectTab: handleSelectTab,
   });
 
@@ -518,20 +533,17 @@ function AppContent() {
   return (
     <div
       ref={swipeRootRef}
-      className="min-h-dvh overflow-x-clip bg-slate-50 pb-28 md:pb-12 dark:bg-slate-950"
+      className="min-h-dvh overflow-x-clip bg-slate-50 lg:flex dark:bg-slate-950"
     >
-      <Header
+      <DesktopSidebar
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        expenseCount={filteredExpenses.length}
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={handleToggleSidebarCollapsed}
         userEmail={userEmail}
-        theme={theme}
-        isAnalyticsAdmin={isAnalyticsAdmin}
         isDemoMode={isDemoMode}
-        isOnline={isOnline}
-        pendingSyncCount={pendingSyncCount}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        displayCurrency={displayCurrency}
-        currencyDisabled={dataLoading}
-        onChangeDisplayCurrency={settingsMutations.handleChangeDisplayCurrency}
+        onOpenAddExpense={() => handleOpenAddModal()}
         onOpenCategories={() => {
           setCategoriesOpenedFromExpense(false);
           setCategoriesModalOpen(true);
@@ -541,22 +553,51 @@ function AppContent() {
           setExportModalTab('export');
           setExportModalOpen(true);
         }}
-        onOpenImport={() => {
-          setExportModalTab('import');
-          setExportModalOpen(true);
-        }}
         onOpenUserGuide={handleOpenUserGuide}
         onOpenAccount={() => setAccountModalOpen(true)}
         onOpenAnalytics={
           isAnalyticsAdmin ? () => setAnalyticsModalOpen(true) : undefined
         }
-        onOpenAddExpense={() => handleOpenAddModal()}
-        onRefresh={() => loadAccountData(activeUserId, { silent: true })}
-        isRefreshing={isRefreshing}
         onSignOut={handleSignOut}
       />
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5 sm:px-6 sm:pt-6">
+      <div className="flex min-w-0 flex-1 flex-col pb-28 md:pb-12">
+        <Header
+          activeTab={activeTab}
+          userEmail={userEmail}
+          theme={theme}
+          isDemoMode={isDemoMode}
+          isOnline={isOnline}
+          pendingSyncCount={pendingSyncCount}
+          onToggleTheme={handleToggleTheme}
+          displayCurrency={displayCurrency}
+          currencyDisabled={dataLoading}
+          onChangeDisplayCurrency={settingsMutations.handleChangeDisplayCurrency}
+          onOpenCategories={() => {
+            setCategoriesOpenedFromExpense(false);
+            setCategoriesModalOpen(true);
+          }}
+          onOpenCurrencySettings={() => setCurrencyModalOpen(true)}
+          onOpenExport={() => {
+            setExportModalTab('export');
+            setExportModalOpen(true);
+          }}
+          onOpenImport={() => {
+            setExportModalTab('import');
+            setExportModalOpen(true);
+          }}
+          onOpenUserGuide={handleOpenUserGuide}
+          onOpenAccount={() => setAccountModalOpen(true)}
+          onOpenAnalytics={
+            isAnalyticsAdmin ? () => setAnalyticsModalOpen(true) : undefined
+          }
+          onOpenAddExpense={() => handleOpenAddModal()}
+          onRefresh={() => loadAccountData(activeUserId, { silent: false })}
+          isRefreshing={isRefreshing}
+          onSignOut={handleSignOut}
+        />
+
+        <main className="mx-auto w-full max-w-6xl space-y-5 px-4 pt-5 sm:px-6 sm:pt-6 lg:max-w-7xl lg:px-8">
         {!isDemoMode && !isOnline && (
           <StatusBanner
             tone="amber"
@@ -659,7 +700,7 @@ function AppContent() {
               ref={swipePanelRef}
               {...tabSwipeHandlers}
               data-testid="tab-swipe-panel"
-              className={`space-y-5 ${!isXlViewport ? 'touch-pan-y' : ''} ${tabSlideClassName}`}
+              className={`space-y-5 ${!isLgViewport ? 'touch-pan-y' : ''} ${tabSlideClassName}`}
             >
             <div
               data-tour="summary-cards"
@@ -668,7 +709,7 @@ function AppContent() {
                 activeTab === 'analytics' ||
                 activeTab === 'all'
                   ? 'block'
-                  : 'hidden xl:block'
+                  : 'hidden'
               }
             >
               <SummaryCards
@@ -689,7 +730,7 @@ function AppContent() {
                   ? 'block'
                   : activeTab === 'all'
                     ? 'hidden md:block'
-                    : 'hidden xl:block'
+                    : 'hidden'
               }
             >
               <IncomeSection
@@ -712,7 +753,7 @@ function AppContent() {
                   ? 'block'
                   : activeTab === 'all'
                     ? 'hidden md:block'
-                    : 'hidden xl:block'
+                    : 'hidden'
               }
             >
               <BudgetBreakdownSection
@@ -738,7 +779,7 @@ function AppContent() {
                   ? 'block'
                   : activeTab === 'all'
                     ? 'hidden md:block'
-                    : 'hidden xl:block'
+                    : 'hidden'
               }
             >
               <SavingsSection
@@ -783,11 +824,13 @@ function AppContent() {
             <div
               data-tour="gold-section"
               className={
-                activeTab === 'savings'
+                activeTab === 'gold'
                   ? 'block'
-                  : activeTab === 'all'
-                    ? 'hidden md:block'
-                    : 'hidden xl:block'
+                  : activeTab === 'savings'
+                    ? 'block lg:hidden'
+                    : activeTab === 'all'
+                      ? 'hidden md:block'
+                      : 'hidden'
               }
             >
               <GoldVaultSection
@@ -811,7 +854,7 @@ function AppContent() {
                   ? 'space-y-5'
                   : activeTab === 'all'
                     ? 'hidden space-y-5 md:block'
-                    : 'hidden space-y-5 xl:block'
+                    : 'hidden space-y-5'
               }
             >
               {shouldMountCharts && (
@@ -853,7 +896,7 @@ function AppContent() {
               className={
                 activeTab === 'expenses' || activeTab === 'all'
                   ? 'scroll-mt-20 space-y-5'
-                  : 'hidden scroll-mt-20 space-y-5 xl:block'
+                  : 'hidden scroll-mt-20 space-y-5'
               }
             >
               <div data-tour="filter-bar">
@@ -951,6 +994,7 @@ function AppContent() {
           </>
         )}
       </main>
+      </div>
 
       <MobileBottomBar
         activeTab={activeTab}

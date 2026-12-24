@@ -487,6 +487,19 @@ function sameLayoutState(a, b) {
 /**
  * Interactive spotlight walkthrough for first-time users and manual replay.
  */
+function getStepTargetTab(step) {
+  if (!step?.tab) return null;
+  if (
+    step.desktopTab &&
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(min-width: 1024px)').matches
+  ) {
+    return step.desktopTab;
+  }
+  return step.tab;
+}
+
 export function UserGuideTour({
   isOpen,
   activeTab,
@@ -541,11 +554,12 @@ export function UserGuideTour({
     };
   }, [isOpen]);
 
-  // Switch mobile/tablet view tab when a step targets another section.
+  // Switch active view tab when a step targets another section.
   useEffect(() => {
-    if (!isOpen || !currentStep?.tab || !onSelectTab) return;
-    if (activeTab !== currentStep.tab) {
-      onSelectTab(currentStep.tab);
+    const targetTab = getStepTargetTab(currentStep);
+    if (!isOpen || !targetTab || !onSelectTab) return;
+    if (activeTab !== targetTab) {
+      onSelectTab(targetTab);
     }
   }, [isOpen, currentStep, activeTab, onSelectTab]);
 
@@ -714,8 +728,9 @@ export function UserGuideTour({
   function goToStep(nextIndex) {
     const clamped = Math.max(0, Math.min(totalSteps - 1, nextIndex));
     const nextStep = steps[clamped];
-    if (nextStep?.tab && onSelectTab && activeTab !== nextStep.tab) {
-      onSelectTab(nextStep.tab);
+    const targetTab = getStepTargetTab(nextStep);
+    if (targetTab && onSelectTab && activeTab !== targetTab) {
+      onSelectTab(targetTab);
     }
     setStepIndex(clamped);
   }

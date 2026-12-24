@@ -320,6 +320,96 @@ async function processSingleOutboxOp(op, client) {
   return { conflict: null };
 }
 
+const PARENT_DEPS_BY_ENTITY = {
+  expense: [['savings_goal', 'savings_goal_id']],
+  income: [
+    ['savings_goal', 'savings_goal_id'],
+    ['expense', 'linked_savings_expense_id'],
+  ],
+  gold_transaction: [
+    ['savings_goal', 'savings_goal_id'],
+    ['expense', 'linked_expense_id'],
+    ['income', 'linked_income_id'],
+  ],
+};
+
+/**
+ * Topologically orders queued outbox operations so any create/update referencing
+ * a newly created parent record (e.g., an income edited offline to link a new
+ * savings expense) runs after that parent create, preventing FK/RLS deadlocks.
+ * Preserves FIFO `seq` order for independent ops and falls back to `seq` order
+ * if a cycle is ever encountered.
+ */
+export function sortOutboxOpsForFlush(ops = []) {
+  if (!Array.isArray(ops) || ops.length <= 1) return ops;
+
+  const bySeq = [...ops].sort((a, b) => (a.seq || 0) - (b.seq || 0));
+  const pendingCreates = new Map();
+  for (let i = 0; i < bySeq.length; i += 1) {
+    const op = bySeq[i];
+    if (op?.action === 'create' && op?.entity && op?.recordId) {
+      const key = `${op.entity}:${op.recordId}`;
+      if (!pendingCreates.has(key)) {
+        pendingCreates.set(key, i);
+      }
+    }
+  }
+
+  if (pendingCreates.size === 0) return bySeq;
+
+  const inDegree = new Array(bySeq.length).fill(0);
+  const dependents = Array.from({ length: bySeq.length }, () => []);
+
+  for (let i = 0; i < bySeq.length; i += 1) {
+    const op = bySeq[i];
+    if (!op || (op.action !== 'create' && op.action !== 'update')) continue;
+    const depSpecs = PARENT_DEPS_BY_ENTITY[op.entity];
+    if (!depSpecs || !op.payload || typeof op.payload !== 'object') continue;
+
+    const seenParents = new Set();
+    for (const [parentEntity, fkField] of depSpecs) {
+      const parentId = op.payload[fkField];
+      if (!parentId) continue;
+      const parentIdx = pendingCreates.get(`${parentEntity}:${parentId}`);
+      if (parentIdx === undefined || parentIdx === i || seenParents.has(parentIdx)) {
+        continue;
+      }
+      seenParents.add(parentIdx);
+      dependents[parentIdx].push(i);
+      inDegree[i] += 1;
+    }
+  }
+
+  const scheduled = new Array(bySeq.length).fill(false);
+  const ordered = [];
+
+  while (ordered.length < bySeq.length) {
+    let nextIdx = -1;
+    for (let i = 0; i < bySeq.length; i += 1) {
+      if (!scheduled[i] && inDegree[i] === 0) {
+        nextIdx = i;
+        break;
+      }
+    }
+    if (nextIdx === -1) {
+      // Defensive cycle breaker: pick the earliest unscheduled op by seq
+      for (let i = 0; i < bySeq.length; i += 1) {
+        if (!scheduled[i]) {
+          nextIdx = i;
+          break;
+        }
+      }
+    }
+    scheduled[nextIdx] = true;
+    ordered.push(bySeq[nextIdx]);
+    for (const depIdx of dependents[nextIdx]) {
+      inDegree[depIdx] = Math.max(0, inDegree[depIdx] - 1);
+    }
+  }
+
+  return ordered;
+}
+
 export async function flushOutbox(userId, client = supabase) {
   if (!userId || !client) {
     const ops = await getOutboxOps(userId);
@@ -368,7 +458,7 @@ export async function flushOutbox(userId, client = supabase) {
         };
       }
 
-      const ops = await getOutboxOps(userId);
+      const ops = sortOutboxOpsForFlush(await getOutboxOps(userId));
       if (ops.length === 0) break;
 
       for (const op of ops) {
@@ -406,6 +496,7 @@ export async function flushOutbox(userId, client = supabase) {
               conflicts,
               updatedRecords,
               updatedSettings,
+              failedOpId: op.opId,
               error,
             };
           }
@@ -417,6 +508,7 @@ export async function flushOutbox(userId, client = supabase) {
               conflicts,
               updatedRecords,
               updatedSettings,
+              failedOpId: op.opId,
               error,
             };
           }
@@ -427,6 +519,7 @@ export async function flushOutbox(userId, client = supabase) {
             conflicts,
             updatedRecords,
             updatedSettings,
+            failedOpId: op.opId,
             error,
           };
         } finally {
