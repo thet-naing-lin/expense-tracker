@@ -58,6 +58,18 @@ describe('DesktopSidebar and URL hash tab sync', () => {
     const sidebar = screen.getByTestId('desktop-sidebar');
     const viewsNav = within(sidebar).getByRole('navigation', { name: /views/i });
 
+    // Primary Add Expense button is in the header on tablet/laptop/PC, not the sidebar
+    const header = document.querySelector('header');
+    const headerAddBtn = within(header).getByRole('button', {
+      name: /add expense/i,
+    });
+    expect(headerAddBtn).toHaveAttribute('data-tour', 'add-expense-desktop');
+    expect(headerAddBtn).toHaveClass('md:inline-flex');
+    expect(headerAddBtn).not.toHaveClass('lg:hidden');
+    expect(
+      within(sidebar).queryByRole('button', { name: /add expense/i })
+    ).not.toBeInTheDocument();
+
     expect(
       within(viewsNav).getByRole('button', { name: /expenses/i })
     ).toHaveAttribute('aria-current', 'page');

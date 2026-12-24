@@ -208,11 +208,12 @@ export function Header({
             </Tooltip>
           )}
 
-          {/* Tablet Primary CTA (mobile uses bottom FAB, desktop uses sidebar CTA) */}
+          {/* Tablet & Desktop Primary CTA (mobile uses bottom FAB) */}
           <button
             type="button"
+            data-tour="add-expense-desktop"
             onClick={onOpenAddExpense}
-            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-emerald-600 px-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 md:inline-flex lg:hidden dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-emerald-600 px-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 md:inline-flex dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{t('addExpense')}</span>

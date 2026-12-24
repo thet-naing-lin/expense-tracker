@@ -7,7 +7,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PiggyBank,
-  Plus,
   ReceiptText,
   SlidersHorizontal,
   Tag,
@@ -62,7 +61,6 @@ export function DesktopSidebar({
   onToggleCollapsed,
   userEmail,
   isDemoMode,
-  onOpenAddExpense,
   onOpenCategories,
   onOpenCurrencySettings,
   onOpenExport,
@@ -150,29 +148,6 @@ export function DesktopSidebar({
             ) : (
               <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
             )}
-          </button>
-        </Tooltip>
-      </div>
-
-      {/* Primary Action */}
-      <div className={`shrink-0 pt-3 ${collapsed ? 'px-2.5' : 'px-3'}`}>
-        <Tooltip
-          content={t('addExpense')}
-          placement="right"
-          disabled={!collapsed}
-          className="block w-full"
-        >
-          <button
-            type="button"
-            data-tour="add-expense-desktop"
-            onClick={onOpenAddExpense}
-            aria-label={t('addExpense')}
-            className={`inline-flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[4px] bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 ${
-              collapsed ? 'px-0' : 'px-3'
-            }`}
-          >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!collapsed && <span>{t('addExpense')}</span>}
           </button>
         </Tooltip>
       </div>

@@ -133,7 +133,7 @@ It then opens like a normal app, without the browser bar.
 Navigation adapts cleanly to every screen size:
 - **Phone:** top header shows the app name, display currency pill, theme toggle, and **Menu (☰)**, with a bottom bar (and **+**) for switching views. You can also swipe left or right to switch tabs.
 - **Tablet:** top header adds **Add Expense**, with section tabs right below the header (swipe navigation also works here).
-- **Laptop & desktop (`lg+`):** a collapsible left **Sidebar** holds **Add Expense**, all **Views**, **Manage** tools (**Categories**, **Rates**, **Import / Export**), and the **Account menu (👤)** at the bottom. Use the collapse/expand icon at the top of the sidebar to switch between full labels and icon-only mode (remembered on this device). The top bar shows the current view title alongside display currency, language selector, theme toggle, and **Refresh**.
+- **Laptop & desktop (`lg+`):** a collapsible left **Sidebar** holds all **Views**, **Manage** tools (**Categories**, **Rates**, **Import / Export**), and the **Account menu (👤)** at the bottom. Use the collapse/expand icon at the top of the sidebar to switch between full labels and icon-only mode (remembered on this device). The top bar shows the current view title alongside display currency, language selector, theme toggle, **Refresh**, and **Add Expense**.
 
 | Control | What it does |
 | --- | --- |
@@ -144,7 +144,7 @@ Navigation adapts cleanly to every screen size:
 | **Sidebar → Manage** (laptops & desktops) | **Categories**, **Rates**, and **Import / Export** |
 | **Account menu (👤)** (bottom of sidebar on laptops & desktops) | Shows signed-in email, **User Guide**, **Account & Data**, and **Sign out** |
 | **+** (bottom bar, phone) | Adds a new expense |
-| **Add Expense** (tablet / sidebar) | Adds a new expense |
+| **Add Expense** (top header on tablet, laptop & desktop) | Adds a new expense |
 
 ### The main views
 

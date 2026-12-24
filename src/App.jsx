@@ -543,7 +543,6 @@ function AppContent() {
         onToggleCollapsed={handleToggleSidebarCollapsed}
         userEmail={userEmail}
         isDemoMode={isDemoMode}
-        onOpenAddExpense={() => handleOpenAddModal()}
         onOpenCategories={() => {
           setCategoriesOpenedFromExpense(false);
           setCategoriesModalOpen(true);
