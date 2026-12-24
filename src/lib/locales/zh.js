@@ -70,6 +70,7 @@ export const zh = {
   closeMenuLabel: '关闭菜单',
   toolsSection: '工具与设置',
   tabExpenses: '支出',
+  tabIncome: '收入与分配',
   tabBudget: '预算',
   tabAnalytics: '统计',
   tabSavings: '储蓄',

@@ -30,7 +30,12 @@ export function TabletViewTabs({ activeTab, onSelectTab, expenseCount }) {
     { id: 'all', label: t('tabAll') },
   ];
 
-  const effectiveTab = activeTab === 'gold' ? 'savings' : activeTab;
+  const effectiveTab =
+    activeTab === 'gold'
+      ? 'savings'
+      : activeTab === 'income'
+        ? 'budget'
+        : activeTab;
   const activeIndex = Math.max(
     0,
     tabs.findIndex((tab) => tab.id === effectiveTab)
@@ -100,7 +105,9 @@ export function MobileBottomBar({ activeTab, onSelectTab, onOpenAdd }) {
       ? 'expenses'
       : activeTab === 'gold'
         ? 'savings'
-        : activeTab;
+        : activeTab === 'income'
+          ? 'budget'
+          : activeTab;
   const items = [
     { type: 'tab', id: 'expenses', label: t('tabExpenses') },
     { type: 'tab', id: 'budget', label: t('tabBudget') },

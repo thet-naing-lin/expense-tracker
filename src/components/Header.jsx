@@ -20,6 +20,7 @@ import { useMenuNavigation } from './header/useMenuNavigation.js';
 
 const PAGE_TITLE_KEYS = {
   expenses: 'tabExpenses',
+  income: 'tabIncome',
   budget: 'tabBudget',
   analytics: 'tabAnalytics',
   savings: 'tabSavings',

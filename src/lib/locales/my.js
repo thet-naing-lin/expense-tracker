@@ -75,6 +75,7 @@ export const my = {
   closeMenuLabel: 'မီနူး ပိတ်ရန်',
   toolsSection: 'စီမံခန့်ခွဲမှု',
   tabExpenses: 'အသုံးစရိတ်',
+  tabIncome: 'ဝင်ငွေနှင့် ခွဲဝေမှု',
   tabBudget: 'ဘတ်ဂျက်',
   tabAnalytics: 'စာရင်းအင်း',
   tabSavings: 'စုငွေ',

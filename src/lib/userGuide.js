@@ -233,6 +233,7 @@ export const USER_GUIDE_STEPS = [
   {
     id: 'income',
     tab: 'budget',
+    desktopTab: 'income',
     targetSelectors: ['[data-tour="income-section"]'],
     iconName: 'banknote',
     titleKey: 'guideIncomeTitle',

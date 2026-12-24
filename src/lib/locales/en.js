@@ -76,6 +76,7 @@ export const en = {
   closeMenuLabel: 'Close menu',
   toolsSection: 'Workspace Tools',
   tabExpenses: 'Expenses',
+  tabIncome: 'Income & Splits',
   tabBudget: 'Budget',
   tabAnalytics: 'Analytics',
   tabSavings: 'Savings',

@@ -3,6 +3,7 @@ import { getCurrentYearMonth } from '../lib/expenses.js';
 
 export const VALID_WORKSPACE_TABS = [
   'expenses',
+  'income',
   'budget',
   'analytics',
   'savings',
@@ -10,7 +11,8 @@ export const VALID_WORKSPACE_TABS = [
   'all',
 ];
 
-const TAB_HASH_PATTERN = /^#\/(expenses|budget|analytics|savings|gold|all)\/?$/i;
+const TAB_HASH_PATTERN =
+  /^#\/(expenses|income|budget|analytics|savings|gold|all)\/?$/i;
 
 /**
  * Parses a workspace tab name strictly from a `#/<tab>` hash. Returns `null`

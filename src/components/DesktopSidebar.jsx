@@ -1,7 +1,9 @@
 import {
   ArrowUpDown,
+  Banknote,
   BarChart3,
   Coins,
+  LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
   PiggyBank,
@@ -41,10 +43,12 @@ export function persistSidebarCollapsed(collapsed) {
 
 const VIEW_ITEMS = [
   { id: 'expenses', labelKey: 'tabExpenses', icon: ReceiptText, hasBadge: true },
+  { id: 'income', labelKey: 'tabIncome', icon: Banknote },
   { id: 'budget', labelKey: 'tabBudget', icon: Target },
   { id: 'analytics', labelKey: 'tabAnalytics', icon: BarChart3 },
   { id: 'savings', labelKey: 'tabSavings', icon: PiggyBank },
   { id: 'gold', labelKey: 'tabGold', icon: Coins },
+  { id: 'all', labelKey: 'tabAll', icon: LayoutGrid },
 ];
 
 /**
@@ -68,8 +72,6 @@ export function DesktopSidebar({
   onSignOut,
 }) {
   const { t } = useI18n();
-
-  const effectiveTab = activeTab === 'all' ? 'expenses' : activeTab;
 
   const manageItems = [
     {
@@ -191,7 +193,7 @@ export function DesktopSidebar({
           {VIEW_ITEMS.map((item) => {
             const Icon = item.icon;
             const label = t(item.labelKey);
-            const isActive = effectiveTab === item.id;
+            const isActive = activeTab === item.id;
             return (
               <Tooltip
                 key={item.id}

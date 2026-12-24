@@ -67,7 +67,7 @@ function useAnalyticsViewportMatch() {
       typeof window === 'undefined' ||
       typeof window.matchMedia !== 'function'
     ) {
-      return { isMd: true, isXl: true };
+      return { isMd: true, isLg: true };
     }
     return {
       isMd: window.matchMedia('(min-width: 768px)').matches,
@@ -726,11 +726,13 @@ function AppContent() {
             <div
               data-tour="income-section"
               className={
-                activeTab === 'budget'
+                activeTab === 'income'
                   ? 'block'
-                  : activeTab === 'all'
-                    ? 'hidden md:block'
-                    : 'hidden'
+                  : activeTab === 'budget'
+                    ? 'block lg:hidden'
+                    : activeTab === 'all'
+                      ? 'hidden md:block'
+                      : 'hidden'
               }
             >
               <IncomeSection
