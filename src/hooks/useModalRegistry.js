@@ -30,6 +30,7 @@ export function useModalRegistry({ reconciledIncomes }) {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportModalTab, setExportModalTab] = useState('export');
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
   const [analyticsModalOpen, setAnalyticsModalOpen] = useState(false);
 
   const [incomeModalOpen, setIncomeModalOpen] = useState(false);
@@ -162,6 +163,8 @@ export function useModalRegistry({ reconciledIncomes }) {
     setExportModalTab,
     accountModalOpen,
     setAccountModalOpen,
+    preferencesModalOpen,
+    setPreferencesModalOpen,
     analyticsModalOpen,
     setAnalyticsModalOpen,
     incomeModalOpen,

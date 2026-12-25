@@ -1053,4 +1053,53 @@ export const en = {
   pwaUpdateAvailable: 'A new version is available.',
   pwaUpdateReloadBtn: 'Update',
   pwaUpdateDismissAria: 'Dismiss update notification',
+
+  // Mode & Modules (Simple / Advanced)
+  preferencesNavBtn: 'Mode',
+  preferencesTitle: 'Mode & Modules',
+  preferencesSubtitle:
+    'Choose a simple experience or turn on only the features you need.',
+  experienceModeLabel: 'Workspace Mode',
+  modeSimpleTitle: 'Simple',
+  modeSimpleTag: 'Default',
+  modeSimpleDesc:
+    'Daily expenses, simple monthly budget, monthly savings goal, and analytics.',
+  modeAdvancedTitle: 'Advanced',
+  modeAdvancedDesc:
+    'Unlock Income Splits, Gold Vault, custom budget periods, savings goals, and multi-currency picker.',
+  modeCustomBadge: 'Custom',
+  preferencesSafeNote:
+    'Hiding a module never deletes your data. Existing records remain safe and counted.',
+  optionalModulesLabel: 'Optional Modules',
+  moduleSavedRecordsCount: ({ count }) => `${count} saved`,
+  moduleIncomeTitle: 'Income & Splits',
+  moduleIncomeDesc:
+    'Record salary or pocket money and auto-split between savings and budget.',
+  moduleGoldTitle: 'Gold Vault',
+  moduleGoldDesc:
+    'Track gold weight (Kyat / Pae / Yway), market prices, and profit/loss.',
+  moduleAdvancedBudgetTitle: 'Custom Budget Periods',
+  moduleAdvancedBudgetDesc:
+    'Weekly, ongoing, and custom date ranges, End Cycle, and archived history.',
+  moduleSavingsPotsTitle: 'Savings Goals & Links',
+  moduleSavingsPotsDesc:
+    'Multiple goal pots, Monthly vs Extra split, and income/budget links.',
+  moduleMultiCurrencyTitle: 'Multi-Currency Picker',
+  moduleMultiCurrencyDesc:
+    'Show all 5 currency buttons upfront inside Add Expense.',
+  doneBtn: 'Done',
+  changeCurrencyBtn: 'Change currency',
+  displayCurrencyDefaultHint: '(display currency)',
+  moreOptionsBtn: 'More options',
+  filtersToggleBtn: 'Filters',
+  enableSavingsPotsLink: 'Need multiple savings pots? Turn on in Mode & Modules',
+  quickStartTitle: 'Quick start (3 steps)',
+  quickStartStepCurrency: ({ currency }) =>
+    `1. Check your currency & rates (${currency})`,
+  quickStartActionRates: 'Rates',
+  quickStartStepExpense: '2. Add your first expense',
+  quickStartStepBudget: '3. Set a monthly budget',
+  quickStartActionSet: 'Set',
+  quickStartCustomizeLink:
+    'Need Gold Vault, Income Splits, or Custom Budgets? Customize Mode & Modules',
 };

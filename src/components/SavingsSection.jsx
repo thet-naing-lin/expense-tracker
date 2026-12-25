@@ -31,6 +31,8 @@ export function SavingsSection({
   onDepositToGoal,
   onWithdrawFromGoal,
   deletingGoalId,
+  savingsPotsEnabled = true,
+  onOpenPreferences,
 }) {
   const { t, locale } = useI18n();
   const [confirmDeleteGoalId, setConfirmDeleteGoalId] = useState(null);
@@ -123,7 +125,7 @@ export function SavingsSection({
               withdrawals: formatMoney(stats.thisMonthWithdrawals, displayCurrency),
             })}
           </p>
-          {extraSavedThisMonth !== 0 && (
+          {extraSavedThisMonth !== 0 && savingsPotsEnabled && (
             <p className="tabular-nums text-xs font-medium text-violet-700 dark:text-violet-300">
               {t('savingsSourceSplitLine', {
                 monthly: formatMoney(monthlySavedForGoal, displayCurrency),
@@ -146,16 +148,29 @@ export function SavingsSection({
               </span>
             </button>
           </Tooltip>
-          <Tooltip content={t('tipNewSavingsGoal')}>
+          {savingsPotsEnabled ? (
+            <Tooltip content={t('tipNewSavingsGoal')}>
+              <button
+                type="button"
+                onClick={onOpenNewGoal}
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] bg-cyan-700 px-3 text-xs font-semibold text-white transition hover:bg-cyan-800 sm:h-9 sm:w-auto dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('newSavingsGoal')}</span>
+              </button>
+            </Tooltip>
+          ) : (
             <button
               type="button"
-              onClick={onOpenNewGoal}
+              onClick={() =>
+                onDepositToGoal({ id: '', currency: displayCurrency })
+              }
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] bg-cyan-700 px-3 text-xs font-semibold text-white transition hover:bg-cyan-800 sm:h-9 sm:w-auto dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
             >
-              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('newSavingsGoal')}</span>
+              <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('deposit')}</span>
             </button>
-          </Tooltip>
+          )}
         </div>
       </div>
 
@@ -358,23 +373,59 @@ export function SavingsSection({
         </div>
 
         {goals.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/40">
-            <PiggyBank className="mb-2 h-6 w-6 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              {t('createFirstSavingsGoal')}
-            </p>
-            <p className="mt-0.5 max-w-md text-xs text-slate-500 dark:text-slate-400">
-              {t('createFirstSavingsGoalHint')}
-            </p>
-            <button
-              type="button"
-              onClick={onOpenNewGoal}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('createSavingsGoalBtn')}
-            </button>
-          </div>
+          !savingsPotsEnabled ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-5 text-center dark:border-slate-700 dark:bg-slate-800/40">
+              <div className="flex w-full max-w-xs flex-wrap items-center justify-center gap-2 sm:w-auto sm:max-w-none">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onDepositToGoal({ id: '', currency: displayCurrency })
+                  }
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-700 sm:h-9 sm:flex-none dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+                >
+                  <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('deposit')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onWithdrawFromGoal({ id: '', currency: displayCurrency })
+                  }
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:h-9 sm:flex-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('withdraw')}</span>
+                </button>
+              </div>
+              {onOpenPreferences && (
+                <button
+                  type="button"
+                  onClick={onOpenPreferences}
+                  className="mt-3 text-xs font-medium text-cyan-700 underline underline-offset-2 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300"
+                >
+                  {t('enableSavingsPotsLink')}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/40">
+              <PiggyBank className="mb-2 h-6 w-6 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                {t('createFirstSavingsGoal')}
+              </p>
+              <p className="mt-0.5 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                {t('createFirstSavingsGoalHint')}
+              </p>
+              <button
+                type="button"
+                onClick={onOpenNewGoal}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('createSavingsGoalBtn')}
+              </button>
+            </div>
+          )
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {goals.map((goal) => {

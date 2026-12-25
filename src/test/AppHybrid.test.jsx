@@ -853,11 +853,24 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     render(<App />);
 
     const emergencyHeading = await screen.findByText('Emergency Fund');
+    // Enable Income & Splits module first (empty incomes list defaults income module off)
+    await user.click(
+      await screen.findByRole('button', { name: /^mode \(custom\)$/i })
+    );
+    const prefsDialog = await screen.findByRole('dialog', {
+      name: /mode & modules/i,
+    });
+    await user.click(
+      within(prefsDialog).getByRole('switch', { name: /income & splits/i })
+    );
+    await user.click(within(prefsDialog).getByRole('button', { name: /done/i }));
+
     const emergencyCard = emergencyHeading.closest('article');
     await user.click(within(emergencyCard).getByRole('button', { name: /deposit/i }));
 
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByLabelText(/^amount$/i), '150');
+    await user.click(within(dialog).getByRole('button', { name: /more options/i }));
     await user.click(within(dialog).getByRole('radio', { name: /new income/i }));
     await user.click(within(dialog).getByRole('button', { name: /^bonus$/i }));
     await user.type(within(dialog).getByLabelText(/note/i), 'Year-end save');

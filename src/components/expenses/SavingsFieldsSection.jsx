@@ -1,4 +1,11 @@
-import { ArrowDownLeft, ArrowUpRight, Banknote, Link2 } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Banknote,
+  ChevronDown,
+  Link2,
+} from 'lucide-react';
 import {
   getCategoryMeta,
   INCOME_SOURCE_PRESETS,
@@ -57,8 +64,23 @@ export function SavingsFieldsSection({
   effectiveWithdrawalCategory,
   onChangeWithdrawalCategory,
   customCategories,
+  savingsPotsEnabled = true,
+  incomeEnabled = true,
+  isExistingOrPreset = false,
 }) {
   const { t, tc, locale } = useI18n();
+  const [showAdvancedLinks, setShowAdvancedLinks] = useState(false);
+
+  const hasActiveCrossLink =
+    (isNewSavingsDeposit &&
+      (depositIncomeMode !== 'none' || alsoDeductFromBudget)) ||
+    (isNewSavingsWithdrawal && alsoRecordExpense);
+  const showCrossLinks = showAdvancedLinks || hasActiveCrossLink;
+  const showPotAndSource =
+    savingsPotsEnabled ||
+    isExistingOrPreset ||
+    Boolean(linkedIncome) ||
+    hasLinkedBudgetDeduction;
   const hasValidDeposit =
     Number.isFinite(depositNumericAmount) && depositNumericAmount > 0;
   const parsedIncomeTotal =
@@ -128,6 +150,7 @@ export function SavingsFieldsSection({
         </div>
       </div>
 
+      {showPotAndSource && (
       <div>
         <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cyan-900 dark:text-cyan-300">
           {t('savingsSourceLabel')}
@@ -174,7 +197,9 @@ export function SavingsFieldsSection({
             : t('monthlySavingSourceHint')}
         </p>
       </div>
+      )}
 
+      {showPotAndSource && (
       <div>
         <label
           htmlFor="expense-savings-goal"
@@ -226,6 +251,7 @@ export function SavingsFieldsSection({
           </p>
         )}
       </div>
+      )}
 
       {!isNewSavingsDeposit && linkedIncome && savingsType === 'deposit' && (
         <div className="flex items-start gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2.5 text-xs text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-200">
@@ -246,71 +272,98 @@ export function SavingsFieldsSection({
         </div>
       )}
 
-      {isNewSavingsDeposit && (
+      {showPotAndSource && isNewSavingsDeposit && incomeEnabled && (
+        <button
+          type="button"
+          onClick={() => setShowAdvancedLinks((prev) => !prev)}
+          aria-expanded={showCrossLinks}
+          className="flex w-full items-center justify-between rounded-xl border border-cyan-200/80 bg-white/70 px-3 py-2 text-xs font-semibold text-cyan-900 transition hover:bg-white dark:border-cyan-800/60 dark:bg-slate-900/50 dark:text-cyan-200 dark:hover:bg-slate-900"
+        >
+          <span>{t('moreOptionsBtn')}</span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 text-cyan-700 transition-transform dark:text-cyan-300 ${
+              showCrossLinks ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+      )}
+
+      {showPotAndSource && isNewSavingsDeposit && (!incomeEnabled || showCrossLinks) && (
         <div className="space-y-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-          <div className="flex items-center gap-1.5">
-            <Banknote
-              className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300"
-              aria-hidden="true"
-            />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
-              {t('depositIncomeLinkLabel')}
-            </span>
-          </div>
+          {incomeEnabled && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <Banknote
+                  className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300"
+                  aria-hidden="true"
+                />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+                  {t('depositIncomeLinkLabel')}
+                </span>
+              </div>
 
-          <div
-            className="grid grid-cols-1 gap-1.5 sm:grid-cols-3"
-            role="radiogroup"
-            aria-label={t('depositIncomeLinkLabel')}
-          >
-            {[
-              {
-                value: 'none',
-                label: t('depositLinkNone'),
-                tip: t('depositLinkNoneHint'),
-              },
-              {
-                value: 'new_income',
-                label: t('depositLinkNewIncome'),
-                tip: t('depositLinkNewIncomeHint'),
-              },
-              {
-                value: 'existing_income',
-                label: t('depositLinkExistingIncome'),
-                tip: t('depositLinkExistingIncomeHint'),
-              },
-            ].map((option) => {
-              const active = depositIncomeMode === option.value;
-              return (
-                <Tooltip key={option.value} content={option.tip}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => onChangeDepositIncomeMode(option.value)}
-                    className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition sm:h-9 ${
-                      active
-                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <span className="truncate">{option.label}</span>
-                  </button>
-                </Tooltip>
-              );
-            })}
-          </div>
+              <div
+                className="grid grid-cols-1 gap-1.5 sm:grid-cols-3"
+                role="radiogroup"
+                aria-label={t('depositIncomeLinkLabel')}
+              >
+                {[
+                  {
+                    value: 'none',
+                    label: t('depositLinkNone'),
+                    tip: t('depositLinkNoneHint'),
+                  },
+                  {
+                    value: 'new_income',
+                    label: t('depositLinkNewIncome'),
+                    tip: t('depositLinkNewIncomeHint'),
+                  },
+                  {
+                    value: 'existing_income',
+                    label: t('depositLinkExistingIncome'),
+                    tip: t('depositLinkExistingIncomeHint'),
+                  },
+                ].map((option) => {
+                  const active = depositIncomeMode === option.value;
+                  return (
+                    <Tooltip key={option.value} content={option.tip}>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => onChangeDepositIncomeMode(option.value)}
+                        className={`flex h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition sm:h-9 ${
+                          active
+                            ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className="truncate">{option.label}</span>
+                      </button>
+                    </Tooltip>
+                  );
+                })}
+              </div>
 
-          <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
-            {depositIncomeMode === 'new_income'
-              ? t('depositLinkNewIncomeHint')
-              : depositIncomeMode === 'existing_income'
-                ? t('depositLinkExistingIncomeHint')
-                : t('depositLinkNoneHint')}
-          </p>
+              <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+                {depositIncomeMode === 'new_income'
+                  ? t('depositLinkNewIncomeHint')
+                  : depositIncomeMode === 'existing_income'
+                    ? t('depositLinkExistingIncomeHint')
+                    : t('depositLinkNoneHint')}
+              </p>
+            </>
+          )}
 
           {depositIncomeMode === 'none' && (
-            <div className="border-t border-emerald-200/70 pt-2.5 dark:border-emerald-800/60">
+            <div
+              className={
+                incomeEnabled
+                  ? 'border-t border-emerald-200/70 pt-2.5 dark:border-emerald-800/60'
+                  : undefined
+              }
+            >
               <div className="rounded-lg p-1 transition hover:bg-emerald-100/50 dark:hover:bg-emerald-900/20">
                 <label
                   htmlFor="deposit-deduct-budget"
@@ -554,7 +607,7 @@ export function SavingsFieldsSection({
         </div>
       )}
 
-      {isNewSavingsWithdrawal && (
+      {showPotAndSource && isNewSavingsWithdrawal && (
         <div className="space-y-2.5 rounded-xl border border-amber-200/80 bg-amber-50/60 p-3 dark:border-amber-900/60 dark:bg-amber-950/25">
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-amber-900 dark:text-amber-300">
             {t('withdrawFollowUpTitle')}

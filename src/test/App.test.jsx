@@ -333,6 +333,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(screen.getAllByText('Cat food').length).toBeGreaterThan(0);
 
     // Filter by custom category "Pets"
+    await user.click(screen.getByRole('button', { name: /^filters/i }));
     await selectDropdownOption(
       user,
       screen.getByLabelText(/filter by category/i),
@@ -493,6 +494,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     ).toBeGreaterThan(0);
 
     // Select a day directly via FilterBar's Day picker and clear via All Days
+    await user.click(screen.getByRole('button', { name: /^filters/i }));
     const dayFilterTrigger = screen.getByRole('button', {
       name: /filter by day/i,
     });
@@ -1084,6 +1086,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(within(chartSection).getByText(/extra saved/i)).toBeInTheDocument();
 
     // Contextual All / Monthly / Extra filter pills appear when Savings category is selected
+    await user.click(screen.getByRole('button', { name: /^filters/i }));
     await selectDropdownOption(
       user,
       screen.getByLabelText(/filter by category/i),
@@ -1695,6 +1698,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     ).toBeGreaterThan(0);
 
     // Filter by Budget category
+    await user.click(screen.getByRole('button', { name: /^filters/i }));
     await selectDropdownOption(
       user,
       screen.getByLabelText(/filter by category/i),
@@ -1794,6 +1798,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     ).toBeGreaterThanOrEqual(2);
 
     // Filtering by Budget still isolates the +20,000 MMK budget top-up row
+    await user.click(screen.getByRole('button', { name: /^filters/i }));
     await selectDropdownOption(
       user,
       screen.getByLabelText(/filter by category/i),
@@ -1852,6 +1857,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     );
 
     // Filter Transaction History by Savings so the linked deposit appears as an editable deposit entry
+    await user.click(screen.getByRole('button', { name: /^filters/i }));
     await selectDropdownOption(
       user,
       screen.getByLabelText(/filter by category/i),
@@ -2084,6 +2090,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     expect(screen.getAllByText(/Migrated 2 pae bar/i).length).toBeGreaterThan(0);
 
     // Custom category "Gym" from migrated settings should now appear in filter options
+    await user.click(screen.getByRole('button', { name: /^filters/i }));
     await user.click(screen.getByLabelText(/filter by category/i));
     const listbox = await screen.findByRole('listbox');
     expect(within(listbox).getByRole('option', { name: /^Gym$/i })).toBeInTheDocument();
@@ -2174,6 +2181,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     const depositDialog = screen.getByRole('dialog');
     await user.type(within(depositDialog).getByLabelText(/^amount$/i), '200');
     await user.click(
+      within(depositDialog).getByRole('button', { name: /more options/i })
+    );
+    await user.click(
       within(depositDialog).getByRole('radio', { name: /new income/i })
     );
     await user.click(
@@ -2215,7 +2225,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
 
     // 2. Record an unallocated income, then link a Savings deposit to that Existing Income
     await user.click(screen.getByRole('button', { name: /record income/i }));
-    const incomeDialog = screen.getByRole('dialog', { name: /record income/i });
+    const incomeDialog = await screen.findByRole('dialog', {
+      name: /record income/i,
+    });
     await user.type(within(incomeDialog).getByLabelText(/^amount$/i), '600');
     await user.click(
       within(incomeDialog).getByRole('button', { name: /^freelance$/i })
@@ -2235,6 +2247,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       within(updatedEmergencyCard).getByRole('button', { name: /deposit/i })
     );
     const secondDepositDialog = screen.getByRole('dialog');
+    await user.click(
+      within(secondDepositDialog).getByRole('button', { name: /more options/i })
+    );
     await user.click(
       within(secondDepositDialog).getByRole('radio', { name: /existing income/i })
     );
@@ -2345,6 +2360,9 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
       'Move budget to savings'
     );
 
+    await user.click(
+      within(dialog).getByRole('button', { name: /more options/i })
+    );
     const deductCheckbox = within(dialog).getByRole('checkbox', {
       name: /also deduct from spending budget/i,
     });

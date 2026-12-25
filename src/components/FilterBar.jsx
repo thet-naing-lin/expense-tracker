@@ -1,4 +1,5 @@
-import { RotateCcw, Search, X } from 'lucide-react';
+import { useState } from 'react';
+import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/constants.js';
 import { formatExpenseDate, formatMonthLabel } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
@@ -27,6 +28,13 @@ export function FilterBar({
   resultCount,
 }) {
   const { t, tc, locale } = useI18n();
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+
+  const secondaryFilterCount =
+    (selectedDate && selectedDate !== 'ALL' ? 1 : 0) +
+    (selectedCategory && selectedCategory !== 'ALL' ? 1 : 0) +
+    (selectedCategory === 'Savings' && selectedSavingsSource !== 'ALL' ? 1 : 0);
+  const showSecondaryRow = filtersExpanded || secondaryFilterCount > 0;
 
   return (
     <section
@@ -61,8 +69,8 @@ export function FilterBar({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:flex lg:items-center">
-          <div>
+        <div className="flex items-center gap-2 lg:shrink-0">
+          <div className="min-w-0 flex-1 lg:w-40 lg:flex-none">
             <label htmlFor="filter-month" className="sr-only">
               {t('filterByMonthLabel')}
             </label>
@@ -73,7 +81,7 @@ export function FilterBar({
               onChange={onSelectMonth}
               variant="field"
               size="md"
-              className="w-full lg:w-40"
+              className="w-full"
               textClassName="font-medium"
               options={[
                 { value: 'ALL', label: t('allMonths') },
@@ -85,8 +93,31 @@ export function FilterBar({
             />
           </div>
 
+          <button
+            type="button"
+            onClick={() => setFiltersExpanded((prev) => !prev)}
+            aria-expanded={showSecondaryRow}
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
+              showSecondaryRow
+                ? 'border-emerald-600/40 bg-emerald-50 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('filtersToggleBtn')}</span>
+            {secondaryFilterCount > 0 && (
+              <span className="tabular-nums rounded-[4px] bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-emerald-500 dark:text-slate-950">
+                {secondaryFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {showSecondaryRow && (
+        <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:items-center">
           {onSelectDate && (
-            <div>
+            <div className="lg:w-44">
               <label htmlFor="filter-day" className="sr-only">
                 {t('filterByDayLabel')}
               </label>
@@ -100,17 +131,13 @@ export function FilterBar({
                 clearLabel={t('allDays')}
                 defaultViewMonth={selectedMonth !== 'ALL' ? selectedMonth : ''}
                 size="md"
-                align="right"
-                className="w-full lg:w-40"
+                align="left"
+                className="w-full"
               />
             </div>
           )}
 
-          <div
-            className={
-              onSelectDate ? 'col-span-2 sm:col-span-1' : undefined
-            }
-          >
+          <div className="lg:w-44">
             <label htmlFor="filter-category" className="sr-only">
               {t('filterByCategoryLabel')}
             </label>
@@ -121,7 +148,7 @@ export function FilterBar({
               onChange={onSelectCategory}
               variant="field"
               size="md"
-              className="w-full lg:w-36"
+              className="w-full"
               textClassName="font-medium"
               options={[
                 { value: 'ALL', label: t('allCategories') },
@@ -136,7 +163,7 @@ export function FilterBar({
             />
           </div>
         </div>
-      </div>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
         <span className="order-1 font-medium text-slate-600 dark:text-slate-300">

@@ -234,6 +234,7 @@ export const USER_GUIDE_STEPS = [
     id: 'income',
     tab: 'budget',
     desktopTab: 'income',
+    requiredModule: 'income',
     targetSelectors: ['[data-tour="income-section"]'],
     iconName: 'banknote',
     titleKey: 'guideIncomeTitle',
@@ -262,6 +263,7 @@ export const USER_GUIDE_STEPS = [
     id: 'gold',
     tab: 'savings',
     desktopTab: 'gold',
+    requiredModule: 'gold',
     targetSelectors: ['[data-tour="gold-section"]'],
     iconName: 'coins',
     titleKey: 'guideGoldTitle',
@@ -291,3 +293,14 @@ export const USER_GUIDE_STEPS = [
     tipKey: 'guideToolsTip',
   },
 ];
+
+/**
+ * Returns only the User Guide steps relevant to the user's enabled modules.
+ */
+export function getVisibleUserGuideSteps(modules = null) {
+  if (!modules) return USER_GUIDE_STEPS;
+  return USER_GUIDE_STEPS.filter((step) => {
+    if (!step.requiredModule) return true;
+    return Boolean(modules[step.requiredModule]);
+  });
+}

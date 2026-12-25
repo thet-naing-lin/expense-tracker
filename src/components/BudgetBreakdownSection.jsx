@@ -40,6 +40,7 @@ export function BudgetBreakdownSection({
   onDeleteHistoryCycle,
   onSaveBudgetChange,
   onSelectDay,
+  advancedBudgetEnabled = true,
 }) {
   const { t, locale } = useI18n();
   const [viewMode, setViewMode] = useState('day');
@@ -268,12 +269,16 @@ export function BudgetBreakdownSection({
     }
   }
 
+  const allowCycleControls =
+    advancedBudgetEnabled || periodType !== 'monthly';
   const canEndActiveCycle =
+    allowCycleControls &&
     !isViewingHistory &&
     hasBudget &&
     Boolean(onOpenEndCycle) &&
     (isOpenEnded || periodType === 'custom' || isOverBudget || remaining <= 0);
   const showUsedUpBanner =
+    allowCycleControls &&
     !isViewingHistory &&
     hasBudget &&
     (isOverBudget || remaining <= 0) &&

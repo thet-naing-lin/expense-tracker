@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, Loader2, Plus, X } from 'lucide-react';
 import {
   CURRENCY_LIST,
@@ -30,6 +30,7 @@ export function ExpenseModal({
   expenses = [],
   customCategories = [],
   selectedCategoryOverride = null,
+  modules = null,
   onOpenManageCategories,
   onSwitchToIncome,
   defaultCurrency,
@@ -55,7 +56,9 @@ export function ExpenseModal({
   const [depositLinkedIncomeId, setDepositLinkedIncomeId] = useState('');
   const [alsoDeductFromBudget, setAlsoDeductFromBudget] = useState(false);
   const [savingsSourceTouched, setSavingsSourceTouched] = useState(false);
+  const [showCurrencyGrid, setShowCurrencyGrid] = useState(false);
   const [expenseDate, setExpenseDate] = useState(getTodayLocalDate());
+  const autoSelectedWithdrawalGoalRef = useRef(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [prevCategoryOverride, setPrevCategoryOverride] = useState(
@@ -81,6 +84,8 @@ export function ExpenseModal({
     setDepositLinkedIncomeId('');
     setAlsoDeductFromBudget(false);
     setSavingsSourceTouched(false);
+    setShowCurrencyGrid(false);
+    autoSelectedWithdrawalGoalRef.current = false;
     if (editingExpense) {
       setAmount(String(editingExpense.amount));
       setCurrency(editingExpense.currency);
@@ -128,6 +133,15 @@ export function ExpenseModal({
   ) {
     selectableCategories.push(editingExpense.category);
   }
+
+  const incomeEnabled = modules ? Boolean(modules.income) : true;
+  const savingsPotsEnabled = modules ? Boolean(modules.savingsPots) : true;
+  const multiCurrencyEnabled = modules ? Boolean(modules.multiCurrency) : true;
+  const shouldShowCurrencyGrid =
+    multiCurrencyEnabled ||
+    showCurrencyGrid ||
+    currency !== displayCurrency ||
+    Boolean(editingExpense && editingExpense.currency !== displayCurrency);
 
   const numericAmount = Number(amount);
   const showConversionPreview =
@@ -192,6 +206,16 @@ export function ExpenseModal({
     setSavingsType(nextType);
     setError('');
     if (
+      nextType === 'deposit' &&
+      !editingExpense &&
+      !presetDraft &&
+      autoSelectedWithdrawalGoalRef.current
+    ) {
+      setSavingsGoalId('');
+      autoSelectedWithdrawalGoalRef.current = false;
+      return;
+    }
+    if (
       nextType === 'withdrawal' &&
       !editingExpense &&
       !presetDraft &&
@@ -205,6 +229,7 @@ export function ExpenseModal({
         );
         if (fundedGoals.length === 1) {
           setSavingsGoalId(fundedGoals[0].id);
+          autoSelectedWithdrawalGoalRef.current = true;
         }
       }
     }
@@ -473,7 +498,7 @@ export function ExpenseModal({
           </Tooltip>
         </div>
 
-        {!editingExpense && !presetDraft && onSwitchToIncome && (
+        {!editingExpense && !presetDraft && onSwitchToIncome && incomeEnabled && (
           <Tooltip content={t('tipSwitchToIncome')}>
             <button
               type="button"
@@ -537,34 +562,58 @@ export function ExpenseModal({
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              {t('currencyLabel')}
-            </span>
-            <div
-              className="grid grid-cols-5 gap-1.5"
-              role="radiogroup"
-              aria-label={t('expenseCurrencyGroupAria')}
-            >
-              {CURRENCY_LIST.map((item) => {
-                const active = currency === item.code;
-                return (
-                  <button
-                    key={item.code}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => handleSelectCurrency(item.code)}
-                    className={`flex h-10 flex-col items-center justify-center rounded-xl border text-xs font-bold transition ${
-                      active
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {item.code}
-                  </button>
-                );
-              })}
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                {t('currencyLabel')}
+              </span>
+              {!shouldShowCurrencyGrid && (
+                <button
+                  type="button"
+                  onClick={() => setShowCurrencyGrid(true)}
+                  className="shrink-0 text-xs font-semibold text-cyan-700 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300"
+                >
+                  {t('changeCurrencyBtn')}
+                </button>
+              )}
             </div>
+            {shouldShowCurrencyGrid ? (
+              <div
+                className="grid grid-cols-5 gap-1.5"
+                role="radiogroup"
+                aria-label={t('expenseCurrencyGroupAria')}
+              >
+                {CURRENCY_LIST.map((item) => {
+                  const active = currency === item.code;
+                  return (
+                    <button
+                      key={item.code}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => handleSelectCurrency(item.code)}
+                      className={`flex h-10 flex-col items-center justify-center rounded-xl border text-xs font-bold transition ${
+                        active
+                          ? 'border-slate-900 bg-slate-900 text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {item.code}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowCurrencyGrid(true)}
+                className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-bold text-slate-800 transition hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600"
+              >
+                <span className="shrink-0">{currency}</span>
+                <span className="min-w-0 truncate font-normal text-slate-500 dark:text-slate-400">
+                  {t('displayCurrencyDefaultHint')}
+                </span>
+              </button>
+            )}
             {showConversionPreview && (
               <p className="tabular-nums mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                 ≈{' '}
@@ -660,6 +709,7 @@ export function ExpenseModal({
               }}
               savingsGoalId={savingsGoalId}
               onChangeSavingsGoalId={(val) => {
+                autoSelectedWithdrawalGoalRef.current = false;
                 setSavingsGoalId(val);
                 setError('');
               }}
@@ -707,6 +757,11 @@ export function ExpenseModal({
               effectiveWithdrawalCategory={effectiveWithdrawalCategory}
               onChangeWithdrawalCategory={setWithdrawalExpenseCategory}
               customCategories={customCategories}
+              savingsPotsEnabled={savingsPotsEnabled}
+              incomeEnabled={incomeEnabled}
+              isExistingOrPreset={Boolean(
+                editingExpense || presetDraft?.savings_goal_id
+              )}
             />
           )}
 

@@ -1,5 +1,14 @@
 import { Fragment, useMemo, useState } from 'react';
-import { CalendarDays, Download, List, Plus, Receipt, Wallet } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  Download,
+  Layers,
+  List,
+  Plus,
+  Receipt,
+  Wallet,
+} from 'lucide-react';
 import { formatMoney } from '../lib/currency.js';
 import { formatDailyHeadingDate, groupExpensesByDate } from '../lib/expenses.js';
 import { useI18n } from '../lib/I18nContext.jsx';
@@ -33,6 +42,11 @@ export function ExpenseList({
   deletingId,
   deletingBudgetId = null,
   deletingIncomeId = null,
+  hasBudget = false,
+  workspaceMode = 'simple',
+  onOpenCurrencySettings,
+  onOpenMonthlyBudget,
+  onOpenPreferences,
 }) {
   const { t, locale } = useI18n();
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -86,7 +100,7 @@ export function ExpenseList({
 
   if (allExpensesCount === 0) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-xs dark:border-slate-700 dark:bg-slate-900">
+      <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center shadow-xs sm:px-6 sm:py-10 dark:border-slate-700 dark:bg-slate-900">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
           <Receipt className="h-6 w-6" aria-hidden="true" />
         </div>
@@ -96,6 +110,7 @@ export function ExpenseList({
         <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
           {t('noExpensesYetHint')}
         </p>
+
         <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
           <button
             type="button"
@@ -116,6 +131,79 @@ export function ExpenseList({
             </button>
           )}
         </div>
+
+        {(onOpenCurrencySettings || onOpenMonthlyBudget || onOpenPreferences) && (
+          <div className="mx-auto mt-7 max-w-md rounded-xl border border-slate-200/90 bg-slate-50/70 p-4 text-left dark:border-slate-800 dark:bg-slate-800/40">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {t('quickStartTitle')}
+            </p>
+            <ul className="mt-2.5 space-y-2 text-xs">
+              {onOpenCurrencySettings && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenCurrencySettings}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600"
+                  >
+                    <span className="min-w-0 leading-snug">
+                      {t('quickStartStepCurrency', { currency: displayCurrency })}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      {t('quickStartActionRates')}
+                    </span>
+                  </button>
+                </li>
+              )}
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenAdd}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600"
+                >
+                  <span className="min-w-0 leading-snug">
+                    {t('quickStartStepExpense')}
+                  </span>
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                </button>
+              </li>
+              {onOpenMonthlyBudget && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenMonthlyBudget}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600"
+                  >
+                    <span className="min-w-0 leading-snug">
+                      {t('quickStartStepBudget')}
+                    </span>
+                    {hasBudget ? (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    ) : (
+                      <span className="shrink-0 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        {t('quickStartActionSet')}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              )}
+            </ul>
+
+            {onOpenPreferences && (
+              <button
+                type="button"
+                onClick={onOpenPreferences}
+                className="mt-3 inline-flex items-start gap-1.5 text-left text-xs font-medium leading-snug text-cyan-700 underline underline-offset-2 hover:text-cyan-900 sm:items-center dark:text-cyan-400 dark:hover:text-cyan-300"
+              >
+                <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
+                <span>
+                  {workspaceMode === 'simple'
+                    ? t('quickStartCustomizeLink')
+                    : t('preferencesTitle')}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
       </section>
     );
   }

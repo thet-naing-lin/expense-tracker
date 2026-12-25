@@ -33,6 +33,7 @@ export function MonthlyBudgetModal({
   budgetBreakdown,
   displayCurrency,
   exchangeRates,
+  advancedBudgetEnabled = true,
   onClose,
   onSave,
   onRequestEndCycle,
@@ -303,25 +304,27 @@ export function MonthlyBudgetModal({
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <BudgetCycleSection
-          periodType={periodType}
-          startDate={startDate}
-          endDate={endDate}
-          previewPeriod={previewPeriod}
-          hasBudget={Boolean(budgetBreakdown?.hasBudget)}
-          saving={saving}
-          onSelectPeriod={handleSelectPeriod}
-          onStartDateChange={setStartDate}
-          onEndDateChange={setEndDate}
-          onEndCycleClick={
-            onRequestEndCycle
-              ? () => {
-                  onClose();
-                  onRequestEndCycle();
-                }
-              : null
-          }
-        />
+        {(advancedBudgetEnabled || periodType !== 'monthly') && (
+          <BudgetCycleSection
+            periodType={periodType}
+            startDate={startDate}
+            endDate={endDate}
+            previewPeriod={previewPeriod}
+            hasBudget={Boolean(budgetBreakdown?.hasBudget)}
+            saving={saving}
+            onSelectPeriod={handleSelectPeriod}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+            onEndCycleClick={
+              onRequestEndCycle
+                ? () => {
+                    onClose();
+                    onRequestEndCycle();
+                  }
+                : null
+            }
+          />
+        )}
 
         {/* Update Mode: Set Total vs Add Top-Up */}
         <div>
