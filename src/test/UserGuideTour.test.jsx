@@ -118,12 +118,22 @@ describe('User Guide interactive spotlight tour', () => {
 
   it('auto-opens once for a first-time signed-in user, persists dismissal on Skip, and can be replayed from menus', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<App />);
+    render(<App />);
 
+    // Does NOT force-open the 10-step spotlight tour on first sign-in
+    await screen.findByRole('button', { name: /account menu/i });
+    expect(screen.queryByTestId('user-guide-overlay')).not.toBeInTheDocument();
+
+    // Reopen manually from Desktop Account menu
+    await user.click(screen.getByRole('button', { name: /account menu/i }));
+    const accountMenu = screen.getByRole('menu', { name: /account menu/i });
+    await user.click(
+      within(accountMenu).getByRole('menuitem', { name: /user guide/i })
+    );
     const dialog = await screen.findByRole('dialog', {
       name: /welcome to expense tracker/i,
     });
-    expect(within(dialog).getByText(/step 1 of 10/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/step 1 of 8/i)).toBeInTheDocument();
 
     // Skip dismisses the guide and persists the seen flag locally and to user metadata
     await user.click(within(dialog).getByRole('button', { name: /^skip$/i }));
@@ -138,23 +148,16 @@ describe('User Guide interactive spotlight tour', () => {
       data: { user_guide_seen: true },
     });
 
-    // Re-mounting should NOT auto-open the guide again
-    unmount();
-    render(<App />);
-    await screen.findByRole('button', { name: /account menu/i });
-    expect(screen.queryByTestId('user-guide-overlay')).not.toBeInTheDocument();
-
-    // Reopen from Desktop Account menu
+    // Reopen from Desktop Account menu & dismiss via Escape
     await user.click(screen.getByRole('button', { name: /account menu/i }));
-    const accountMenu = screen.getByRole('menu', { name: /account menu/i });
+    const accountMenu2 = screen.getByRole('menu', { name: /account menu/i });
     await user.click(
-      within(accountMenu).getByRole('menuitem', { name: /user guide/i })
+      within(accountMenu2).getByRole('menuitem', { name: /user guide/i })
     );
     expect(
       await screen.findByRole('dialog', { name: /welcome to expense tracker/i })
     ).toBeInTheDocument();
 
-    // Dismiss via Escape
     await user.keyboard('{Escape}');
     await waitFor(() => {
       expect(screen.queryByTestId('user-guide-overlay')).not.toBeInTheDocument();
@@ -235,7 +238,7 @@ describe('User Guide interactive spotlight tour', () => {
     expect(screen.queryByTestId('user-guide-overlay')).not.toBeInTheDocument();
   });
 
-  it('auto-opens for a brand-new second user logging into the same browser where another user already saw the guide', async () => {
+  it('shows the 3-step Quick Start checklist instead of forcing the spotlight tour for a brand-new user', async () => {
     window.localStorage.setItem(USER_GUIDE_STORAGE_KEY, '1');
     window.localStorage.setItem(
       USER_GUIDE_SEEN_USERS_STORAGE_KEY,
@@ -255,8 +258,9 @@ describe('User Guide interactive spotlight tour', () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('dialog', { name: /welcome to expense tracker/i })
+      await screen.findByText(/quick start \(3 steps\)/i)
     ).toBeInTheDocument();
+    expect(screen.queryByTestId('user-guide-overlay')).not.toBeInTheDocument();
   });
 
   it('walks through every step, switches mobile/tablet tabs automatically, highlights visible targets, and supports all 3 languages', async () => {
@@ -623,16 +627,24 @@ describe('User Guide interactive spotlight tour', () => {
 
     try {
       const { unmount } = render(<App />);
+      await screen.findByRole('button', { name: /account menu/i });
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(
+        within(screen.getByRole('menu', { name: /account menu/i })).getByRole(
+          'menuitem',
+          { name: /user guide/i }
+        )
+      );
       const dialog = await screen.findByRole('dialog', {
         name: /welcome to expense tracker/i,
       });
 
-      // Jump straight to Step 7 (Savings Hub & Goals, docTop = 1320, off-screen at scrollY = 0)
+      // Jump straight to Step 6 (Savings Hub & Goals in Simple Mode, docTop = 1320, off-screen at scrollY = 0)
       await user.click(
-        within(dialog).getByRole('button', { name: /go to step 7/i })
+        within(dialog).getByRole('button', { name: /go to step 6/i })
       );
 
-      expect(within(dialog).getByText(/step 7 of 10/i)).toBeInTheDocument();
+      expect(within(dialog).getByText(/step 6 of 8/i)).toBeInTheDocument();
       // Must scroll down to savings-section (~1232) and stay there without snapping back to 0
       expect(mockScrollY).toBeGreaterThan(1000);
       expect(screen.getByTestId('user-guide-spotlight')).toBeInTheDocument();

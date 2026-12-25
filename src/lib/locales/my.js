@@ -1029,4 +1029,53 @@ export const my = {
   pwaUpdateAvailable: 'ဗားရှင်းအသစ် ရရှိနိုင်ပါပြီ။',
   pwaUpdateReloadBtn: 'အပ်ဒိတ်လုပ်မည်',
   pwaUpdateDismissAria: 'အပ်ဒိတ်အကြောင်းကြားချက်ကို ပိတ်မည်',
+
+  // Mode & Modules (Simple / Advanced)
+  preferencesNavBtn: 'မုဒ်',
+  preferencesTitle: 'Mode & Modules',
+  preferencesSubtitle:
+    'ရိုးရှင်းစွာ သုံးမလား၊ လိုအပ်သည့် feature များကိုပဲ ဖွင့်သုံးမလား ရွေးချယ်ပါ။',
+  experienceModeLabel: 'အသုံးပြုမည့် ပုံစံ',
+  modeSimpleTitle: 'Simple',
+  modeSimpleTag: 'အကြံပြု',
+  modeSimpleDesc:
+    'နေ့စဉ် အသုံးစရိတ်၊ ရိုးရှင်းသော လစဉ်ဘတ်ဂျက်၊ စုငွေရည်မှန်းချက်နှင့် စာရင်းအင်း။',
+  modeAdvancedTitle: 'Advanced',
+  modeAdvancedDesc:
+    'ဝင်ငွေခွဲဝေမှု၊ ရွှေစုဘူး၊ ဘတ်ဂျက်ကာလမျိုးစုံ၊ စုငွေအိုးများနှင့် ငွေကြေးမျိုးစုံ အပြည့်အစုံ။',
+  modeCustomBadge: 'စိတ်ကြိုက်',
+  preferencesSafeNote:
+    'Module တစ်ခုကို ပိတ်လိုက်ရုံဖြင့် ဒေတာများ မပျက်ပါ။ ရှိပြီးသား မှတ်တမ်းများ အကုန်လုံခြုံစွာ ရှိနေပါမည်။',
+  optionalModulesLabel: 'ရွေးချယ်နိုင်သော Modules များ',
+  moduleSavedRecordsCount: ({ count }) => `မှတ်တမ်း ${count} ခု`,
+  moduleIncomeTitle: 'ဝင်ငွေနှင့် ခွဲဝေမှု',
+  moduleIncomeDesc:
+    'လစာ/မုန့်ဖိုး မှတ်တမ်းတင်ပြီး စုငွေနှင့် ဘတ်ဂျက်သို့ အလိုအလျောက် ခွဲဝေပါ။',
+  moduleGoldTitle: 'ရွှေစုဘူး',
+  moduleGoldDesc:
+    'ရွှေအလေးချိန် (ကျပ်/ပဲ/ရွေး)၊ လက်ရှိဈေးနှုန်းနှင့် အမြတ်/အရှုံး တွက်ချက်မှု။',
+  moduleAdvancedBudgetTitle: 'ဘတ်ဂျက်ကာလမျိုးစုံ',
+  moduleAdvancedBudgetDesc:
+    'အပတ်စဉ်၊ ဆက်တိုက်၊ စိတ်ကြိုက်ရက်စွဲ၊ End Cycle နှင့် မှတ်တမ်းဟောင်းများ။',
+  moduleSavingsPotsTitle: 'စုငွေအိုးများနှင့် ချိတ်ဆက်မှု',
+  moduleSavingsPotsDesc:
+    'စုငွေအိုးအများကြီး၊ လစဉ်/အပို ခွဲခြားမှုနှင့် ဝင်ငွေ/ဘတ်ဂျက် ချိတ်ဆက်မှုများ။',
+  moduleMultiCurrencyTitle: 'ငွေကြေးမျိုးစုံ ရွေးချယ်မှု',
+  moduleMultiCurrencyDesc:
+    'အသုံးစရိတ်ထည့်သည့်အခါ ငွေကြေး ၅ မျိုးလုံးကို တန်းဖော်ပြထားမည်။',
+  doneBtn: 'ပြီးပြီ',
+  changeCurrencyBtn: 'ငွေကြေးပြောင်းရန်',
+  displayCurrencyDefaultHint: '(လက်ရှိပြသငွေကြေး)',
+  moreOptionsBtn: 'အခြားရွေးချယ်စရာများ',
+  filtersToggleBtn: 'စစ်ထုတ်ရန်',
+  enableSavingsPotsLink: 'စုငွေအိုးအများကြီး လိုပါသလား? Mode & Modules တွင် ဖွင့်ပါ',
+  quickStartTitle: 'အမြန်စတင်ရန် (၃ ဆင့်)',
+  quickStartStepCurrency: ({ currency }) =>
+    `1. ငွေကြေးနှင့် ငွေလဲနှုန်း စစ်ဆေးပါ (${currency})`,
+  quickStartActionRates: 'ငွေလဲနှုန်း',
+  quickStartStepExpense: '2. ပထမဆုံး အသုံးစရိတ် ထည့်ပါ',
+  quickStartStepBudget: '3. လစဉ်ဘတ်ဂျက် သတ်မှတ်ပါ',
+  quickStartActionSet: 'သတ်မှတ်ရန်',
+  quickStartCustomizeLink:
+    'ရွှေစုဘူး၊ ဝင်ငွေခွဲဝေမှု သို့မဟုတ် ဘတ်ဂျက်ကာလမျိုးစုံ လိုပါသလား? Mode & Modules ပြင်ပါ',
 };

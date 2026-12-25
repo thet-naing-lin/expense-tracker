@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '../lib/I18nContext.jsx';
-import { USER_GUIDE_STEPS } from '../lib/userGuide.js';
+import { getVisibleUserGuideSteps } from '../lib/userGuide.js';
 
 const STEP_ICONS = {
   sparkles: Sparkles,
@@ -503,6 +503,7 @@ function getStepTargetTab(step) {
 export function UserGuideTour({
   isOpen,
   activeTab,
+  modules = null,
   onSelectTab,
   onClose,
 }) {
@@ -522,11 +523,12 @@ export function UserGuideTour({
   const nextBtnRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  const steps = USER_GUIDE_STEPS;
+  const steps = getVisibleUserGuideSteps(modules);
   const totalSteps = steps.length;
-  const currentStep = steps[stepIndex] || steps[0];
-  const isFirst = stepIndex === 0;
-  const isLast = stepIndex === totalSteps - 1;
+  const safeStepIndex = Math.min(stepIndex, Math.max(0, totalSteps - 1));
+  const currentStep = steps[safeStepIndex] || steps[0];
+  const isFirst = safeStepIndex === 0;
+  const isLast = safeStepIndex === totalSteps - 1;
 
   // Reset to step 0 when opened and restore focus on close.
   useEffect(() => {
@@ -739,12 +741,12 @@ export function UserGuideTour({
     if (isLast) {
       onClose();
     } else {
-      goToStep(stepIndex + 1);
+      goToStep(safeStepIndex + 1);
     }
   }
 
   function handleBack() {
-    goToStep(stepIndex - 1);
+    goToStep(safeStepIndex - 1);
   }
 
   return createPortal(

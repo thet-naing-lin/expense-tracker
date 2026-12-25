@@ -143,6 +143,9 @@ describe('Tooltip component', () => {
     expect(
       screen.getByText('Counts toward your monthly savings goal & savings rate.')
     ).toBeInTheDocument();
+
+    // Expand advanced options to access income/budget cross-link controls
+    await user.click(screen.getByRole('button', { name: /more options/i }));
     expect(
       screen.getByText(
         'Moves existing cash into savings without changing Income totals.'

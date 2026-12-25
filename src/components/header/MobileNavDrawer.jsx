@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronRight,
   Download,
+  Layers,
   LogOut,
   RefreshCw,
   ShieldAlert,
@@ -33,6 +34,8 @@ export function MobileNavDrawer({
   onOpenImport,
   onOpenExport,
   onRefresh,
+  workspaceMode = 'simple',
+  onOpenPreferences,
   onOpenUserGuide,
   onOpenAccount,
   onOpenAnalytics,
@@ -41,6 +44,13 @@ export function MobileNavDrawer({
   const { language, setLanguage, t } = useI18n();
 
   if (!isOpen) return null;
+
+  const modeBadgeLabel =
+    workspaceMode === 'advanced'
+      ? t('modeAdvancedTitle')
+      : workspaceMode === 'custom'
+        ? t('modeCustomBadge')
+        : t('modeSimpleTitle');
 
   return (
     <>
@@ -200,6 +210,40 @@ export function MobileNavDrawer({
         </div>
 
         <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+          {onOpenPreferences && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => onRunAction(onOpenPreferences)}
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-emerald-400/60"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <Layers
+                  className="h-4 w-4 shrink-0 text-slate-400"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{t('preferencesNavBtn')}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span
+                  className={`rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${
+                    workspaceMode === 'advanced'
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : workspaceMode === 'custom'
+                        ? 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {modeBadgeLabel}
+                </span>
+                <ChevronRight
+                  className="h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+          )}
+
           {onOpenUserGuide && (
             <button
               type="button"

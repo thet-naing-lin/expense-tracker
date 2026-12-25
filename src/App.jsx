@@ -1,7 +1,7 @@
 import {
   useCallback,
   useEffect,
-  useRef,
+  useMemo,
   useState,
 } from 'react';
 import {
@@ -44,6 +44,7 @@ import { useIncomeMutations } from './hooks/useIncomeMutations.js';
 import { useModalRegistry } from './hooks/useModalRegistry.js';
 import { useSettingsAndBudgetMutations } from './hooks/useSettingsAndBudgetMutations.js';
 import { useTabSwipe } from './hooks/useTabSwipe.js';
+import { useUiPreferences } from './hooks/useUiPreferences.js';
 import { useWorkspaceDerivedData } from './hooks/useWorkspaceDerivedData.js';
 import { useWorkspaceFilters } from './hooks/useWorkspaceFilters.js';
 import {
@@ -53,12 +54,12 @@ import {
 import { I18nProvider, useI18n } from './lib/I18nContext.jsx';
 import { isSupabaseConfigured } from './lib/supabaseClient.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
+import { getModuleRecordCounts } from './lib/uiPreferences.js';
 import { trackEvent, trackPageview } from './lib/usageTracker.js';
 import { checkIsAnalyticsAdmin } from './lib/usageStats.js';
 import {
   markUserGuideSeen,
   persistUserGuideSeenToServer,
-  shouldAutoShowUserGuide,
 } from './lib/userGuide.js';
 
 function useAnalyticsViewportMatch() {
@@ -111,7 +112,6 @@ function AppContent() {
   );
   const [userGuideOpen, setUserGuideOpen] = useState(false);
   const [isAnalyticsAdmin, setIsAnalyticsAdmin] = useState(false);
-  const autoTriggeredGuideUserRef = useRef(null);
 
   const handleToggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => {
@@ -269,6 +269,7 @@ function AppContent() {
     setExportModalOpen,
     setExportModalTab,
     setAccountModalOpen,
+    setPreferencesModalOpen,
     setAnalyticsModalOpen,
     setIncomeModalOpen,
     setEditingIncome,
@@ -355,77 +356,79 @@ function AppContent() {
     onResetFilters: resetFilters,
   });
 
-  // Auto-open the User Guide only for genuinely new signed-in users once account data loads.
-  useEffect(() => {
-    if (!activeUserId) {
-      autoTriggeredGuideUserRef.current = null;
-      if (!isDemoMode) {
-        setUserGuideOpen(false);
-      }
-      return;
-    }
-    if (
-      authLoading ||
-      dataLoading ||
-      passwordRecoveryMode ||
-      isDemoMode ||
-      accountDataReadyUserId !== activeUserId
-    ) {
-      return;
-    }
-    if (autoTriggeredGuideUserRef.current === activeUserId) return;
-    autoTriggeredGuideUserRef.current = activeUserId;
+  const workspaceActivity = useMemo(
+    () => ({
+      expenses,
+      incomes,
+      savingsGoals,
+      goldTransactions,
+      customCategories,
+      spendingBudgetEntries,
+      monthlySavingsGoal,
+      monthlySavingsGoalCurrency,
+      monthlySpendingBudget,
+      monthlySpendingBudgetCurrency,
+      spendingBudgetConfig,
+      goldSettings,
+      displayCurrency,
+      exchangeRates,
+    }),
+    [
+      expenses,
+      incomes,
+      savingsGoals,
+      goldTransactions,
+      customCategories,
+      spendingBudgetEntries,
+      monthlySavingsGoal,
+      monthlySavingsGoalCurrency,
+      monthlySpendingBudget,
+      monthlySpendingBudgetCurrency,
+      spendingBudgetConfig,
+      goldSettings,
+      displayCurrency,
+      exchangeRates,
+    ]
+  );
 
-    const shouldAutoOpen = shouldAutoShowUserGuide({
-      userId: activeUserId,
-      user: session?.user,
-      workspaceActivity: {
-        expenses,
-        incomes,
-        savingsGoals,
-        goldTransactions,
-        customCategories,
-        spendingBudgetEntries,
-        monthlySavingsGoal,
-        monthlySavingsGoalCurrency,
-        monthlySpendingBudget,
-        monthlySpendingBudgetCurrency,
-        spendingBudgetConfig,
-        goldSettings,
-        displayCurrency,
-        exchangeRates,
-      },
-    });
-
-    if (shouldAutoOpen) {
-      setUserGuideOpen(true);
-    }
-
-    markUserGuideSeen(activeUserId);
-    persistUserGuideSeenToServer(session?.user);
-  }, [
+  const {
+    uiPreferences,
+    workspaceMode,
+    modules,
+    preferencesReady,
+    setModePreset,
+    toggleModule,
+  } = useUiPreferences({
+    activeUserId,
+    isDemoMode,
     authLoading,
     dataLoading,
-    passwordRecoveryMode,
-    isDemoMode,
-    activeUserId,
     accountDataReadyUserId,
-    session,
-    expenses,
-    incomes,
-    savingsGoals,
-    goldTransactions,
-    customCategories,
-    spendingBudgetEntries,
-    monthlySavingsGoal,
-    monthlySavingsGoalCurrency,
-    monthlySpendingBudget,
-    monthlySpendingBudgetCurrency,
-    spendingBudgetConfig,
-    goldSettings,
-    displayCurrency,
-    exchangeRates,
-  ]);
+    user: session?.user,
+    workspaceActivity,
+  });
+
+  const moduleRecordCounts = useMemo(
+    () => getModuleRecordCounts(workspaceActivity),
+    [workspaceActivity]
+  );
+
+  // Gracefully redirect if the user disables a module whose tab is currently open.
+  useEffect(() => {
+    if (!preferencesReady) return;
+    if (activeTab === 'income' && !modules.income) {
+      handleSelectTab('budget', { skipScrollRestore: true });
+    } else if (activeTab === 'gold' && !modules.gold) {
+      handleSelectTab('savings', { skipScrollRestore: true });
+    }
+  }, [preferencesReady, activeTab, modules.income, modules.gold, handleSelectTab]);
+
+  // Close the manual User Guide if signed out.
+  useEffect(() => {
+    if (!activeUserId && !isDemoMode) {
+      setUserGuideOpen(false);
+    }
+  }, [activeUserId, isDemoMode]);
 
   const handleOpenUserGuide = useCallback(() => {
     trackEvent('user-guide-opened', 'User Guide Opened');
@@ -541,6 +544,8 @@ function AppContent() {
         expenseCount={filteredExpenses.length}
         collapsed={sidebarCollapsed}
         onToggleCollapsed={handleToggleSidebarCollapsed}
+        modules={modules}
+        workspaceMode={workspaceMode}
         userEmail={userEmail}
         isDemoMode={isDemoMode}
         onOpenCategories={() => {
@@ -552,6 +557,7 @@ function AppContent() {
           setExportModalTab('export');
           setExportModalOpen(true);
         }}
+        onOpenPreferences={() => setPreferencesModalOpen(true)}
         onOpenUserGuide={handleOpenUserGuide}
         onOpenAccount={() => setAccountModalOpen(true)}
         onOpenAnalytics={
@@ -585,6 +591,8 @@ function AppContent() {
             setExportModalTab('import');
             setExportModalOpen(true);
           }}
+          workspaceMode={workspaceMode}
+          onOpenPreferences={() => setPreferencesModalOpen(true)}
           onOpenUserGuide={handleOpenUserGuide}
           onOpenAccount={() => setAccountModalOpen(true)}
           onOpenAnalytics={
@@ -725,13 +733,15 @@ function AppContent() {
             <div
               data-tour="income-section"
               className={
-                activeTab === 'income'
-                  ? 'block'
-                  : activeTab === 'budget'
-                    ? 'block lg:hidden'
-                    : activeTab === 'all'
-                      ? 'hidden md:block'
-                      : 'hidden'
+                !modules.income
+                  ? 'hidden'
+                  : activeTab === 'income'
+                    ? 'block'
+                    : activeTab === 'budget'
+                      ? 'block lg:hidden'
+                      : activeTab === 'all'
+                        ? 'hidden md:block'
+                        : 'hidden'
               }
             >
               <IncomeSection
@@ -770,6 +780,7 @@ function AppContent() {
                 onDeleteHistoryCycle={settingsMutations.handleDeleteHistoryCycle}
                 onSaveBudgetChange={settingsMutations.handleSaveMonthlyBudget}
                 onSelectDay={handleNavigateToExpenseDay}
+                advancedBudgetEnabled={modules.advancedBudget}
               />
             </div>
 
@@ -819,19 +830,23 @@ function AppContent() {
                   })
                 }
                 deletingGoalId={expenseMutations.deletingGoalId}
+                savingsPotsEnabled={modules.savingsPots}
+                onOpenPreferences={() => setPreferencesModalOpen(true)}
               />
             </div>
 
             <div
               data-tour="gold-section"
               className={
-                activeTab === 'gold'
-                  ? 'block'
-                  : activeTab === 'savings'
-                    ? 'block lg:hidden'
-                    : activeTab === 'all'
-                      ? 'hidden md:block'
-                      : 'hidden'
+                !modules.gold
+                  ? 'hidden'
+                  : activeTab === 'gold'
+                    ? 'block'
+                    : activeTab === 'savings'
+                      ? 'block lg:hidden'
+                      : activeTab === 'all'
+                        ? 'hidden md:block'
+                        : 'hidden'
               }
             >
               <GoldVaultSection
@@ -989,6 +1004,11 @@ function AppContent() {
                 deletingId={expenseMutations.deletingId}
                 deletingBudgetId={settingsMutations.deletingBudgetId}
                 deletingIncomeId={incomeMutations.deletingIncomeId}
+                hasBudget={Boolean(budgetBreakdown?.hasBudget)}
+                workspaceMode={workspaceMode}
+                onOpenCurrencySettings={() => setCurrencyModalOpen(true)}
+                onOpenMonthlyBudget={() => handleOpenBudgetModal('set')}
+                onOpenPreferences={() => setPreferencesModalOpen(true)}
               />
             </div>
             </div>
@@ -1017,12 +1037,17 @@ function AppContent() {
         userEmail={userEmail}
         theme={theme}
         isAnalyticsAdmin={isAnalyticsAdmin}
+        uiPreferences={uiPreferences}
+        moduleRecordCounts={moduleRecordCounts}
+        onSetModePreset={setModePreset}
+        onToggleModule={toggleModule}
         showToast={showToast}
       />
 
       <UserGuideTour
         isOpen={userGuideOpen}
         activeTab={activeTab}
+        modules={modules}
         onSelectTab={handleGuideSelectTab}
         onClose={handleCloseUserGuide}
       />

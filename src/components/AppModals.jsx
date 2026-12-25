@@ -42,6 +42,10 @@ const AccountDataModal = lazyNamed(
   () => import('./AccountDataModal.jsx'),
   'AccountDataModal'
 );
+const PreferencesModal = lazyNamed(
+  () => import('./PreferencesModal.jsx'),
+  'PreferencesModal'
+);
 const UsageAnalyticsModal = lazyNamed(
   () => import('./UsageStatsModal.jsx'),
   'UsageAnalyticsModal'
@@ -59,6 +63,10 @@ export function AppModals({
   userEmail,
   theme = 'light',
   isAnalyticsAdmin = false,
+  uiPreferences = null,
+  moduleRecordCounts = {},
+  onSetModePreset,
+  onToggleModule,
   showToast,
 }) {
   const {
@@ -98,6 +106,8 @@ export function AppModals({
     exportModalTab,
     accountModalOpen,
     setAccountModalOpen,
+    preferencesModalOpen,
+    setPreferencesModalOpen,
     analyticsModalOpen,
     setAnalyticsModalOpen,
     incomeModalOpen,
@@ -170,6 +180,9 @@ export function AppModals({
     handleDeleteAccount,
   } = mutations;
 
+  const modules = uiPreferences?.modules || null;
+  const workspaceMode = uiPreferences?.mode || 'simple';
+
   return (
     <>
       {expenseModalOpen && (
@@ -185,6 +198,7 @@ export function AppModals({
           expenses={expenses}
           customCategories={customCategories}
           selectedCategoryOverride={selectedCategoryOverride}
+          modules={modules}
           onOpenManageCategories={() => {
             setCategoriesOpenedFromExpense(true);
             setCategoriesModalOpen(true);
@@ -281,6 +295,7 @@ export function AppModals({
             budgetBreakdown={budgetBreakdown}
             displayCurrency={displayCurrency}
             exchangeRates={exchangeRates}
+            advancedBudgetEnabled={modules ? Boolean(modules.advancedBudget) : true}
             onClose={() => {
               if (!savingMonthlyBudget) {
                 setMonthlyBudgetModalOpen(false);
@@ -425,6 +440,18 @@ export function AppModals({
             changingPassword={changingPassword}
             clearing={clearingData}
             deleting={deletingAccount}
+          />
+        )}
+
+        {preferencesModalOpen && (
+          <PreferencesModal
+            isOpen={preferencesModalOpen}
+            workspaceMode={workspaceMode}
+            modules={modules || undefined}
+            recordCounts={moduleRecordCounts}
+            onSetModePreset={onSetModePreset}
+            onToggleModule={onToggleModule}
+            onClose={() => setPreferencesModalOpen(false)}
           />
         )}
 

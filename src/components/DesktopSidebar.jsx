@@ -3,6 +3,7 @@ import {
   Banknote,
   BarChart3,
   Coins,
+  Layers,
   LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
@@ -42,11 +43,11 @@ export function persistSidebarCollapsed(collapsed) {
 
 const VIEW_ITEMS = [
   { id: 'expenses', labelKey: 'tabExpenses', icon: ReceiptText, hasBadge: true },
-  { id: 'income', labelKey: 'tabIncome', icon: Banknote },
+  { id: 'income', labelKey: 'tabIncome', icon: Banknote, requiredModule: 'income' },
   { id: 'budget', labelKey: 'tabBudget', icon: Target },
   { id: 'analytics', labelKey: 'tabAnalytics', icon: BarChart3 },
   { id: 'savings', labelKey: 'tabSavings', icon: PiggyBank },
-  { id: 'gold', labelKey: 'tabGold', icon: Coins },
+  { id: 'gold', labelKey: 'tabGold', icon: Coins, requiredModule: 'gold' },
   { id: 'all', labelKey: 'tabAll', icon: LayoutGrid },
 ];
 
@@ -59,17 +60,32 @@ export function DesktopSidebar({
   expenseCount = 0,
   collapsed = false,
   onToggleCollapsed,
+  modules = null,
+  workspaceMode = 'simple',
   userEmail,
   isDemoMode,
   onOpenCategories,
   onOpenCurrencySettings,
   onOpenExport,
+  onOpenPreferences,
   onOpenUserGuide,
   onOpenAccount,
   onOpenAnalytics,
   onSignOut,
 }) {
   const { t } = useI18n();
+
+  const visibleViewItems = VIEW_ITEMS.filter((item) => {
+    if (!item.requiredModule || !modules) return true;
+    return Boolean(modules[item.requiredModule]);
+  });
+
+  const modeBadgeLabel =
+    workspaceMode === 'advanced'
+      ? t('modeAdvancedTitle')
+      : workspaceMode === 'custom'
+        ? t('modeCustomBadge')
+        : t('modeSimpleTitle');
 
   const manageItems = [
     {
@@ -93,6 +109,18 @@ export function DesktopSidebar({
       icon: ArrowUpDown,
       onClick: onOpenExport,
     },
+    ...(onOpenPreferences
+      ? [
+          {
+            id: 'preferences',
+            label: t('preferencesNavBtn'),
+            ariaLabel: `${t('preferencesNavBtn')} (${modeBadgeLabel})`,
+            badge: modeBadgeLabel,
+            icon: Layers,
+            onClick: onOpenPreferences,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -165,7 +193,7 @@ export function DesktopSidebar({
               {t('sidebarViewsLabel')}
             </p>
           )}
-          {VIEW_ITEMS.map((item) => {
+          {visibleViewItems.map((item) => {
             const Icon = item.icon;
             const label = t(item.labelKey);
             const isActive = activeTab === item.id;
@@ -241,15 +269,30 @@ export function DesktopSidebar({
                   onClick={item.onClick}
                   aria-label={item.ariaLabel}
                   className={`flex h-9 w-full items-center rounded-[4px] text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100 ${
-                    collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
+                    collapsed ? 'justify-center px-0' : 'justify-between gap-2 px-2.5'
                   }`}
                 >
-                  <Icon
-                    className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500"
-                    aria-hidden="true"
-                  />
-                  {!collapsed && (
-                    <span className="truncate">{item.label}</span>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Icon
+                      className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500"
+                      aria-hidden="true"
+                    />
+                    {!collapsed && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </span>
+                  {!collapsed && item.badge && (
+                    <span
+                      className={`shrink-0 rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${
+                        workspaceMode === 'advanced'
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : workspaceMode === 'custom'
+                            ? 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
                   )}
                 </button>
               </Tooltip>

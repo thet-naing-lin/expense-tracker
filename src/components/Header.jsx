@@ -43,6 +43,8 @@ export function Header({
   onOpenCurrencySettings,
   onOpenExport,
   onOpenImport,
+  workspaceMode = 'simple',
+  onOpenPreferences,
   onOpenUserGuide,
   onOpenAccount,
   onOpenAnalytics,
@@ -256,6 +258,8 @@ export function Header({
         onOpenImport={onOpenImport}
         onOpenExport={onOpenExport}
         onRefresh={onRefresh}
+        workspaceMode={workspaceMode}
+        onOpenPreferences={onOpenPreferences}
         onOpenUserGuide={onOpenUserGuide}
         onOpenAccount={onOpenAccount}
         onOpenAnalytics={onOpenAnalytics}
