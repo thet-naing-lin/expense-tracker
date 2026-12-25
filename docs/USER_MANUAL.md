@@ -49,6 +49,8 @@ automatically and the app keeps working when you are offline.
   with live market value and profit/loss in **Gold Vault**.
 - **Understand your habits** — category breakdown, savings-vs-spending chart, and a
   day-by-day view.
+- **Simple or Advanced mode** — keep the app focused on daily essentials, or
+  turn on only the extra modules you use (**Mode & Modules**).
 - **Make it yours** — custom categories, light/dark theme, and English, Burmese,
   or Chinese.
 - **Take your data with you** — export everything to CSV or JSON, and import CSV
@@ -114,7 +116,7 @@ account. Use the same account on every device.
 | Set your exchange rates | **Menu → Currency Settings** (or **Rates** in the sidebar) |
 | Set a spending budget | The **Monthly Budget** card on the Expenses tab, or the **Budget** tab |
 | Set a monthly savings goal | **Savings** tab → **Set Monthly Goal** |
-| Add your own categories | **Categories** (menu or header) |
+| Add your own categories | **Categories** (sidebar or **Menu (☰)**) |
 | Switch to dark mode | Sun/moon button in the header |
 
 ### Install it on your phone (optional but recommended)
@@ -140,8 +142,8 @@ Navigation adapts cleanly to every screen size:
 | **Currency pill** (e.g. `USD`) | Changes the currency used for all totals and charts |
 | **Refresh** (circular arrow) | Fetches the latest data from your account (and flushes pending offline changes) |
 | **Sun / moon** | Switches between light (paper) and dark theme |
-| **Menu (☰)** (phones & tablets) | Language, Categories, Currency Settings, Import Data, Export Backup, User Guide, Sync Now, Account & Data, Sign out |
-| **Sidebar → Manage** (laptops & desktops) | **Categories**, **Rates**, and **Import / Export** |
+| **Menu (☰)** (phones & tablets) | Language, Categories, Currency Settings, Import Data, Export Backup, **Mode**, User Guide, Sync Now, Account & Data, Sign out |
+| **Sidebar → Manage** (laptops & desktops) | **Categories**, **Rates**, **Import / Export**, and **Mode** |
 | **Account menu (👤)** (bottom of sidebar on laptops & desktops) | Shows signed-in email, **User Guide**, **Account & Data**, and **Sign out** |
 | **+** (bottom bar, phone) | Adds a new expense |
 | **Add Expense** (top header on tablet, laptop & desktop) | Adds a new expense |
@@ -165,9 +167,29 @@ page keeps you on the same view.
 
 The **+** button in the middle of the bottom bar is always available on a phone.
 
-> **Need a guided tour?** New accounts see a quick interactive walkthrough once.
-> You can replay it anytime from **Account menu → User Guide** (laptop/desktop)
-> or **Menu (☰) → User Guide** (phone/tablet).
+> **Need a guided tour?** New accounts see a quick interactive walkthrough once
+> (showing steps only for your enabled modules). You can replay it anytime from
+> **Account menu → User Guide** (laptop/desktop) or **Menu (☰) → User Guide**
+> (phone/tablet).
+
+### Simple, Advanced & Custom mode
+
+Open **Mode & Modules** from **Mode** in the sidebar (laptop/desktop) or
+**Menu (☰) → Mode** (phone/tablet) to tailor how much you see:
+
+- **Simple (default for new accounts)** — daily expenses, a simple monthly
+  budget, a monthly savings goal, and analytics.
+- **Advanced** — turns on every optional module at once.
+- **Custom** — toggle individual modules on or off:
+  - **Income & Splits** — record salary/pocket money and split between savings and budget.
+  - **Gold Vault** — track gold weight (Kyat / Pae / Yway), market prices, and profit/loss.
+  - **Custom Budget Periods** — weekly, ongoing, and custom ranges, **End Cycle**, and **History**.
+  - **Savings Goals & Links** — multiple savings pots, Monthly vs Extra split, and income/budget links.
+  - **Multi-Currency Picker** — show all 5 currency buttons upfront inside **Add Expense**.
+
+> **Your data is always safe:** turning off a module only hides its UI—existing
+> records are never deleted and still count toward your totals. Existing accounts
+> automatically keep any modules they already use.
 
 ---
 
@@ -178,7 +200,10 @@ The **+** button in the middle of the bottom bar is always available on a phone.
 1. Tap **+** (phone) or **Add Expense** (tablet/desktop).
 2. Enter the **amount**.
 3. Check the **date** — it defaults to today.
-4. Choose the **currency** you actually paid in.
+4. Choose the **currency** you actually paid in. *(In **Simple** mode your
+   display currency is selected by default—tap **Change currency** to pick
+   another, or turn on **Multi-Currency Picker** in **Mode & Modules** to show
+   all 5 buttons upfront.)*
 5. Choose a **category**.
 6. Add a **note** if you want to remember the details (for example, "lunch with
    team").
@@ -204,11 +229,13 @@ At the top of the **Expenses** tab you can:
 
 - **Search notes** — for example, "taxi", "rent", or "coffee".
 - **Choose a month** — or use the **This Month / All Months** shortcut.
-- **Choose a day** — pick a single date directly from the **All Days** date picker,
-  and tap **All Days** in the calendar footer (or the **×** on the date chip) to
-  clear it.
-- **Choose a category** — including **Savings** and **Budget**.
-- **Choose a savings source** — **Monthly** or **Extra**, when Savings is selected.
+- **Tap Filters** to expand or collapse extra filters (**Day**, **Category**, and
+  **Savings Source**). A badge on the button shows how many extra filters are active.
+  - **Choose a day** — pick a single date directly from the **All Days** date picker,
+    and tap **All Days** in the calendar footer (or the **×** on the date chip) to
+    clear it.
+  - **Choose a category** — including **Savings** and **Budget**.
+  - **Choose a savings source** — **Monthly** or **Extra**, when Savings is selected.
 - **Show or hide budget additions** — tap the **Budget** toggle button above the
   list to include or hide budget top-ups when viewing all categories.
 - **Switch the list style** — **By Day** groups entries under dates (showing daily
@@ -405,7 +432,11 @@ Pots keep money separated for a purpose.
    - **Monthly Saving** — counts toward your monthly goal and savings rate.
    - **Other / Extra** — adds to the pot and total savings, but not to this month's
      goal.
-4. Add a note and save.
+4. *(Optional)* Tick **Also deduct from Spending Budget** if this deposit comes out of
+   your active spending budget. The form shows a before/after preview and blocks
+   deductions larger than your remaining budget. Editing or deleting the deposit
+   keeps the linked budget entry in sync.
+5. Add a note and save.
 
 You can also use **Add Expense → Savings → Deposit (+)** and choose the pot there.
 
@@ -669,6 +700,7 @@ Changing language or theme does not change your data.
 | **Extra saving** | A deposit that adds to savings but not to this month's goal. |
 | **Split** | Dividing received income between savings and spending budget. |
 | **Unallocated** | Income you have not assigned to savings or spending. |
+| **Simple / Advanced mode** | Workspace setting (**Mode & Modules**) that hides or shows optional features without deleting any saved data. |
 | **Gold Vault** | Gold savings tracker (own sidebar view on laptop/desktop, inside **Savings** on phone/tablet) for weight, market value, and profit/loss. |
 | **Kyat / Pae / Yway** | Myanmar gold weight units (`1 Kyat = 16 Pae = 128 Yway`, `1 Pae = 8 Yway`, `1 Kyat = 16.606 g`). |
 
@@ -681,7 +713,7 @@ Changing language or theme does not change your data.
 | Add an expense | **+** (phone) or **Add Expense** |
 | Find an old expense | **Expenses** tab → search and filters |
 | Change what currency I see | Currency pill in the header |
-| Update exchange rates | **Currency Settings** (menu) or **Rates** (header) |
+| Update exchange rates | **Currency Settings** (menu) or **Rates** (sidebar) |
 | Set or change my budget | **Budget** tab, or the **Monthly Budget** card |
 | End a budget cycle & start fresh | **Budget** tab → **End Cycle** (or inside **Spending Budget**) |
 | Review past budget cycles | **Budget** tab → **Week & Day Budget Breakdown → History** |
@@ -694,6 +726,7 @@ Changing language or theme does not change your data.
 | See where my money goes | **Analytics** tab |
 | Add a custom category | **Categories** (sidebar **Manage**, or **Menu (☰)** on phone/tablet) |
 | Back up or import my data | **Import / Export** (sidebar **Manage**, or **Menu (☰) → Import Data / Export Backup**) |
+| Switch Simple / Advanced mode or modules | **Mode** (sidebar **Manage**, or **Menu (☰) → Mode**) |
 | Replay the guided tour | **Account menu (👤) → User Guide** (sidebar) or **Menu (☰) → User Guide** |
 | Reset a forgotten password | **Sign In** screen → **Forgot password?** |
 | Change password, clear data, or delete account | **Account menu (👤) → Account & Data** (sidebar) or **Menu (☰) → Account & Data** |

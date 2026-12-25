@@ -16,7 +16,8 @@ A clean, mobile-first personal expense tracker built with **React (Vite)**, **Ta
   - Filter by month and category, plus real-time note search.
   - Summary cards (**Total Spent** excluding savings, **This Month's Spending**, **Total Saved**, **Top Category**) and responsive charts (Spending Donut, Spending Bar, and **Savings vs. Spending** monthly comparison via Recharts).
   - **Spending Budgets, Past Cycles & Income Splits**: Track Monthly, Weekly, Ongoing, or Custom budget cycles with day-by-day and week-by-week breakdowns, archive ended cycles into **History**, and record income with automatic Savings vs. Spending Budget splits.
-  - **Savings Hub & Gold Vault**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow, and track gold savings in **Myanmar Kyat / Pae / Yway** (or grams) with preset/custom purities, buy/sell cashflow options, market prices, and profit/loss.
+  - **Savings Hub & Gold Vault**: Set a synced **Monthly Savings Goal** with progress bar & savings rate, create **Savings Goals / Pots** (e.g., Emergency Fund, Travel), record deposits or withdrawals directly via the `Add Expense` (`Savings`) flow (including optionally deducting a deposit from your Spending Budget via a linked negative `budget-sav-*` entry), and track gold savings in **Myanmar Kyat / Pae / Yway** (or grams) with preset/custom purities, buy/sell cashflow options, market prices, and profit/loss.
+  - **Simple / Advanced / Custom Workspace Mode**: Start with a clean **Simple** workspace by default or switch to **Advanced** (or toggle individual modules: **Income & Splits**, **Gold Vault**, **Custom Budget Periods**, **Savings Goals & Links**, **Multi-Currency Picker**) from **Mode & Modules**. Preferences persist in `localStorage` + Supabase Auth `user_metadata` with zero DB migrations, auto-detect active features for existing accounts, and never delete hidden records.
   - **Offline-First PWA & Multi-Device Sync**: Installable Progressive Web App with IndexedDB caching, queued offline mutations, automatic reconnect sync, and 3-way `user_settings` conflict merging.
   - **Import & Export / Account Migration**: Export to **CSV** (UTF-8 BOM for Myanmar/Thai/Chinese script compatibility in Excel, optionally including Income, Budget & Gold rows) or **JSON** (`backup_version: 2` full workspace backup), and import CSV spreadsheets or JSON backups with duplicate detection and UUID link remapping.
 - **Mobile-First & Desktop Sidebar UX, Dark Mode & Multi-Language**: Thumb-reachable bottom `"Add Expense"` CTA, swipe navigation, and stacked transaction cards on mobile; collapsible left sidebar on desktop (`lg+`) with dedicated **Expenses**, **Income & Splits**, **Budget**, **Analytics**, **Savings**, **Gold Vault**, and **All** views synced to `#/<tab>` URL hashes; interactive **User Guide** tour; **Paper Ledger** light theme / dark mode toggle; and full **English / Burmese (မြန်မာ) / Chinese (中文)** interface switcher.
@@ -102,7 +103,7 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 ├── vercel.json                 # SPA rewrite rule for Vercel hosting
 ├── src/
 │   ├── App.jsx                 # Root auth gate, status banners, & dashboard layout
-│   ├── hooks/                  # Auth/sync, workspace filters/derived data, modal & mutation hooks
+│   ├── hooks/                  # Auth/sync, UI preferences, filters/derived data, modal & mutation hooks
 │   │   └── sync/               # Session auth & optimistic hybrid write hooks
 │   ├── lib/
 │   │   ├── constants.js        # Supported currencies, categories, defaults
@@ -115,6 +116,7 @@ Once deployed, install or bookmark the site on your phone's home screen ("Add to
 │   │   ├── offlineDb.js        # IndexedDB snapshots & offline outbox
 │   │   ├── syncEngine.js       # Multi-device sync barrel re-export
 │   │   ├── sync/               # Conflict merging & topological outbox flush orchestration
+│   │   ├── uiPreferences.js    # Simple/Advanced mode presets, detection & persistence
 │   │   ├── usageTracker.js     # Privacy-safe Supabase usage event tracker
 │   │   ├── usageStats.js       # Admin usage analytics aggregation helpers
 │   │   ├── userGuide.js        # Interactive first-time user guide steps & state
