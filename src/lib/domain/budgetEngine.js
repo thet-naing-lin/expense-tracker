@@ -735,6 +735,13 @@ export function buildBudgetCycleHistory({
       closedAt: cycle.closed_at || null,
       closedReason: cycle.closed_reason || 'manual',
       label: cycle.label || '',
+      leftoverAction: cycle.leftover_action || null,
+      leftoverAmount:
+        Number.isFinite(Number(cycle.leftover_amount)) &&
+        Number(cycle.leftover_amount) > 0
+          ? Number(cycle.leftover_amount)
+          : null,
+      leftoverCurrency: cycle.leftover_currency || null,
       isAutoDerived: Boolean(cycle.isAutoDerived),
       breakdown,
     };

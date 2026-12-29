@@ -315,6 +315,8 @@ export function AppModals({
             isOpen={endCycleModalOpen}
             budgetBreakdown={budgetBreakdown}
             budgetConfig={spendingBudgetConfig}
+            savingsGoals={savingsGoals}
+            savingsPotsEnabled={modules ? Boolean(modules.savingsPots) : true}
             displayCurrency={displayCurrency}
             exchangeRates={exchangeRates}
             saving={savingMonthlyBudget}

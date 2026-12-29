@@ -426,7 +426,7 @@ describe('Expense Tracker App hybrid online/offline mode', () => {
     });
     expect(
       within(editIncomeDialog).getByRole('combobox', {
-        name: /savings goal \/ pot/i,
+        name: /destination pot \/ goal/i,
       })
     ).toHaveTextContent(/Upgrade to Macbook 24 GB \/ 1 TB \(MMK\)/i);
   });

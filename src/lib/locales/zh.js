@@ -240,7 +240,7 @@ export const zh = {
   extraSavingSource: '其他 / 额外储蓄',
   monthlySavingSourceHint: '计入您的月度储蓄目标与月度储蓄率。',
   extraSavingSourceHint: '计入存钱罐与累计储蓄，但不计入本月目标进度。',
-  savingsGoalPotLabel: '关联储蓄目标',
+  savingsGoalPotLabel: '存入存钱罐 / 目标',
   generalSavingsUnassigned: '通用储蓄',
   availableInPotLabel: ({ amount }) => `所选储蓄账户可用余额：${amount}`,
   insufficientSavingsPotError: ({ pot, available, suggested }) =>
@@ -414,7 +414,19 @@ export const zh = {
   nextDayCycleStartHint: ({ date }) =>
     `新周期将于 ${date} 起独立开始，日期互不重叠。`,
   newCycleStartingBudgetLabel: '初始预算（可选）',
+  newCycleAdditionalBudgetLabel: '额外初始预算（可选）',
   newCycleStartingBudgetPlaceholder: '0（稍后设置）',
+  newCycleTotalStartPreview: ({ amount }) => `新周期起始总预算：${amount}`,
+  leftoverActionLabel: ({ amount }) => `剩余金额（${amount}）`,
+  leftoverKeepOption: '仅保留记录',
+  leftoverCarryOverOption: '结转至新周期',
+  leftoverSavingsOption: '转入储蓄',
+  leftoverKeepHint: '剩余金额仅保留在历史记录中，新周期将重新开始。',
+  leftoverCarryOverHint: ({ amount }) => `将 ${amount} 作为结转预算加入新周期。`,
+  leftoverSavingsHint: ({ amount }) =>
+    `在结束日期记录一笔 ${amount} 的储蓄存入，不影响周期支出统计。`,
+  leftoverCarriedOverNote: ({ range }) => `结转自 ${range}`,
+  leftoverMovedToSavingsNote: ({ range }) => `${range} 剩余预算`,
   confirmEndCycleBtn: '结束并开启新周期',
   pastCyclesTab: ({ count }) => `历史 (${count})`,
   pastCyclesTitle: ({ count }) => `历史预算周期 (${count})`,
@@ -426,6 +438,8 @@ export const zh = {
   historyReasonUsedUp: '预算已用完',
   historyReasonAuto: '往期周期',
   historyReasonManual: '已结束',
+  historyLeftoverCarriedOver: '已结转',
+  historyLeftoverMovedToSavings: '已转储蓄',
   daysCountLabel: ({ count }) => `${count} 天`,
   avgPerDayLabel: ({ amount }) => `日均 ${amount}`,
   archivedCycleMeta: ({ days, avg }) => `${days} 天 • 日均 ${avg}`,
@@ -501,6 +515,10 @@ export const zh = {
   toastBudgetEntryUpdated: '预算记录已更新。',
   toastBudgetEntryDeleted: '预算记录已删除。',
   toastCycleEndedStartedNew: '已归档上一周期并开启新周期。',
+  toastCycleEndedCarriedOver: ({ amount }) =>
+    `已归档上一周期，并将 ${amount} 结转至新周期。`,
+  toastCycleEndedMovedToSavings: ({ amount }) =>
+    `已归档上一周期，并将 ${amount} 转入储蓄。`,
   toastHistoryCycleRemoved: '已从历史记录移除该预算周期。',
   toastCategoriesUpdated: '自定义分类已更新。',
   toastCategoriesSynced: '自定义分类已保存并同步。',

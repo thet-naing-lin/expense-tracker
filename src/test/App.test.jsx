@@ -1347,7 +1347,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
 
     // Selecting Emergency Fund ($445.00) lets the withdrawal succeed and deducts from Emergency Fund
     const potCombobox = within(dialog).getByRole('combobox', {
-      name: /savings goal \/ pot/i,
+      name: /destination pot \/ goal/i,
     });
     await selectDropdownOption(user, potCombobox, /Emergency Fund/i);
     await user.click(
@@ -1885,7 +1885,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     await selectDropdownOption(
       user,
       within(editExpenseDialog).getByRole('combobox', {
-        name: /savings goal \/ pot/i,
+        name: /destination pot \/ goal/i,
       }),
       /Emergency Fund/i
     );
@@ -1914,7 +1914,7 @@ describe('Expense Tracker App integration (Local Demo mode)', () => {
     ).toHaveAttribute('aria-checked', 'true');
     expect(
       within(editIncomeDialog).getByRole('combobox', {
-        name: /savings goal \/ pot/i,
+        name: /destination pot \/ goal/i,
       })
     ).toHaveTextContent(/Emergency Fund/i);
   });

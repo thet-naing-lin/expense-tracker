@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { convertAmount } from '../lib/currency.js';
-import { DEFAULT_BUDGET_CONFIG } from '../lib/expenseService.js';
+import { convertAmount, formatMoney } from '../lib/currency.js';
+import {
+  DEFAULT_BUDGET_CONFIG,
+  sanitizeExpensePayload,
+} from '../lib/expenseService.js';
 import {
   resolveActiveBudgetPeriod,
   sumBudgetEntriesInPeriod,
@@ -10,6 +13,7 @@ import { trackEvent } from '../lib/usageTracker.js';
 import {
   computeUpdatedBudgetSettings,
   getBudgetEntriesForTopUp,
+  sortExpensesNewestFirst,
 } from '../lib/workspaceUtils.js';
 import { notifyMutationOutcome } from './mutationHelpers.js';
 
@@ -177,6 +181,7 @@ export function useSettingsAndBudgetMutations({
     monthly_spending_budget_currency,
     actionType = 'set',
     keepOpen = false,
+    customToastMessage = null,
   }) {
     setSavingMonthlyBudget(true);
     try {
@@ -214,7 +219,7 @@ export function useSettingsAndBudgetMutations({
           setMonthlyBudgetInitialEntryId(null);
         }
         trackEvent(`budget/${actionType}`, `Budget: ${actionType}`);
-        showToast(t(toastKey));
+        showToast(customToastMessage || t(toastKey));
         return;
       }
 
@@ -242,7 +247,7 @@ export function useSettingsAndBudgetMutations({
       notifyMutationOutcome({
         synced,
         conflicts,
-        successMessage: t(toastKey),
+        successMessage: customToastMessage || t(toastKey),
         t,
         showToast,
         showConflictToast,
@@ -261,6 +266,12 @@ export function useSettingsAndBudgetMutations({
     startingAmount,
     startingCurrency,
     startingNote,
+    leftoverAction = 'keep',
+    leftoverAmount = 0,
+    leftoverCurrency,
+    leftoverSavingsGoalId = null,
+    leftoverSavingsSource = 'extra',
+    archivedRangeLabel = '',
   }) {
     const nowMs = Date.now();
     const closedAtIso = new Date(nowMs).toISOString();
@@ -270,6 +281,17 @@ export function useSettingsAndBudgetMutations({
     const archivedCycleId =
       spendingBudgetConfig?.cycle_id || `cycle-${nowMs}`;
     const newCycleId = `cycle-${nowMs + 2}`;
+
+    const numericLeftover = Number(leftoverAmount);
+    const effectiveLeftoverAmount =
+      (leftoverAction === 'carry_over' || leftoverAction === 'savings') &&
+      Number.isFinite(numericLeftover) &&
+      numericLeftover > 0
+        ? Number(numericLeftover.toFixed(4))
+        : 0;
+    const effectiveLeftoverAction =
+      effectiveLeftoverAmount > 0 ? leftoverAction : 'keep';
+    const effectiveLeftoverCurrency = leftoverCurrency || displayCurrency;
 
     const hadLegacyOnly =
       spendingBudgetEntries.length === 0 && budgetBreakdown?.totalBudget > 0;
@@ -299,11 +321,18 @@ export function useSettingsAndBudgetMutations({
     });
 
     const activeStartDate = budgetBreakdown?.period?.startDate || closeDate;
+    const archivedEndDate =
+      closeDate >= activeStartDate ? closeDate : activeStartDate;
+    const rangeLabel =
+      archivedRangeLabel ||
+      budgetBreakdown?.rangeLabel ||
+      `${activeStartDate} – ${archivedEndDate}`;
+
     const archivedRecord = {
       id: archivedCycleId,
       period_type: spendingBudgetConfig?.period_type || 'ongoing',
       start_date: activeStartDate,
-      end_date: closeDate >= activeStartDate ? closeDate : activeStartDate,
+      end_date: archivedEndDate,
       closed_reason:
         budgetBreakdown?.isOverBudget || budgetBreakdown?.remaining <= 0
           ? 'used_up'
@@ -312,6 +341,13 @@ export function useSettingsAndBudgetMutations({
         ? { started_at: spendingBudgetConfig.started_at }
         : {}),
       ...(sameDayCutoff ? { closed_at: closedAtIso } : {}),
+      ...(effectiveLeftoverAction !== 'keep'
+        ? {
+            leftover_action: effectiveLeftoverAction,
+            leftover_amount: effectiveLeftoverAmount,
+            leftover_currency: effectiveLeftoverCurrency,
+          }
+        : {}),
     };
 
     const existingHistory = Array.isArray(spendingBudgetConfig?.history)
@@ -331,26 +367,46 @@ export function useSettingsAndBudgetMutations({
       history: nextHistory,
     };
 
-    const nextEntries =
-      startingAmount > 0
-        ? [
-            ...stampedEntries,
-            {
-              id: isDemoMode
-                ? `budget-${nowMs + 3}`
-                : `budget-${generateUuid()}`,
-              amount: startingAmount,
-              currency: startingCurrency || displayCurrency,
-              entry_date: nextStartDate,
-              note: startingNote || '',
-              created_at:
-                nextStartedAtIso || new Date(nowMs + 1).toISOString(),
-              cycle_id: newCycleId,
-            },
-          ]
-        : stampedEntries;
+    const newCycleEntries = [];
+    if (effectiveLeftoverAction === 'carry_over') {
+      newCycleEntries.push({
+        id: isDemoMode
+          ? `budget-${nowMs + 3}`
+          : `budget-${generateUuid()}`,
+        amount: effectiveLeftoverAmount,
+        currency: effectiveLeftoverCurrency,
+        entry_date: nextStartDate,
+        note: t('leftoverCarriedOverNote', { range: rangeLabel }).slice(0, 200),
+        created_at: nextStartedAtIso || new Date(nowMs + 1).toISOString(),
+        cycle_id: newCycleId,
+      });
+    }
+    if (startingAmount > 0) {
+      newCycleEntries.push({
+        id: isDemoMode
+          ? `budget-${nowMs + 4}`
+          : `budget-${generateUuid()}`,
+        amount: startingAmount,
+        currency: startingCurrency || displayCurrency,
+        entry_date: nextStartDate,
+        note: startingNote || '',
+        created_at: new Date(nowMs + 2).toISOString(),
+        cycle_id: newCycleId,
+      });
+    }
 
-    const nextTotalInDisplay =
+    const nextEntries = [...stampedEntries, ...newCycleEntries];
+
+    const carryOverInDisplay =
+      effectiveLeftoverAction === 'carry_over'
+        ? convertAmount(
+            effectiveLeftoverAmount,
+            effectiveLeftoverCurrency,
+            displayCurrency,
+            exchangeRates
+          )
+        : 0;
+    const startingInDisplay =
       startingAmount > 0
         ? convertAmount(
             startingAmount,
@@ -359,13 +415,141 @@ export function useSettingsAndBudgetMutations({
             exchangeRates
           )
         : 0;
+    const nextTotalInDisplay = Number(
+      (carryOverInDisplay + startingInDisplay).toFixed(4)
+    );
+
+    const formattedLeftover = formatMoney(
+      effectiveLeftoverAmount,
+      effectiveLeftoverCurrency
+    );
+    const successMessage =
+      effectiveLeftoverAction === 'carry_over'
+        ? t('toastCycleEndedCarriedOver', { amount: formattedLeftover })
+        : effectiveLeftoverAction === 'savings'
+          ? t('toastCycleEndedMovedToSavings', { amount: formattedLeftover })
+          : t('toastCycleEndedStartedNew');
+
+    if (effectiveLeftoverAction === 'savings') {
+      const savingsPayload = sanitizeExpensePayload({
+        amount: effectiveLeftoverAmount,
+        currency: effectiveLeftoverCurrency,
+        category: 'Savings',
+        expense_date: archivedEndDate,
+        note: t('leftoverMovedToSavingsNote', { range: rangeLabel }).slice(
+          0,
+          500
+        ),
+        savings_type: 'deposit',
+        savings_source:
+          leftoverSavingsSource === 'monthly' ? 'monthly' : 'extra',
+        savings_goal_id: leftoverSavingsGoalId || null,
+      });
+
+      setSavingMonthlyBudget(true);
+      try {
+        if (isDemoMode) {
+          const createdSavings = {
+            id: `demo-sav-${nowMs + 5}`,
+            user_id: 'demo-user',
+            ...savingsPayload,
+            created_at: closedAtIso,
+          };
+          setExpenses((prev) =>
+            sortExpensesNewestFirst([createdSavings, ...prev])
+          );
+          setSpendingBudgetConfig(nextConfig);
+          setSpendingBudgetEntries(nextEntries);
+          setMonthlySpendingBudget(nextTotalInDisplay);
+          setMonthlySpendingBudgetCurrency(displayCurrency);
+          setMonthlyBudgetModalOpen(false);
+          setMonthlyBudgetPresetDate(null);
+          setMonthlyBudgetWeekRange(null);
+          setMonthlyBudgetInitialEntryId(null);
+          trackEvent('budget/endCycle', 'Budget: endCycle');
+          showToast(successMessage);
+        } else {
+          const savingsId = generateUuid();
+          const createdSavings = {
+            id: savingsId,
+            user_id: activeUserId,
+            ...savingsPayload,
+            created_at: closedAtIso,
+            updated_at: closedAtIso,
+          };
+          const baseSettings =
+            lastSyncedSettingsRef.current || snapshotRef.current.settings;
+          const nextSettings = buildNextSettings({
+            spending_budget_config: nextConfig,
+            spending_budget_entries: nextEntries,
+            monthly_spending_budget: nextTotalInDisplay,
+            monthly_spending_budget_currency: displayCurrency,
+          });
+          const nextExpenses = sortExpensesNewestFirst([
+            createdSavings,
+            ...snapshotRef.current.expenses,
+          ]);
+
+          const { synced, conflicts } = await commitHybridWrite({
+            nextSnapshot: {
+              ...snapshotRef.current,
+              expenses: nextExpenses,
+              settings: nextSettings,
+            },
+            ops: [
+              {
+                entity: 'expense',
+                action: 'create',
+                recordId: savingsId,
+                payload: savingsPayload,
+                baseUpdatedAt: null,
+                clientUpdatedAt: closedAtIso,
+              },
+              {
+                entity: 'user_settings',
+                action: 'upsert',
+                payload: nextSettings,
+                baseData: baseSettings,
+                changedKeys: [
+                  'spending_budget_config',
+                  'spending_budget_entries',
+                  'monthly_spending_budget',
+                  'monthly_spending_budget_currency',
+                ],
+                clientUpdatedAt: nextSettings.updated_at,
+              },
+            ],
+            fromServerSettings: true,
+          });
+          setMonthlyBudgetModalOpen(false);
+          setMonthlyBudgetPresetDate(null);
+          setMonthlyBudgetWeekRange(null);
+          setMonthlyBudgetInitialEntryId(null);
+          trackEvent('budget/endCycle', 'Budget: endCycle');
+          notifyMutationOutcome({
+            synced,
+            conflicts,
+            successMessage,
+            t,
+            showToast,
+            showConflictToast,
+          });
+        }
+        setEndCycleModalOpen(false);
+        return;
+      } finally {
+        setSavingMonthlyBudget(false);
+      }
+    }
 
     await handleSaveMonthlyBudget({
       spending_budget_config: nextConfig,
       spending_budget_entries: nextEntries,
-      monthly_spending_budget: Number(nextTotalInDisplay.toFixed(4)),
+      monthly_spending_budget: nextTotalInDisplay,
       monthly_spending_budget_currency: displayCurrency,
       actionType: 'endCycle',
+      customToastMessage:
+        effectiveLeftoverAction === 'carry_over' ? successMessage : null,
     });
     setEndCycleModalOpen(false);
   }

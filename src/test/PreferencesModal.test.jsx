@@ -191,16 +191,16 @@ describe('Simple / Advanced Mode & Modules UI', () => {
     // Pick Savings category -> Simple Mode hides pot, source, and cross-link fields
     await user.click(screen.getByRole('radio', { name: /savings/i }));
     expect(screen.queryByText(/saving source/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/savings goal \/ pot/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/destination pot \/ goal/i)).not.toBeInTheDocument();
 
     // Toggle Withdraw (-) then back to Deposit (+)
     await user.click(screen.getByRole('radio', { name: /withdraw/i }));
     expect(screen.queryByText(/saving source/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/savings goal \/ pot/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/destination pot \/ goal/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: /deposit/i }));
     expect(screen.queryByText(/saving source/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/savings goal \/ pot/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/destination pot \/ goal/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole('checkbox', { name: /also deduct from spending budget/i })
     ).not.toBeInTheDocument();

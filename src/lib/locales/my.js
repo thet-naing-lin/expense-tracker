@@ -253,7 +253,7 @@ export const my = {
     'လစဉ် စုငွေပန်းတိုင်နှင့် စုငွေနှုန်းထဲတွင် ထည့်တွက်ပါမည်။',
   extraSavingSourceHint:
     'စုစုပေါင်း စုငွေနှင့် ပန်းတိုင်အိုးထဲ ထည့်သော်လည်း လစဉ်ပန်းတိုင်တွင် မတွက်ပါ။',
-  savingsGoalPotLabel: 'စုငွေပန်းတိုင်',
+  savingsGoalPotLabel: 'ထည့်သိမ်းမည့် ပန်းတိုင် / စုဘူး',
   generalSavingsUnassigned: 'အထွေထွေ စုငွေ',
   availableInPotLabel: ({ amount }) =>
     `ရွေးထားသောအိုးထဲရှိ လက်ကျန်: ${amount}`,
@@ -440,7 +440,21 @@ export const my = {
   nextDayCycleStartHint: ({ date }) =>
     `ကာလအသစ်သည် ${date} မှစ၍ သီးခြားစတင်ပါမည်။`,
   newCycleStartingBudgetLabel: 'စတင်မည့် ဘတ်ဂျက် (မထည့်လည်းရ)',
+  newCycleAdditionalBudgetLabel: 'ထပ်တိုး စတင်မည့် ဘတ်ဂျက် (မထည့်လည်းရ)',
   newCycleStartingBudgetPlaceholder: '0 (နောက်မှထည့်ရန်)',
+  newCycleTotalStartPreview: ({ amount }) => `ကာလအသစ် စုစုပေါင်း စတင်ဘတ်ဂျက်: ${amount}`,
+  leftoverActionLabel: ({ amount }) => `ပိုနေသော လက်ကျန်ငွေ (${amount})`,
+  leftoverKeepOption: 'မှတ်တမ်းထဲသာ',
+  leftoverCarryOverOption: 'အသစ်သို့ သယ်ရန်',
+  leftoverSavingsOption: 'စုငွေထဲ ရွှေ့ရန်',
+  leftoverKeepHint:
+    'ပိုနေသောငွေကို ယခင်ကာလ မှတ်တမ်းထဲတွင်သာ ထားရှိမည်။ ကာလအသစ်ကို သီးခြားပြန်စမည်။',
+  leftoverCarryOverHint: ({ amount }) =>
+    `${amount} ကို ကာလအသစ်၏ စတင်ဘတ်ဂျက်ထဲသို့ သယ်ဆောင်ထည့်ပေးပါမည်။`,
+  leftoverSavingsHint: ({ amount }) =>
+    `${amount} ကို ပိတ်သည့်နေ့စွဲဖြင့် စုငွေ (Savings deposit) အဖြစ် သိမ်းပေးပါမည် (သုံးငွေစာရင်းကို မထိခိုက်ပါ)။`,
+  leftoverCarriedOverNote: ({ range }) => `${range} မှ သယ်ဆောင်လာသော လက်ကျန်ငွေ`,
+  leftoverMovedToSavingsNote: ({ range }) => `${range} မှ ပိုနေသော ဘတ်ဂျက်`,
   confirmEndCycleBtn: 'ပိတ်ပြီး အသစ်စရန်',
   pastCyclesTab: ({ count }) => `မှတ်တမ်း (${count})`,
   pastCyclesTitle: ({ count }) => `ယခင် ဘတ်ဂျက်ကာလများ (${count})`,
@@ -452,6 +466,8 @@ export const my = {
   historyReasonUsedUp: 'ဘတ်ဂျက်ကုန်သွားပြီး',
   historyReasonAuto: 'ယခင်ကာလ',
   historyReasonManual: 'ပိတ်သိမ်းပြီး',
+  historyLeftoverCarriedOver: 'သယ်ဆောင်ပြီး',
+  historyLeftoverMovedToSavings: 'စုငွေထဲရွှေ့ပြီး',
   daysCountLabel: ({ count }) => `${count} ရက်`,
   avgPerDayLabel: ({ amount }) => `တစ်ရက်ပျမ်းမျှ ${amount}`,
   archivedCycleMeta: ({ days, avg }) => `${days} ရက် • တစ်ရက်ပျမ်းမျှ ${avg}`,
@@ -533,6 +549,10 @@ export const my = {
   toastBudgetEntryUpdated: 'ဘတ်ဂျက် မှတ်တမ်း ပြင်ပြီးပါပြီ။',
   toastBudgetEntryDeleted: 'ဘတ်ဂျက် မှတ်တမ်း ဖယ်ရှားပြီးပါပြီ။',
   toastCycleEndedStartedNew: 'ယခင်ကာလကို မှတ်တမ်းတင်ပြီး ကာလအသစ် စတင်ပြီးပါပြီ။',
+  toastCycleEndedCarriedOver: ({ amount }) =>
+    `ယခင်ကာလကို မှတ်တမ်းတင်ပြီး ${amount} ကို ကာလအသစ်သို့ သယ်ဆောင်ပြီးပါပြီ။`,
+  toastCycleEndedMovedToSavings: ({ amount }) =>
+    `ယခင်ကာလကို မှတ်တမ်းတင်ပြီး ${amount} ကို စုငွေထဲ ရွှေ့ပြီးပါပြီ။`,
   toastHistoryCycleRemoved: 'ယခင်ဘတ်ဂျက်ကာလကို မှတ်တမ်းမှ ဖယ်ရှားပြီးပါပြီ။',
   toastCategoriesUpdated: 'စိတ်ကြိုက် အမျိုးအစားများ ပြင်ပြီးပါပြီ။',
   toastCategoriesSynced: 'စိတ်ကြိုက် အမျိုးအစားများ သိမ်းဆည်းပြီး Sync လုပ်ပြီးပါပြီ။',

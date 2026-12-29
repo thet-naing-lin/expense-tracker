@@ -265,7 +265,7 @@ export const en = {
     'Counts toward your monthly savings goal & savings rate.',
   extraSavingSourceHint:
     "Added to your pot & total savings, excluded from this month's goal progress.",
-  savingsGoalPotLabel: 'Savings Goal / Pot',
+  savingsGoalPotLabel: 'Destination Pot / Goal',
   generalSavingsUnassigned: 'General Savings',
   availableInPotLabel: ({ amount }) => `Available in selected pot: ${amount}`,
   insufficientSavingsPotError: ({ pot, available, suggested }) =>
@@ -458,7 +458,21 @@ export const en = {
   nextDayCycleStartHint: ({ date }) =>
     `New cycle starts cleanly on ${date} with zero overlap.`,
   newCycleStartingBudgetLabel: 'Starting Budget (Optional)',
+  newCycleAdditionalBudgetLabel: 'Extra Starting Budget (Optional)',
   newCycleStartingBudgetPlaceholder: '0 (set later)',
+  newCycleTotalStartPreview: ({ amount }) => `New cycle total start: ${amount}`,
+  leftoverActionLabel: ({ amount }) => `Remaining Balance (${amount})`,
+  leftoverKeepOption: 'History only',
+  leftoverCarryOverOption: 'Carry over',
+  leftoverSavingsOption: 'Move to Savings',
+  leftoverKeepHint:
+    'Leaves the leftover balance in history only. The new cycle starts fresh.',
+  leftoverCarryOverHint: ({ amount }) =>
+    `Adds ${amount} as a carry-over entry to your new cycle.`,
+  leftoverSavingsHint: ({ amount }) =>
+    `Records ${amount} as a Savings deposit on the closing date without changing cycle spending.`,
+  leftoverCarriedOverNote: ({ range }) => `Carried over from ${range}`,
+  leftoverMovedToSavingsNote: ({ range }) => `Leftover budget from ${range}`,
   confirmEndCycleBtn: 'End & Start New Cycle',
   pastCyclesTab: ({ count }) => `History (${count})`,
   pastCyclesTitle: ({ count }) => `Past Budget Cycles (${count})`,
@@ -470,6 +484,8 @@ export const en = {
   historyReasonUsedUp: 'Budget used up',
   historyReasonAuto: 'Previous period',
   historyReasonManual: 'Ended',
+  historyLeftoverCarriedOver: 'Carried over',
+  historyLeftoverMovedToSavings: 'Saved',
   daysCountLabel: ({ count }) => `${count} ${count === 1 ? 'day' : 'days'}`,
   avgPerDayLabel: ({ amount }) => `${amount}/day avg`,
   archivedCycleMeta: ({ days, avg }) => `${days} ${days === 1 ? 'day' : 'days'} • ${avg}/day avg`,
@@ -560,6 +576,10 @@ export const en = {
   toastBudgetEntryUpdated: 'Budget entry updated.',
   toastBudgetEntryDeleted: 'Budget entry removed.',
   toastCycleEndedStartedNew: 'Previous cycle archived and new cycle started.',
+  toastCycleEndedCarriedOver: ({ amount }) =>
+    `Previous cycle archived and ${amount} carried over to the new cycle.`,
+  toastCycleEndedMovedToSavings: ({ amount }) =>
+    `Previous cycle archived and ${amount} moved to Savings.`,
   toastHistoryCycleRemoved: 'Past budget cycle removed from history.',
   toastCategoriesUpdated: 'Custom categories updated.',
   toastCategoriesSynced: 'Custom categories saved & synced.',

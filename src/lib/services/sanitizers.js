@@ -25,6 +25,7 @@ export const DEFAULT_BUDGET_CONFIG = {
 };
 
 const VALID_CYCLE_CLOSE_REASONS = new Set(['used_up', 'manual', 'switched']);
+const VALID_LEFTOVER_ACTIONS = new Set(['carry_over', 'savings']);
 
 export function extractClientTimestamp(payload) {
   return typeof payload?.client_updated_at === 'string' &&
@@ -78,6 +79,16 @@ export function normalizeBudgetHistory(raw) {
     const label = String(item?.label ?? '').trim().slice(0, 80);
     if (label) {
       entry.label = label;
+    }
+    if (VALID_LEFTOVER_ACTIONS.has(item?.leftover_action)) {
+      entry.leftover_action = item.leftover_action;
+      const leftoverAmount = Number(item?.leftover_amount);
+      if (Number.isFinite(leftoverAmount) && leftoverAmount > 0) {
+        entry.leftover_amount = Number(leftoverAmount.toFixed(4));
+      }
+      if (CURRENCY_CODES.includes(item?.leftover_currency)) {
+        entry.leftover_currency = item.leftover_currency;
+      }
     }
 
     result.push(entry);

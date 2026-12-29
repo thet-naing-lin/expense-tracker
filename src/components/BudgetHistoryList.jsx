@@ -81,6 +81,16 @@ export function BudgetHistoryList({
                 >
                   {reasonLabel}
                 </span>
+                {item.leftoverAction === 'carry_over' && (
+                  <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                    {t('historyLeftoverCarriedOver')}
+                  </span>
+                )}
+                {item.leftoverAction === 'savings' && (
+                  <span className="rounded-md bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                    {t('historyLeftoverMovedToSavings')}
+                  </span>
+                )}
               </span>
 
               <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
